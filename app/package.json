@@ -1,0 +1,9 @@
+{
+  "name": "armonia",
+  "productName": "Armonía",
+  "version": "6.0.0",
+  "description": "Armonía para Windows: escalas, progresiones, acordes prestados, círculo de quintas, afinador y estudio",
+  "main": "main.js",
+  "author": "Armonía",
+  "license": "UNLICENSED"
+}

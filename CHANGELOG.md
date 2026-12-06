@@ -1,0 +1,29 @@
+# Cambios
+
+## 6.9.0 — diciembre de 2026
+- Una frase, un lick o un arpegio distinto **en cada acorde** de la canción: «✎ Frase o arpegio por acorde» pasa todos los acordes de Componer a la tablatura y «Guardar en la canción» los devuelve.
+- Tocar con la guitarra directamente sobre uno o varios compases, oyendo los acordes de la canción.
+- Arpegios: «Todos los acordes de mi canción» y ritmo propio por compás.
+- El instalador de Windows incluye el manual en PDF.
+
+## 6.8.0
+- **Micrófono**: reconocer acordes, escribir melodías, licks y arpegios tocados, y progresiones con su rasgueo.
+
+## 6.7.0
+- Un patrón de arpegio distinto por acorde.
+- Instalador de Windows (NSIS) con asociación de archivos `.armonia`.
+
+## 6.6.0
+- Elegir acordes tocando el compás (sin arrastrar), con todos los tipos de acorde.
+
+## 6.5.0
+- Sección **Tablatura**: editor de frases y licks con técnicas, editor de arpegios por voces y editor de rasgueos.
+- Melodía encima de los acordes en la tablatura de la canción; cancionero PDF en tablatura.
+- Manual integrado (F1) y en PDF.
+
+## 6.4.0
+- App de Android (móvil y tablet) con el mismo código que Windows.
+- Compartir canciones por archivo, código, WhatsApp o correo.
+
+## 6.0 – 6.3
+- Versión multiplataforma: compositor de canciones, 775 progresiones por dificultad y tablatura de toda la canción.

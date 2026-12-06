@@ -1,0 +1,15 @@
+# Compilación
+build/
+build-android/
+dl/
+manual-cache/
+shots/
+node_modules/
+tools/node_modules/
+# Claves y secretos (nunca al repositorio)
+*.keystore
+*.jks
+pw.txt
+*.p12
+*.pfx
+.env

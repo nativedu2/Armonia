@@ -1,0 +1,32 @@
+Política de privacidad de Armonía
+
+Última actualización: 6 de diciembre de 2026
+Responsable: 43AYE3 · Contacto: info@43aye3.es
+
+1. Resumen
+Armonía es una aplicación de guitarra que funciona por completo en tu dispositivo. No necesita cuenta, no muestra publicidad, no usa herramientas de analítica ni de seguimiento, y no envía tus datos a ningún servidor.
+
+2. Micrófono
+Armonía solo usa el micrófono cuando tú lo activas: en el Afinador o al pulsar uno de los botones «🎤» para reconocer lo que tocas con la guitarra.
+- El sonido se analiza en tiempo real dentro de tu dispositivo para detectar notas, acordes y ritmo.
+- No se guarda ninguna grabación de audio. Solo se conserva lo que tú decides escribir: notas, acordes o rasgueos.
+- El audio no se envía a ningún sitio ni se comparte con nadie.
+- Puedes retirar el permiso del micrófono cuando quieras en Configuración de Windows → Privacidad y seguridad → Micrófono.
+
+3. Datos que guarda la aplicación
+Tus canciones, tablaturas, ritmos, progresiones y ajustes se guardan solo en tu dispositivo, en la carpeta de datos de la aplicación. No recogemos datos personales: ni nombre, ni correo, ni ubicación, ni contactos, ni identificadores publicitarios.
+
+4. Compartir
+Cuando eliges compartir una canción o tablatura, Armonía crea un archivo .armonia, un PDF o un código. Se abre el menú de compartir de tu sistema y tú decides con quién y por qué medio (correo, WhatsApp, etc.). Armonía no ve ni guarda esos envíos.
+
+5. Conexión a Internet
+La aplicación no necesita Internet para funcionar. Solo abre páginas web externas si tú pulsas un enlace, y en ese caso se abre tu navegador.
+
+6. Menores
+Armonía es apta para todas las edades y no recoge datos de nadie, tampoco de menores.
+
+7. Cambios
+Si esta política cambia, publicaremos la nueva versión en esta misma dirección, con su fecha de actualización.
+
+8. Contacto
+Para cualquier duda sobre privacidad: info@43aye3.es
