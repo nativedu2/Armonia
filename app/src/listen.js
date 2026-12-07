@@ -164,7 +164,13 @@
     for (let b = 0; b < o.bars; b++) strums[b] = strums[b].join('');
     // patrón más repetido
     const cnt = {}; strums.forEach(s => { if (/[DdUu]/.test(s)) cnt[s] = (cnt[s] || 0) + 1; });
-    const gtr = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || strums[0] || 'D'.padEnd(steps, '-');
+    let gtr = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || strums[0] || 'D'.padEnd(steps, '-');
+    // si ningún compás se repite, el rasgueo «típico» se vota casilla a casilla entre los compases con golpes
+    const live = strums.filter(x => /[DdUu]/.test(x));
+    if (live.length > 1 && cnt[gtr] < 2) {
+      let g = ''; for (let i = 0; i < steps; i++) { const v = {}; live.forEach(x => { const ch = x[i] || '-'; v[ch] = (v[ch] || 0) + 1; }); g += Object.keys(v).sort((a, b) => v[b] - v[a] || (a === '-' ? 1 : -1))[0]; }
+      if (/[DdUu]/.test(g)) gtr = g;
+    }
     return { bars, strums, gtr, steps, onsets: on.length, hits };
   }
   function lowRatio(x, sr, t) {

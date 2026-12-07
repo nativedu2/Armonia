@@ -1,5 +1,10 @@
 # Cambios
 
+## 7.0.0 — diciembre de 2026
+- **Estudio → 🎤 Grabar progresión y rasgueo**: rasguea tu progresión con la guitarra y Armonía escribe los acordes, la tonalidad y el rasgueo. Escúchalo, corrige acordes y guárdalo en Mis progresiones, en Mis ritmos, llévalo a Componer o ábrelo en el editor de rasgueos.
+- **Estudio → Mis acordes y arpegios → 🎤 Grabar con la guitarra**: toca un arpegio y se escriben el acorde y la cuerda de cada paso.
+- El rasgueo «típico» se calcula casilla a casilla cuando no hay dos compases iguales.
+
 ## 6.9.0 — diciembre de 2026
 - Una frase, un lick o un arpegio distinto **en cada acorde** de la canción: «✎ Frase o arpegio por acorde» pasa todos los acordes de Componer a la tablatura y «Guardar en la canción» los devuelve.
 - Tocar con la guitarra directamente sobre uno o varios compases, oyendo los acordes de la canción.

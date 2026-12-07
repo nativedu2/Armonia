@@ -17,7 +17,7 @@
 <li><b>Prestados</b>: construye progresiones con intercambio modal, dominantes secundarios y sustitutos.</li>
 <li><b>Quintas</b>: el círculo de quintas interactivo.</li>
 <li><b>Afinador</b>: con micrófono o de oído.</li>
-<li><b>Estudio</b>: exportar, tus propios acordes y arpegios, y entrenamiento del oído.</li>
+<li><b>Estudio</b>: grabar progresiones y rasgueos con la guitarra, exportar, tus propios acordes y arpegios, y entrenamiento del oído.</li>
 </ul>
 <p class="tip">Consejo: el botón <b>? Ayuda</b> de arriba abre siempre el capítulo de la pantalla en la que estás.</p>`],
 
@@ -307,6 +307,7 @@
 
     ['estudio', 'Estudio', `
 <ul>
+<li><b>🎤 Grabar progresión y rasgueo</b>: pulsa <b>Grabar con la guitarra</b>, elige compás, rejilla, tempo y número de compases, espera el compás de claqueta y rasguea tu progresión (un acorde por compás). Armonía escribe los acordes, adivina la tonalidad y saca tu rasgueo. Escúchalo con ▶, toca un acorde para corregirlo, retoca el rasgueo y luego <b>★ Guárdalo en Mis progresiones</b> (con su rasgueo), <b>Llévalo a Componer</b> como una sección nueva, guarda <b>solo el rasgueo</b> en Mis ritmos o <b>ábrelo en el editor de rasgueos</b>.</li>
 <li><b>Exportar</b>: la progresión de Progresiones o de Prestados en MIDI multipista, WAV o una hoja de acordes para imprimir.</li>
 <li><b>Mis acordes y arpegios</b>: pisa un acorde en el mástil (toca un traste para ponerlo o quitarlo) y Armonía le pone nombre. Graba un arpegio tocando las cuerdas (<b>Paso a paso</b> o <b>En directo</b> con metrónomo), escúchalo y guárdalo en Mis acordes o en ★ Mis ritmos.</li>
 <li><b>Oído musical</b>: adivina intervalos, tipos de acorde o grados dentro de una tonalidad, con aciertos y racha.</li>

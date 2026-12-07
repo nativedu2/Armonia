@@ -513,13 +513,13 @@
   }
 
   // ═════════════════════════ ESTUDIO ═════════════════════════
-  const studio = { title: 'Estudio', sub: 'Exporta tus progresiones, entrena el oído y crea tus propios acordes y arpegios',
+  const studio = { title: 'Estudio', sub: 'Graba progresiones y rasgueos con tu guitarra, exporta, entrena el oído y crea tus propios acordes y arpegios',
     st: { tab: 0 },
     render(v) {
       const st = this.st; Audio.init();
       const body = h('div');
-      const tabs = chips(['Exportar', 'Mis acordes y arpegios', 'Oído musical'], st.tab, i => { st.tab = i; this.leave && this.leave(); draw(); });
-      const draw = () => { body.innerHTML = ''; [exportTab, chordsTab, earTab][st.tab].call(this, body); };
+      const tabs = chips(['🎤 Grabar progresión y rasgueo', 'Exportar', 'Mis acordes y arpegios', 'Oído musical'], st.tab, i => { st.tab = i; this.leave && this.leave(); draw(); });
+      const draw = () => { body.innerHTML = ''; [recTab, exportTab, chordsTab, earTab][st.tab].call(this, body); };
       v.append(h('div', { class: 'stack' }, h('div', { class: 'panel pad' }, tabs), body)); draw();
     } };
   function sourceProg() {
@@ -584,7 +584,7 @@
       if (mode === 1) { Audio.init(); stepMs = 60000 / bpm * 4 / steps; loopStart = performance.now() + stepMs * steps; lastK = -999; loopT = setInterval(tick, 8); }
       paintGrid();
     };
-    const stopRec = () => { rec = false; clearInterval(loopT); recBtn.textContent = '● Grabar arpegio'; recBtn.classList.remove('danger'); info.textContent = 'Grabado. Escúchalo, retoca las casillas o guárdalo.'; playStep = -1; paintGrid(); };
+    const stopRec = () => { rec = false; clearInterval(loopT); recBtn.textContent = '● Grabar tocando el mástil'; recBtn.classList.remove('danger'); info.textContent = 'Grabado. Escúchalo, retoca las casillas o guárdalo.'; playStep = -1; paintGrid(); };
     let playStep = -1, bpm = 90;
     const tick = () => {
       const k = Math.floor((performance.now() - loopStart) / stepMs); if (k === lastK) return; lastK = k;
@@ -611,8 +611,39 @@
       fb.setMarks(frets.map((f, s) => f >= 0 ? { s, f, color: n ? ivColor(V.STD[s] + f - n.root) : '#3ee6ff', label: n ? IV_LABEL[T.mod12(V.STD[s] + f - n.root)] : '' } : null).filter(Boolean));
       paintGrid(); renderMine();
     };
-    const recBtn = h('button', { class: 'btn primary', onclick: () => rec ? stopRec() : startRec() }, '● Grabar arpegio');
-    const info = h('div', { class: 'hint' }, 'Pisa un acorde en el mástil (toca un traste para ponerlo o quitarlo). Después pulsa «Grabar arpegio» y toca las cuerdas en el mástil: se van grabando.');
+    const recBtn = h('button', { class: 'btn primary', onclick: () => rec ? stopRec() : startRec() }, '● Grabar tocando el mástil');
+    // 🎤 grabar el arpegio con la guitarra real (micrófono): acorde + qué cuerda suena en cada paso
+    const micArp = () => {
+      if (!G.Listen) return; if (rec) stopRec();
+      G.Listen.recDialog({ title: '🎤 Grabar un arpegio con la guitarra', sub: 'Pisa el acorde en tu guitarra y toca el arpegio nota a nota al ritmo de la claqueta (un compás). Armonía reconoce el acorde y qué cuerda suena en cada paso.',
+        bpm, beats: 4, beatSec: b => 60 / b, bars: 1, barsOpts: [1],
+        extra: () => h('div', { class: 'col' }, h('label', { class: 'lbl' }, 'Pasos del compás'), seg(['8', '12', '16'], [8, 12, 16].indexOf(steps), i => { steps = [8, 12, 16][i]; })),
+        analyse: (x, sr, a) => ({ ns: G.Listen.notes(x, sr), ch: G.Listen.chordOf(x, sr, 0.05, x.length / sr), bpm: a.bpm }),
+        render: (res, box, close) => {
+          const ms = res.ns.map(n => n.midi);
+          if (!res.ns.length) { box.append(h('div', { class: 'hint' }, 'No he oído notas sueltas. Toca nota a nota, más cerca del micrófono, y vuelve a probar.')); return; }
+          const has = f => { const set = new Set(f.map((x, s2) => x >= 0 ? V.STD[s2] + x : -1)); return ms.filter(m => set.has(m)).length; };
+          // forma: la que tienes pisada en pantalla si explica las notas; si no, la del acorde reconocido que más notas contiene
+          let best = frets.slice(), bs = has(best);
+          const c = res.ch[0];
+          if (c) V.forChord(c.root, c.q).forEach(f => { const sc = has(f); if (sc > bs) { bs = sc; best = f.slice(); } });
+          // si aún faltan notas, añade cuerdas libres que suenen esas notas en trastes cercanos
+          const n = steps; const stepSec = 4 * 60 / res.bpm / n; const cl = new Array(n).fill(0);
+          res.ns.forEach(nt => {
+            const k = Math.round(nt.t / stepSec); if (k < 0 || k >= n) return;
+            let sBest = -1, d = 99; for (let s2 = 0; s2 < 6; s2++) if (best[s2] >= 0) { const dd = Math.abs(V.STD[s2] + best[s2] - nt.midi); if (dd < d) { d = dd; sBest = s2; } }
+            if (d > 0) { for (let s2 = 0; s2 < 6; s2++) { const f = nt.midi - V.STD[s2]; if (best[s2] < 0 && f >= 0 && f <= 15) { best[s2] = f; sBest = s2; d = 0; break; } } }
+            if (sBest >= 0 && d <= 1) cl[k] |= 1 << sBest;
+          });
+          const nm = nameChord(best);
+          const pat = cl.map(m => { const v = []; for (let s2 = 5; s2 >= 0; s2--) if (m & (1 << s2)) v.push(6 - s2); return v.length ? v.join('+') : '·'; }).join(' ');
+          box.append(h('div', { class: 'hint' }, 'Acorde: ' + (nm ? nm.symbol : (c ? T.disp(T.FLAT[c.root]) + T.Q.get(c.q).sym : '¿?')) + ' · ' + res.ns.length + ' notas · cuerdas por paso: ' + pat),
+            h('div', { class: 'row', style: { marginTop: '12px', gap: '8px' } },
+              h('button', { class: 'btn gold', onclick: () => { frets = best; cells = cl; bpm = Math.round(res.bpm); close(); refresh(); info.textContent = 'Arpegio grabado con la guitarra. Escúchalo, retoca las casillas y guárdalo en Mis acordes o en Mis ritmos.'; } }, '✓ Usar el acorde y el arpegio'),
+              h('button', { class: 'btn', onclick: () => { cells = cl; close(); refresh(); } }, 'Solo el arpegio')));
+        } });
+    };
+    const info = h('div', { class: 'hint' }, 'Pisa un acorde en el mástil (toca un traste para ponerlo o quitarlo). Después pulsa «🎤 Grabar con la guitarra» y toca el arpegio en tu guitarra, o «Grabar tocando el mástil» para tocar las cuerdas en la pantalla.');
     const playArp = () => { Audio.init().then(() => { const sp = 60 / bpm * 4 / steps; for (let rep = 0; rep < 2; rep++) for (let k = 0; k < steps; k++) for (let s = 0; s < 6; s++) if (cells[k] & (1 << s) && frets[s] >= 0) Audio.note(V.STD[s] + frets[s], (rep * steps + k) * sp, 0.85); }); };
     const toGtr = () => { const snd = []; for (let s = 0; s < 6; s++) if (frets[s] >= 0) snd.push(s); let g = ''; for (const m of cells) { const ss = snd.filter(s => m & (1 << s)); g += !ss.length ? '-' : ss.length > 1 ? 'D' : String(snd.indexOf(ss[0]) + 1); } return g; };
     const mineBox = h('div', { class: 'cards' });
@@ -629,7 +660,7 @@
           h('button', { class: 'btn gold', onclick: () => { const n = nameChord(frets); promptBox('Guardar en Mis acordes', 'Nombre', n ? n.symbol : 'Mi acorde', nm => { S.myChords.unshift({ name: nm, frets: frets.slice(), cells: cells.slice() }); App.save(); renderMine(); toast('Guardado en Mis acordes'); }); } }, icon('save'), 'Guardar acorde'))))),
       h('div', { class: 'panel', style: { padding: '12px' } }, fb.el),
       h('div', { class: 'panel pad' }, h('div', { class: 'ttl' }, 'Arpegio de este acorde'),
-        h('div', { class: 'row', style: { marginBottom: '10px' } }, recBtn, seg(['Paso a paso', 'En directo (con metrónomo)'], 0, i => { if (rec) stopRec(); mode = i; }),
+        h('div', { class: 'row', style: { marginBottom: '10px' } }, h('button', { class: 'btn gold', title: 'Toca el arpegio con tu guitarra: Armonía lo escucha y lo escribe', onclick: micArp }, '🎤 Grabar con la guitarra'), recBtn, seg(['Paso a paso', 'En directo (con metrónomo)'], 0, i => { if (rec) stopRec(); mode = i; }),
           h('button', { class: 'btn sm', onclick: () => { if (rec && mode === 0) { undo.push(cells.slice()); cells[cursor] = 0; cursor = (cursor + 1) % steps; paintGrid(); } } }, '⏭ Silencio'),
           h('button', { class: 'btn sm', onclick: () => { if (undo.length) { cells = undo.pop(); paintGrid(); } } }, icon('undo'), 'Deshacer'),
           seg(['8 pasos', '12 pasos', '16 pasos'], 0, i => { steps = [8, 12, 16][i]; cells = new Array(steps).fill(0); cursor = 0; paintGrid(); }),
@@ -645,6 +676,115 @@
     studio.leave = () => { clearInterval(loopT); rec = false; };
   }
   // ── Oído musical
+  // ── 🎤 Grabar una progresión rasgueada con la guitarra: acordes por compás + rasgueo
+  function guessKey(cs) {
+    // cs: [{root, q}] → { tonic, minor } que mejor explica los acordes
+    const minorQ = q => /^m(?!aj)/.test(q) || q === 'dim' || q === 'm7b5';
+    let best = null;
+    for (let t = 0; t < 12; t++) for (const minor of [false, true]) {
+      const deg = minor ? [[0, 1], [2, 2], [3, 0], [5, 1], [7, 1], [7, 0], [8, 0], [10, 0]] : [[0, 0], [2, 1], [4, 1], [5, 0], [7, 0], [9, 1], [11, 2]];
+      let sc = 0;
+      cs.forEach((c, i) => {
+        const rel = T.mod12(c.root - t); const kind = c.q === 'dim' || c.q === 'm7b5' || c.q === 'dim7' ? 2 : minorQ(c.q) ? 1 : 0;
+        if (deg.some(([r, k]) => r === rel && (k === kind || (k !== 1 && kind !== 1 && k + kind === 2)))) sc += 2; else if (deg.some(([r]) => r === rel)) sc += 0.5;
+        if (rel === 0 && (i === 0 || i === cs.length - 1)) sc += 1.5;
+      });
+      if (!best || sc > best.sc + 1e-9) best = { tonic: t, minor, sc };
+    }
+    return best || { tonic: 0, minor: false };
+  }
+  function recTab(body) {
+    const self = this; const st = this.st;
+    const player = App.player({ onChord: i => { [...grid.children].forEach((c, j) => c.classList.toggle('now', j === i)); }, onStop: () => { [...grid.children].forEach(c => c.classList.remove('now')); pb.sync(); } });
+    self.leave = () => player.stop();
+    let beats = (S.studioRec && S.studioRec.beats) || 4, sub = (S.studioRec && S.studioRec.sub) || 2, bpm = (S.studioRec && S.studioRec.bpm) || 90;
+    const grid = h('div', { class: 'rec-bars' }); const out = h('div', { class: 'stack' });
+    const keyOf = r => (r.minor ? T.KEY_MINOR : T.KEY_MAJOR)[keyIndexOf(T.KEY_MAJOR[r.tonic], false)] || T.KEY_MAJOR[r.tonic];
+    const toChord = (r, c) => { const rel = T.mod12(c.root - r.tonic); return new T.Chord(rel, [0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6][rel], c.q, -1); };
+    const rhythmOf = (r, name) => {
+      const steps = r.beats * r.sub; const g = (r.gtr || '').padEnd(steps, '-').slice(0, steps);
+      const half = Math.max(1, steps / 2); const bass = ('R' + '-'.repeat(half - 1) + '5' + '-'.repeat(half - 1)).slice(0, steps);
+      let k = '', sn = '', hh = ''; for (let i = 0; i < steps; i++) { const on = i % r.sub === 0; const b = Math.floor(i / r.sub); k += on && b % 2 === 0 ? 'K' : '-'; sn += on && b % 2 === 1 ? 'S' : '-'; hh += 'h'; }
+      return Rhythm.custom(name || '🎤 Rasgueo grabado', r.beats, steps, 0, g, bass, k, sn, hh);
+    };
+    const items = r => r.bars.map(b => { const c = toChord(r, b); return itemFor(c, T.KEY_MAJOR[r.tonic]); });
+    const pb = playButton(() => player);
+    pb.onclick = () => Audio.init().then(() => { const r = S.studioRec; if (!r) return; if (player.playing) { player.stop(); return pb.sync(); }
+      player.rhythm = rhythmOf(r); player.setItems(items(r)); player.setBpm(r.bpm); player.loop = true; player.bass = r.bass !== false; player.drums = !!r.drums; player.start(); pb.sync(); });
+    const record = () => {
+      if (!G.Listen) return;
+      G.Listen.recDialog({ title: '🎤 Grabar una progresión con su rasgueo', sub: 'Rasguea los acordes al ritmo de la claqueta (un acorde por compás). Armonía reconoce cada acorde y el rasgueo que tocas.',
+        bpm, beats, beatSec: b => 60 / b, bars: 4, barsOpts: [2, 4, 8, 16],
+        extra: () => h('div', { class: 'row', style: { gap: '18px' } },
+          h('div', { class: 'col' }, h('label', { class: 'lbl' }, 'Compás'), seg(['2/4', '3/4', '4/4'], [2, 3, 4].indexOf(beats), i => beats = [2, 3, 4][i])),
+          h('div', { class: 'col' }, h('label', { class: 'lbl' }, 'Rejilla del rasgueo'), seg(['Corcheas', 'Semicorcheas'], sub === 2 ? 0 : 1, i => sub = i ? 4 : 2))),
+        analyse: (x, sr, a) => { bpm = Math.round(a.bpm); return G.Listen.progression(x, sr, { bpm: a.bpm, beats: a.beats, bars: a.bars, t0: 0, steps: a.beats * sub, split: false }); },
+        render: (res, box, close) => {
+          const cs = res.bars.map(b => b[0] || null); let last = null; const filled = cs.map(c => (c ? (last = c) : last) || { root: 0, q: 'maj' });
+          if (!res.bars.some(b => b.length)) { box.append(h('div', { class: 'hint' }, 'No he reconocido ningún acorde. Rasguea más fuerte o más cerca del micrófono y vuelve a probar.')); return; }
+          const k = guessKey(filled);
+          S.studioRec = { tonic: k.tonic, minor: k.minor, bars: filled.map(c => ({ root: c.root, q: c.q })), gtr: res.gtr, strums: res.strums, beats, sub, bpm, bass: true, drums: false };
+          App.save(); close(); draw(); toast('Progresión y rasgueo reconocidos: revísalos y guárdalos');
+        } });
+    };
+    const draw = () => {
+      out.innerHTML = ''; grid.innerHTML = ''; player.stop();
+      const r = S.studioRec;
+      const head = h('div', { class: 'panel pad glow' }, h('div', { class: 'ttl' }, '🎤 Grabar progresión y rasgueo con la guitarra'),
+        h('div', { class: 'hint', style: { marginBottom: '12px' } }, 'Pulsa «Grabar», espera el compás de claqueta y rasguea tu progresión (un acorde por compás). Armonía escribe los acordes y tu rasgueo; después puedes escucharlo, corregir cualquier acorde y guardarlo en Mis progresiones, en Mis ritmos o llevarlo a Componer.'),
+        h('div', { class: 'row', style: { gap: '8px' } }, h('button', { class: 'btn gold', onclick: record }, r ? '● Grabar otra vez' : '● Grabar con la guitarra'), r ? pb : null));
+      out.append(head);
+      if (!r) { out.append(h('div', { class: 'empty' }, h('b', null, 'Aún no has grabado nada'), 'Usa el micrófono del ordenador, de la tablet o del móvil. Con auriculares puedes activar la claqueta mientras tocas.')); return; }
+      const kn = T.KEY_MAJOR[r.tonic];
+      r.bars.forEach((c, bi) => {
+        const ch = toChord(r, c);
+        grid.append(h('div', { class: 'rec-bar' }, h('small', null, 'Compás ' + (bi + 1)),
+          h('button', { class: 'chip big', title: 'Toca para cambiarlo', onclick: () => G.Shared.chordChooser({ key: kn, mode: r.minor ? 5 : 0, current: ch, title: 'Compás ' + (bi + 1), okLabel: 'Cambiar a' }, nc => {
+            r.bars[bi] = { root: T.mod12(r.tonic + nc.rel), q: nc.q }; App.save(); draw(); soundChord(itemFor(nc, kn).frets); }) }, ch.name(kn)),
+          h('div', { class: 'rec-strum' }, ((r.strums && r.strums[bi]) || '').split('').map(x => ({ D: '↓', d: '↓', U: '↑', u: '↑', '-': '·' }[x] || x)).join(' '))));
+      });
+      let gtr = r.gtr || '';
+      const gIn = h('input', { class: 'inp', value: gtr, style: { width: '220px', fontFamily: 'monospace' }, oninput: e => { r.gtr = e.target.value.replace(/[^DdUuXxPp\-]/g, ''); App.save(); arrows.textContent = view(r.gtr); } });
+      const view = g => (g || '').split('').map(x => ({ D: '↓', d: '↓', U: '↑', u: '↑', '-': '·' }[x] || x)).join(' ');
+      const arrows = h('div', { class: 'rec-strum big' }, view(r.gtr));
+      const keySel = h('select', { class: 'sel' }); for (let t = 0; t < 12; t++) for (const m of [false, true]) keySel.append(h('option', { value: t + (m ? 'm' : '') }, T.disp(T.KEY_MAJOR[t]) + (m ? ' menor' : ' mayor')));
+      keySel.value = r.tonic + (r.minor ? 'm' : ''); keySel.onchange = () => { r.tonic = parseInt(keySel.value, 10); r.minor = keySel.value.endsWith('m'); App.save(); draw(); };
+      const name = () => 'Grabada ' + new Date().toLocaleDateString('es-ES') + ' ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+      const saveRhythm = n => { const rr = rhythmOf(r, '🎤 ' + n); G.Shared.saveUserRhythm(rr); return rr; };
+      const encs = () => r.bars.map(c => toChord(r, c).encode());
+      const toProgs = () => promptBox('Guardar en Mis progresiones', 'Nombre de la progresión', name(), n => {
+        const rr = saveRhythm(n); S.userProgs.unshift({ name: n, author: S.author || 'Yo', key: kn, minor: r.minor, mode: r.minor ? 5 : 0, chords: encs(), rhythm: rr.name, bpm: r.bpm, style: 'Pop' });
+        App.save(); toast('Guardada en «★ Mis progresiones» con su rasgueo'); });
+      const toRhythms = () => promptBox('Guardar el rasgueo', 'Nombre del ritmo', 'Mi rasgueo', n => { saveRhythm(n); toast('Rasgueo guardado en «Mis ritmos»'); });
+      const toCompose = () => {
+        const rr = saveRhythm(name());
+        if (!S.song) App.screens.componer.song();
+        const song = S.song; const empty = !song.sections.some(x => x.bars.some(b => b.c.length));
+        const sec = { id: Math.random().toString(36).slice(2, 10), type: 'Verso', name: 'Grabada', bars: encs().map(e => ({ c: [e], lyric: '' })), rhythm: rr.name, lick: null, bass: true, drums: true, repeat: 1 };
+        if (empty) { song.sections = [sec]; song.bpm = r.bpm; song.mode = r.minor ? 5 : 0; song.key = keyIndexOf(kn, r.minor); }
+        else { song.sections.push(sec); if (keyIndexOf(kn, r.minor) !== song.key || (r.minor ? 5 : 0) !== song.mode) { const kk = (song.mode === 5 || [1, 2, 5, 6, 7, 8].includes(song.mode) ? T.KEY_MINOR : T.KEY_MAJOR)[song.key]; const off = T.mod12(r.tonic - T.pcOf(kk)); sec.bars = r.bars.map(c => { const rel = T.mod12(c.root - T.pcOf(kk)); return { c: [new T.Chord(rel, [0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6][rel], c.q, -1).encode()], lyric: '' }; }); void off; } }
+        App.screens.componer.sel.sec = song.sections.length - 1; App.screens.componer.sel.bar = 0;
+        App.save(); App.go('componer'); toast('Añadida como sección «Grabada» de tu canción, con tu rasgueo');
+      };
+      const toStrumEd = () => {
+        S.strum = { name: 'Mi rasgueo', beats: r.beats, steps: r.beats * r.sub, swing: 0, gtr: (r.gtr || '').padEnd(r.beats * r.sub, '-').slice(0, r.beats * r.sub), chords: r.bars.map(c => toChord(r, c).roman().replace(/♭/g, 'b').replace(/♯/g, '#').replace('(maj7)', 'maj7')), key: r.tonic, bpm: r.bpm, bass: true, drums: false };
+        App.save(); const ts = App.screens.tablatura; if (ts) { ts.st.mode = 2; App.go('tablatura'); }
+      };
+      out.append(h('div', { class: 'panel pad' },
+        h('div', { class: 'row', style: { marginBottom: '10px', gap: '14px' } }, h('div', { class: 'ttl', style: { margin: 0 } }, 'Lo que has tocado'), h('span', { class: 'small muted' }, r.bars.length + ' compases · ' + r.beats + '/4 · ' + r.bpm + ' bpm'), h('div', { style: { flex: 1 } }),
+          h('label', { class: 'lbl' }, 'Tonalidad'), keySel),
+        h('div', { class: 'hint' }, 'Toca un acorde para cambiarlo. Debajo de cada compás, el rasgueo que he oído.'), grid,
+        h('div', { class: 'row', style: { marginTop: '14px', gap: '10px' } }, h('span', { class: 'lbl' }, 'Rasgueo'), arrows, gIn, h('span', { class: 'small muted' }, 'D/U abajo/arriba fuerte · d/u suave · - silencio')),
+        h('div', { class: 'row', style: { marginTop: '10px', gap: '14px' } }, toggle('Bajo', r.bass !== false, x => { r.bass = x; App.save(); }), toggle('Batería', !!r.drums, x => { r.drums = x; App.save(); })),
+        h('div', { class: 'row', style: { marginTop: '16px', gap: '8px', flexWrap: 'wrap' } },
+          h('button', { class: 'btn gold', onclick: toProgs }, '★ Guardar en Mis progresiones'),
+          h('button', { class: 'btn primary', onclick: toCompose }, icon('compose'), 'Llevar a Componer'),
+          h('button', { class: 'btn', onclick: toRhythms }, icon('music'), 'Guardar solo el rasgueo'),
+          h('button', { class: 'btn', onclick: toStrumEd }, '⇅ Abrir en el editor de rasgueos'),
+          h('button', { class: 'btn danger', onclick: () => { S.studioRec = null; App.save(); draw(); } }, icon('trash'), 'Borrar'))));
+    };
+    body.append(out); draw();
+  }
   function earTab(body) {
     const kinds = ['Intervalos', 'Acordes', 'Grados en la tonalidad'];
     let kind = 0, q = null, score = 0, total = 0, streak = 0;
