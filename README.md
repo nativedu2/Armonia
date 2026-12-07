@@ -12,7 +12,7 @@ Escalas, 775 progresiones, acordes prestados, círculo de quintas, afinador, com
 [![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-Armon%C3%ADa-5E5E5E?logo=microsoft&logoColor=white)](https://apps.microsoft.com/detail/9NRWK118K0J4)
 ![Versión](https://img.shields.io/badge/versi%C3%B3n-6.9.0-8b6cff)
 ![Idioma](https://img.shields.io/badge/idioma-espa%C3%B1ol-ff4fd8)
-[![Donar](https://img.shields.io/badge/%E2%99%A5-Apoya%20el%20proyecto-ff4fd8)](https://www.paypal.com/pools/c/9v0YelQZ6D)
+[![Donar](https://img.shields.io/badge/%E2%99%A5-Apoya%20el%20proyecto-ff4fd8)](https://www.paypal.me/43aye3)
 
 <img src="docs/img/componer.jpg" width="900" alt="Componer en Armonía">
 
@@ -195,9 +195,9 @@ Armonía es un proyecto independiente, hecho con mucho cariño y muchas horas. S
 
 <div align="center">
 
-[![Donar con PayPal](https://img.shields.io/badge/PayPal-Donar%20a%20Armon%C3%ADa-00457C?logo=paypal&logoColor=white&style=for-the-badge)](https://www.paypal.com/pools/c/9v0YelQZ6D)
+[![Donar con PayPal](https://img.shields.io/badge/PayPal-Donar%20a%20Armon%C3%ADa-00457C?logo=paypal&logoColor=white&style=for-the-badge)](https://www.paypal.me/43aye3)
 
-**[👉 Donar con PayPal](https://www.paypal.com/pools/c/9v0YelQZ6D)** — con tarjeta o cuenta PayPal, la cantidad que quieras.
+**[👉 Donar con PayPal](https://www.paypal.me/43aye3)** — con tarjeta o cuenta PayPal, la cantidad que quieras.
 
 </div>
 
