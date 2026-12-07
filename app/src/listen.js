@@ -58,32 +58,107 @@
   }
 
   // ───────── salencia armónica de una nota ─────────
-  const hzOf = m => 440 * Math.pow(2, (m - 69) / 12);
-  function peakAt(mag, f, sr, N) { const b = f * N / sr; const i = Math.round(b); let v = 0; for (let k = i - 1; k <= i + 1; k++) if (k > 0 && k < mag.length) v = Math.max(v, mag[k]); return v; }
+  let REF = 440; // afinación de referencia: se estima de la grabación (guitarra un poco alta o baja)
+  const hzOf = m => REF * Math.pow(2, (m - 69) / 12);
+  // pico cerca de f con tolerancia de ~30 cents (cuerdas algo desafinadas e inarmonicidad de los parciales altos)
+  function peakAt(mag, f, sr, N) { const b = f * N / sr; const i = Math.round(b); const tol = Math.max(1, Math.round(b * 0.018)); let v = 0; for (let k = i - tol; k <= i + tol; k++) if (k > 0 && k < mag.length) v = Math.max(v, mag[k]); return v; }
   function salience(mag, sr, N, m) { let s = 0; for (let h = 1; h <= 6; h++) { const f = hzOf(m) * h; if (f > sr / 2 - 50) break; s += Math.pow(0.82, h - 1) * peakAt(mag, f, sr, N); } return s; }
+  function harmPeaks(mag, sr, N, m, H = 6) { const p = []; for (let h = 1; h <= H; h++) p.push(hzOf(m) * h < sr / 2 - 50 ? peakAt(mag, hzOf(m) * h, sr, N) : 0); return p; }
+  // ¿tiene la nota m su propia fundamental (o 2.º armónico)? si no, es un subarmónico falso de otra nota
+  function ownsFundamental(mag, sr, N, m) { const p = harmPeaks(mag, sr, N, m); const top = Math.max(...p); return top > 0 && Math.max(p[0], p[1] * 0.8) >= 0.16 * top; }
   function bestPitch(mag, sr, N, lo = 40, hi = 88) {
-    let best = -1, bv = 0; const sal = {};
-    for (let m = lo; m <= hi; m++) { sal[m] = salience(mag, sr, N, m); if (sal[m] > bv) { bv = sal[m]; best = m; } }
+    const sal = {}; const cand = [];
+    for (let m = lo; m <= hi; m++) { sal[m] = salience(mag, sr, N, m); cand.push(m); }
+    cand.sort((a, b) => sal[b] - sal[a]);
+    let best = -1;
+    for (const m of cand.slice(0, 6)) { if (sal[m] <= 0) break; if (ownsFundamental(mag, sr, N, m)) { best = m; break; } }
     if (best < 0) return null;
-    // ¿error de octava? si la de arriba explica casi todo y faltan los armónicos impares de la de abajo
-    if (best + 12 <= hi) { const odd = peakAt(mag, hzOf(best), sr, N) + peakAt(mag, hzOf(best) * 3, sr, N); if (odd < 0.18 * sal[best + 12]) best += 12; }
+    // ¿subarmónico? si la octava o la quinta+octava de arriba explican casi todo y faltan los impares propios
+    for (const up of [12, 19, 24]) {
+      const u = best + up; if (u > hi) continue;
+      const own = peakAt(mag, hzOf(best), sr, N) + (up === 12 ? peakAt(mag, hzOf(best) * 3, sr, N) : peakAt(mag, hzOf(best) * 2, sr, N));
+      if (own < 0.1 * sal[u] && ownsFundamental(mag, sr, N, u)) { best = u; break; }
+    }
     return { midi: best, s: sal[best] };
   }
+  // proporción de la energía de un espectro que cae en los armónicos de m (≈1 nota limpia, ≈0 ruido o golpe)
+  function harmonicity(mag, sr, N, m) {
+    const lo = Math.ceil(65 * N / sr), hi = Math.min(mag.length - 1, Math.floor(5000 * N / sr)); let tot = 0; for (let k = lo; k <= hi; k++) tot += mag[k] * mag[k];
+    const hit = new Uint8Array(mag.length); let ex = 0;
+    for (let h = 1; h <= 10; h++) { const b = hzOf(m) * h * N / sr; if (b > hi) break; const tol = Math.max(2, Math.round(b * 0.02)); for (let k = Math.round(b) - tol; k <= Math.round(b) + tol; k++) if (k >= lo && k <= hi && !hit[k]) { hit[k] = 1; ex += mag[k] * mag[k]; } }
+    return tot > 0 ? ex / tot : 0;
+  }
+  // espectro del ruido de fondo (percentil 20 por banda): zumbido, ventilador, sala
+  function noiseFloor(x, sr, N) {
+    const hop = N / 2; const frames = []; const step = Math.max(1, Math.floor((x.length - N) / hop / 120));
+    for (let s = 0, i = 0; s + N <= x.length; s += hop, i++) if (i % step === 0) frames.push(spectrum(x, s, N));
+    const nf = new Float32Array(N / 2); if (frames.length < 4) return nf;
+    // solo los tramos de verdad silenciosos (entre notas o antes de tocar): si se toca sin parar, no se resta nada
+    const en = frames.map(f => { let e = 0; for (let k = 4; k < f.length; k++) e += f[k] * f[k]; return e; });
+    const sorted = en.slice().sort((a, b) => a - b); const med = sorted[sorted.length >> 1]; const cut = sorted[Math.floor(sorted.length * 0.15)];
+    if (!(cut < med * 0.05)) return nf;
+    const quiet = frames.filter((f, i) => en[i] <= cut);
+    for (let k = 0; k < N / 2; k++) { let v = 0; for (const f of quiet) v += f[k]; nf[k] = v / quiet.length; }
+    return nf;
+  }
+  // quita las frecuencias de la claqueta (1000 y 1500 Hz) por si se cuela en el micrófono
+  function notchClick(mag, sr, N) { for (const f of [1000, 1500]) { const b = Math.round(f * N / sr), tol = 1; for (let k = b - tol; k <= b + tol; k++) if (k > 0 && k < mag.length) mag[k] *= 0.05; } }
+
+  // ajusta el ataque de la nota m: primer instante en que su energía armónica sube de verdad (un golpe previo no la adelanta)
+  function refineTime(x, sr, t, m) {
+    const N = 2048, hop = 128; const a = Math.round((t - 0.03) * sr), z = Math.round((t + 0.2) * sr); const v = [];
+    for (let s0 = a; s0 < z; s0 += hop) { const mag = spectrum(x, s0 - N / 2, N); let e = 0; for (let h = 1; h <= 4; h++) e += peakAt(mag, hzOf(m) * h, sr, N); v.push(e); }
+    const mx = Math.max(...v); if (!(mx > 0)) return t; const base = Math.min(...v.slice(0, 3));
+    for (let i = 0; i < v.length; i++) if (v[i] - base >= 0.5 * (mx - base)) return Math.max(0, (a + i * hop) / sr - 0.012);
+    return t;
+  }
+  // estima cuánto se desvía la afinación de La 440 (en cents, media circular de los picos más claros)
+  function estimateTuning(x, sr, times) {
+    const N = 8192; let cx = 0, cy = 0;
+    for (const t of times.slice(0, 40)) {
+      const m = spectrum(x, Math.round((t + 0.03) * sr), N); const lo = Math.ceil(75 * N / sr), hi = Math.floor(1300 * N / sr);
+      let mx = 0; for (let k = lo; k <= hi; k++) mx = Math.max(mx, m[k]);
+      for (let k = lo + 1; k < hi; k++) {
+        if (m[k] < mx * 0.25 || m[k] < m[k - 1] || m[k] < m[k + 1]) continue;
+        const a = m[k - 1], b = m[k], c = m[k + 1]; const d = (a - c) / (2 * (a - 2 * b + c) || 1); const f = (k + d) * sr / N;
+        const cents = 1200 * Math.log2(f / 440); const ang = 2 * Math.PI * cents / 100; const w = b;
+        cx += w * Math.cos(ang); cy += w * Math.sin(ang);
+      }
+    }
+    if (!cx && !cy) return 0; return Math.atan2(cy, cx) / (2 * Math.PI) * 100;
+  }
+  function withTuning(x, sr, times, fn) { const old = REF; const c = estimateTuning(x, sr, times); REF = 440 * Math.pow(2, c / 1200); try { return fn(c); } finally { REF = old; } }
 
   // ───────── notas (melodía o arpegio, aunque las anteriores sigan sonando) ─────────
   function notes(x, sr, opts = {}) {
-    const N = 8192; const on = onsets(x, sr, { minGap: opts.minGap || 0.06 });
-    const res = [];
+    const on = onsets(x, sr, { minGap: opts.minGap || 0.06 });
+    return withTuning(x, sr, on.map(o => o.t), () => notesAt(x, sr, opts, on));
+  }
+  function notesAt(x, sr, opts, on) {
+    const N = 8192;
+    const nf = noiseFloor(x, sr, N);
+    const cand = [];
     for (let i = 0; i < on.length; i++) {
       const t = on[i].t; const s0 = Math.round(t * sr);
       const after = spectrum(x, s0 + Math.round(0.012 * sr), N), before = spectrum(x, s0 - N - Math.round(0.005 * sr), N);
-      const diff = new Float32Array(after.length); for (let k = 0; k < diff.length; k++) diff[k] = Math.max(0, after[k] - 0.9 * before[k]);
-      const p = bestPitch(diff, sr, N, opts.lo || 40, opts.hi || 88); if (!p || p.s < 1e-3) continue;
+      const diff = new Float32Array(after.length); for (let k = 0; k < diff.length; k++) diff[k] = Math.max(0, after[k] - 0.9 * before[k] - (opts.nfk ?? 2) * nf[k]);
+      notchClick(diff, sr, N);
+      const p = bestPitch(diff, sr, N, opts.lo || 40, opts.hi || 86); if (!p || p.s < 1e-3) continue;
+      const hr = harmonicity(diff, sr, N, p.midi);
+      // la nota debe seguir sonando ~80 ms después (un golpe o ruido de púa se apaga enseguida)
+      const later = spectrum(x, s0 + Math.round(0.09 * sr), N); const sus = salience(later, sr, N, p.midi) / (p.s || 1);
       const end = i + 1 < on.length ? on[i + 1].t : x.length / sr;
-      res.push({ t, dur: end - t, midi: p.midi, vel: on[i].v });
+      cand.push({ t: refineTime(x, sr, t, p.midi), dur: end - t, midi: p.midi, vel: on[i].v, s: p.s, hr, sus });
     }
-    // quita duplicados (el mismo tono repetido en < 50 ms)
-    return res.filter((n, i) => !(i && res[i - 1].midi === n.midi && n.t - res[i - 1].t < 0.05));
+    const smax = Math.max(1e-9, ...cand.map(c => c.s));
+    const fl = G.Listen && G.Listen.filter != null ? G.Listen.filter : 1; // filtro de ruido: 0 suave, 1 normal, 2 fuerte
+    const minHarm = opts.minHarm || [0.2, 0.3, 0.42][fl], minRel = opts.minRel || [0.035, 0.07, 0.13][fl], minSus = [0.25, 0.35, 0.5][fl];
+    const res = cand.filter(c => c.hr >= minHarm && c.s >= smax * minRel && (c.sus >= minSus || c.dur < 0.1));
+    // quita duplicados (el mismo tono dos veces en < 120 ms tras ajustar el ataque): se queda el más fuerte
+    res.sort((a, b) => a.t - b.t); const outN = [];
+    for (const n of res) { const pr = outN.find(o => o.midi === n.midi && Math.abs(n.t - o.t) < 0.12); if (pr) { if (n.s > pr.s) Object.assign(pr, n); continue; } outN.push(n); }
+    for (let i = 0; i < outN.length; i++) outN[i].dur = (i + 1 < outN.length ? outN[i + 1].t : x.length / sr) - outN[i].t;
+    return outN.map(({ t, dur, midi, vel }) => ({ t, dur, midi, vel }));
   }
 
   // ───────── croma y reconocimiento de acordes ─────────
@@ -117,11 +192,12 @@
     return out.sort((a, b) => b.score - a.score);
   }
   function bassOf(mag, sr, N) { const p = bestPitch(mag, sr, N, 38, 57); return p ? T.mod12(p.midi) : null; }
-  function chordOf(x, sr, t0 = 0, t1 = x.length / sr) {
+  function chordOf(x, sr, t0 = 0, t1 = x.length / sr, nf) {
+    if (nf === undefined) { const on = onsets(x, sr); return withTuning(x, sr, on.length ? on.map(o => o.t) : [t0], () => chordOf(x, sr, t0, t1, noiseFloor(x, sr, 8192))); }
     const N = 8192, hop = 2048; const c = new Float64Array(12); const bass = {}; let frames = 0;
     for (let s = Math.round(t0 * sr); s + N <= Math.round(t1 * sr) || (frames === 0 && s < x.length); s += hop) {
       let e = 0; for (let i = s; i < Math.min(x.length, s + N); i += 8) e += x[i] * x[i]; if (e < 1e-6) continue;
-      const mag = spectrum(x, s, N); const cc = chroma(mag, sr, N); for (let k = 0; k < 12; k++) c[k] += cc[k];
+      const mag = spectrum(x, s, N); if (nf) for (let k = 0; k < mag.length; k++) mag[k] = Math.max(0, mag[k] - 1.5 * nf[k]); notchClick(mag, sr, N); const cc = chroma(mag, sr, N); for (let k = 0; k < 12; k++) c[k] += cc[k];
       const b = bassOf(mag, sr, N); if (b != null) bass[b] = (bass[b] || 0) + 1; frames++;
       if (s + N > x.length) break;
     }
@@ -133,14 +209,18 @@
   // ───────── progresión con rasgueo, a un tempo dado ─────────
   // devuelve { bars: [[{root,q,score,alts}] (1 o 2 por compás)], gtr: patrón más común, strums: por compás }
   function progression(x, sr, o) {
+    const on0 = onsets(x, sr); const nf = noiseFloor(x, sr, 8192);
+    return withTuning(x, sr, on0.map(n => n.t), () => progressionAt(x, sr, o, nf));
+  }
+  function progressionAt(x, sr, o, nf) {
     const beat = 60 / o.bpm, barDur = beat * o.beats, steps = o.steps || o.beats * 2, stepDur = barDur / steps;
     const on = onsets(x, sr, { minGap: Math.min(0.08, stepDur * 0.55), floor: 0.05 });
     const bars = [], strums = [], hits = [];
     for (let b = 0; b < o.bars; b++) {
       const a = o.t0 + b * barDur, z = a + barDur;
-      const whole = chordOf(x, sr, a + 0.02, z - 0.02);
-      const h1 = chordOf(x, sr, a + 0.02, a + barDur / 2), h2 = chordOf(x, sr, a + barDur / 2 + 0.02, z - 0.02);
-      const pick = l => { if (!l.length) return null; let w = l[0]; const tri = l.find(c => c.root === w.root && (c.q === 'maj' || c.q === 'm')); if (tri && tri !== w && w.score - tri.score < 0.035) w = tri; return { root: w.root, q: w.q, score: w.score, alts: l.filter(c => c !== w).slice(0, 5) }; };
+      const whole = chordOf(x, sr, a + 0.02, z - 0.02, nf);
+      const h1 = chordOf(x, sr, a + 0.02, a + barDur / 2, nf), h2 = chordOf(x, sr, a + barDur / 2 + 0.02, z - 0.02, nf);
+      const pick = l => { if (!l.length) return null; let w = l[0]; const tri = l.find(c => c.root === w.root && (c.q === 'maj' || c.q === 'm')); if (tri && tri !== w && w.score - tri.score < 0.05) w = tri; return { root: w.root, q: w.q, score: w.score, alts: l.filter(c => c !== w).slice(0, 5) }; };
       let cs = [pick(whole)];
       if (o.split !== false && h1.length && h2.length && (h1[0].root !== h2[0].root || h1[0].q !== h2[0].q) && h1[0].score > 0.8 && h2[0].score > 0.8 && whole.length && whole[0].score < Math.min(h1[0].score, h2[0].score) - 0.02) cs = [pick(h1), pick(h2)];
       cs = cs.filter(Boolean); if (cs.length === 2 && cs[0].root === cs[1].root && cs[0].q === cs[1].q) cs = [cs[0]];
@@ -258,6 +338,7 @@
         opts.append(
           h('div', { class: 'col' }, h('label', { class: 'lbl' }, 'Compases a grabar'), chips((o.barsOpts || [1, 2, 4, 8]).map(String), (o.barsOpts || [1, 2, 4, 8]).indexOf(bars), i => bars = (o.barsOpts || [1, 2, 4, 8])[i])),
           h('div', { class: 'col' }, h('label', { class: 'lbl' }, 'Tempo'), h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: () => { o.bpm = Math.max(40, o.bpm - 5); bpmLbl.textContent = o.bpm; } }, '−'), bpmLbl, h('span', { class: 'small muted' }, 'BPM'), h('button', { class: 'btn sm', onclick: () => { o.bpm = Math.min(220, o.bpm + 5); bpmLbl.textContent = o.bpm; } }, '+'))),
+          h('div', { class: 'col' }, h('label', { class: 'lbl' }, 'Filtro de ruido'), seg(['Suave', 'Normal', 'Fuerte'], G.Listen.filter, i => { G.Listen.filter = i; try { localStorage.setItem('armonia.micFilter', String(i)); } catch (e) { /* */ } }), h('small', { class: 'muted' }, 'Si salen notas que no has tocado, usa «Fuerte»; si faltan notas, «Suave».')),
           h('div', { class: 'col' }, toggle('Claqueta de entrada (1 compás)', countIn, x => countIn = x), toggle('Claqueta mientras toco (con auriculares)', G.Listen.clickDuring, x => G.Listen.clickDuring = x)),
           o.extra ? o.extra() : null);
       };
@@ -323,5 +404,5 @@
     return cols;
   }
 
-  G.Listen = { recDialog, listenChord, notesToCols, fft, onsets, notes, chordOf, matchChord, progression, toFrets, record, strumDir, chroma, latency: 0.03, clickDuring: false, QUALS };
+  G.Listen = { recDialog, listenChord, notesToCols, fft, onsets, notes, chordOf, matchChord, progression, toFrets, record, strumDir, chroma, latency: 0.03, clickDuring: false, QUALS, filter: (() => { try { const v = +localStorage.getItem('armonia.micFilter'); return v >= 0 && v <= 2 && localStorage.getItem('armonia.micFilter') != null ? v : 1; } catch (e) { return 1; } })() };
 })(window);

@@ -10,7 +10,7 @@ Escalas, 775 progresiones, acordes prestados, círculo de quintas, afinador, com
 [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white)](#descargar)
 [![Android](https://img.shields.io/badge/Android-6.0%2B-3DDC84?logo=android&logoColor=white)](#descargar)
 [![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-Armon%C3%ADa-5E5E5E?logo=microsoft&logoColor=white)](https://apps.microsoft.com/detail/9NRWK118K0J4)
-![Versión](https://img.shields.io/badge/versi%C3%B3n-7.0.0-8b6cff)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-7.1.0-8b6cff)
 ![Idioma](https://img.shields.io/badge/idioma-espa%C3%B1ol-ff4fd8)
 [![Donar](https://img.shields.io/badge/%E2%99%A5-Apoya%20el%20proyecto-ff4fd8)](https://www.paypal.me/43aye3)
 

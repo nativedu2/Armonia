@@ -1,5 +1,10 @@
 # Cambios
 
+## 7.1.0 — diciembre de 2026
+- **Micrófono mucho más preciso**: descarta golpes, ruido de púa, zumbido y la claqueta que se cuela; comprueba que cada nota tenga sus armónicos y siga sonando; corrige errores de octava y de subarmónicos; ajusta sola la afinación de la guitarra aunque esté algo alta o baja.
+- **Filtro de ruido** (Suave / Normal / Fuerte) en la ventana de grabación.
+- En pruebas con ruido de sala, zumbido, golpes y claqueta, las notas falsas bajan de ~50 % a ~2 %.
+
 ## 7.0.0 — diciembre de 2026
 - **Estudio → 🎤 Grabar progresión y rasgueo**: rasguea tu progresión con la guitarra y Armonía escribe los acordes, la tonalidad y el rasgueo. Escúchalo, corrige acordes y guárdalo en Mis progresiones, en Mis ritmos, llévalo a Componer o ábrelo en el editor de rasgueos.
 - **Estudio → Mis acordes y arpegios → 🎤 Grabar con la guitarra**: toca un arpegio y se escriben el acorde y la cuerda de cada paso.

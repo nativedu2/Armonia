@@ -254,7 +254,13 @@
 </ol>
 <p>En <b>🎸 Arpegios</b>, <b>🎤 Grabarlo con la guitarra</b>: pisa un acorde y toca el arpegio durante un compás; se convierte en las casillas del patrón (y el acorde se añade a la lista).</p>
 <div class="tip">Consejos: usa la <b>claqueta mientras tocas</b> solo con auriculares (si suena por el altavoz, el micrófono la oye). Si las notas salen desplazadas, toca un poco más pegado a la claqueta o baja el tempo. En Android hay que permitir el micrófono la primera vez.</div>
-`],
+
+<h4>Si salen notas que no has tocado</h4>
+<ul>
+<li>En la ventana de grabación tienes el <b>Filtro de ruido</b>: <b>Normal</b> va bien casi siempre; usa <b>Fuerte</b> si aparecen notas de más (habitación ruidosa, golpes en la guitarra, cuerdas que resuenan) y <b>Suave</b> si se pierden notas flojas.</li>
+<li>Armonía ajusta sola la afinación de tu guitarra aunque esté un poco alta o baja, quita el zumbido y el ruido de fondo y no hace caso a la claqueta si se cuela por el altavoz. Aun así, con <b>auriculares</b> y la guitarra cerca del micrófono sale mejor.</li>
+<li>Toca limpio y apaga con la mano las cuerdas que no usas: las cuerdas al aire que resuenan pueden escribirse como notas.</li>
+</ul>`],
     ['escalas', 'Escalas', `
 <ul>
 <li>Elige la <b>tónica</b>, la <b>escala</b> (35 escalas y modos por categorías) y el <b>instrumento</b> (guitarra, Drop D, DADGAD, Open G, bajo de 4 y 5 cuerdas, ukelele).</li>
