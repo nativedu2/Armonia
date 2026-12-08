@@ -11,7 +11,7 @@ Escalas, 775 progresiones, acordes prestados, círculo de quintas, afinador, com
 [![Android](https://img.shields.io/badge/Android-6.0%2B-3DDC84?logo=android&logoColor=white)](#descargar)
 [![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-Armon%C3%ADa-5E5E5E?logo=microsoft&logoColor=white)](https://apps.microsoft.com/detail/9NRWK118K0J4)
 ![Versión](https://img.shields.io/badge/versi%C3%B3n-7.3.0-8b6cff)
-![Idioma](https://img.shields.io/badge/idioma-espa%C3%B1ol-ff4fd8)
+![Idioma](https://img.shields.io/badge/idioma-espa%C3%B1ol%20%7C%20english-ff4fd8)
 [![Donar](https://img.shields.io/badge/%E2%99%A5-Apoya%20el%20proyecto-ff4fd8)](https://www.paypal.me/43aye3)
 
 <img src="docs/img/componer.jpg" width="900" alt="Componer en Armonía">
@@ -183,16 +183,17 @@ docs/                manual (Markdown y PDF), arquitectura, compilación, format
 
 ## Privacidad
 
-Armonía **no recoge datos personales**, no tiene publicidad ni analítica y no necesita Internet. El micrófono solo se usa cuando lo activas y el sonido se analiza en tu dispositivo, sin grabarse ni enviarse. Ver [política de privacidad](store/politica-privacidad.txt).
+Armonía **no recoge datos personales**, no tiene publicidad ni analítica y no necesita Internet. El micrófono solo se usa cuando lo activas y el sonido se analiza en tu dispositivo, sin grabarse ni enviarse. Ver [política de privacidad](PRIVACY.md).
 
 ## Hoja de ruta
 
-- [ ] Publicación en Google Play.
-- [ ] Interfaz en inglés y otros idiomas.
-- [ ] Exportar a Guitar Pro / MusicXML.
-- [ ] Más afinaciones (drop D, open G, DADGAD) y bajo de 4/5 cuerdas.
-- [ ] Mejor detección del sentido del rasgueo por micrófono.
-- [ ] Sincronización de canciones entre dispositivos.
+- [x] Interfaz en inglés (español como idioma principal) — 8.0
+- [x] Exportar a Guitar Pro / MusicXML — 8.0
+- [x] Más afinaciones (Drop D, DADGAD, Open G, Open D, Open E…) y bajo de 4/5 cuerdas — 8.0
+- [x] Mejor detección del sentido del rasgueo y de melodías por micrófono (ligados, slides, bends, vibrato) — 8.0
+- [x] Sincronización de canciones entre dispositivos, sin cuentas — 8.0
+- [ ] Publicación en Google Play (paquete .aab y ficha listos en `store/google-play/`).
+- [ ] Más idiomas.
 
 ¿Ideas o errores? Abre un [issue](../../issues).
 

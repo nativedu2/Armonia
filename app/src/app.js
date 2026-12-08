@@ -277,8 +277,8 @@
   const METERS = [['4/4', 4, 8], ['3/4', 3, 6], ['2/4', 2, 4], ['6/8', 2, 6], ['12/8', 4, 12], ['Compás de 12', 12, 12]];
   function rhythmEditor(base, ctx, onSaved) {
     Audio.init();
-    let r = base ? base.clone() : Rhythm.custom('Mi ritmo', 4, 8, 0, 'D-DU-UDU', 'R---5---', 'K---K---', '--S---S-', 'hhhhhhhh');
-    if (!base || !base.user) r.name = base ? base.name + ' (mío)' : 'Mi ritmo';
+    let r = base ? base.clone() : Rhythm.custom(G.I18n.t('Mi ritmo'), 4, 8, 0, 'D-DU-UDU', 'R---5---', 'K---K---', '--S---S-', 'hhhhhhhh');
+    if (!base || !base.user) r.name = base ? base.name + G.I18n.t(' (mío)') : G.I18n.t('Mi ritmo');
     let gB = 'D', bB = 'R', melMode = 0, melNote = 0, melArt = '-', oct = 0;
     const player = new G.ArmoniaPlayer({ onStep: (i, s) => { cur = s; paint(); } });
     let cur = -1;
@@ -373,6 +373,7 @@
     }
     if (which === 'data') {
       menuAt(el, [{ header: 'Datos' },
+        { label: '⟳ Sincronizar con otros dispositivos…', run: () => G.Sync && G.Sync.dialog() },
         { label: 'Exportar todos mis datos (ritmos, progresiones, canciones)…', run: () => G.UI.download(new Blob([JSON.stringify({ app: 'Armonia', v: 2, userRhythms: S.userRhythms, userProgs: S.userProgs, editorSaved: S.editorSaved, myChords: S.myChords, songs: S.songs || [] }, null, 1)], { type: 'application/json' }), 'armonia-datos.json') },
         { label: 'Importar y añadir…', run: () => importData(false) }, { label: 'Importar y reemplazar…', run: () => importData(true) }]);
     }
@@ -439,8 +440,10 @@
     updateTop() {
       const names = ['Auto', 'Acústica', 'Española', 'Eléctrica', 'Distorsión', 'Sintética'];
       this.topBtns.innerHTML = '';
-      const b = (label, which, ic) => { const el = h('button', { class: 'btn sm', onclick: () => settingsMenu(which, el) }, ic ? icon(ic) : null, label); return el; };
-      this.topBtns.append(b(S.latin ? 'Do Re Mi' : 'C D E', 'notation'), b(names[S.instrument], 'sound', 'guitar'), b(S.capo ? 'Cejilla ' + S.capo + (S.noBarre ? ' · sin barra' : '') : S.noBarre ? 'Sin barra' : 'Cejilla', 'capo'), b('Datos', 'data'),
+      const b = (label, which, ic) => { const el = h('button', { class: 'btn sm adv-' + which, onclick: () => settingsMenu(which, el) }, ic ? icon(ic) : null, label); return el; };
+      const tun = h('button', { class: 'btn sm adv-tuning' + (S.tuning && S.tuning !== 'Estándar' ? ' gold' : ''), title: 'Afinación de la guitarra', onclick: () => menuAt(tun, [{ header: 'Afinación de la guitarra' }, ...(G.Tunings ? G.Tunings.list : []).map(t => ({ label: t[0] + '  ·  ' + t[2], on: (S.tuning || 'Estándar') === t[0], run: () => { G.Tunings.set(t[0]); App.updateTop(); App.refresh(); toast('Afinación: ' + t[0] + ' (' + t[2] + '). Acordes, mástil, tablatura y micrófono la siguen.'); } }))]) }, icon('tuner'), S.tuning && S.tuning !== 'Estándar' ? S.tuning : 'Afinación');
+      this.topBtns.append(b(S.latin ? 'Do Re Mi' : 'C D E', 'notation'), b(names[S.instrument], 'sound', 'guitar'), b(S.capo ? 'Cejilla ' + S.capo + (S.noBarre ? ' · sin barra' : '') : S.noBarre ? 'Sin barra' : 'Cejilla', 'capo'), tun, b('Datos', 'data'),
+        h('button', { class: 'btn sm lang-btn', title: G.I18n && G.I18n.lang === 'en' ? 'Idioma · Language' : 'Idioma · Language', onclick: e => menuAt(e.currentTarget, [{ header: 'Idioma · Language' }, { label: 'Español', on: !G.I18n || G.I18n.lang === 'es', run: () => G.I18n && G.I18n.set('es') }, { label: 'English', on: G.I18n && G.I18n.lang === 'en', run: () => G.I18n && G.I18n.set('en') }]) }, G.I18n && G.I18n.lang === 'en' ? 'EN' : 'ES'),
         h('button', { class: 'btn sm primary', title: 'Ayuda de esta pantalla (F1)', onclick: () => G.Help && G.Help.open() }, '? Ayuda'),
         h('button', { class: 'btn sm icon', title: 'Pantalla completa (F11)', onclick: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen() }, icon('full')));
     },

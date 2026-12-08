@@ -4,7 +4,7 @@
   const { h, icon } = G.UI;
   const A = G.Armonia, T = A.T;
   const App = G.App, S = App.S;
-  const STD = [40, 45, 50, 55, 59, 64];
+  const STD = new Proxy([], { get: (o, k) => { const t = S.tab, B = A.V.BASS; const a = (t && B && B[t.inst]) || A.V.STD; return k === 'length' ? a.length : a[k]; } });
   const MAJ = [0, 2, 4, 5, 7, 9, 11], MIN = [0, 2, 3, 5, 7, 8, 10];
   const minorMode = m => [1, 2, 5, 6, 7, 8].includes(m);
   const songKey = song => (minorMode(song.mode) ? T.KEY_MINOR : T.KEY_MAJOR)[song.key];

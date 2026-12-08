@@ -32,7 +32,7 @@
 
 /* ── modo sencillo ── */
 .simple-toggle.on { background: linear-gradient(120deg, rgba(70,240,162,.2), rgba(62,230,255,.2)); border-color: rgba(70,240,162,.5); color: #d9fff0; }
-body.simple .top > .row > .btn:nth-child(2), body.simple .top > .row > .btn:nth-child(4), body.simple .top > .row > .btn:nth-child(5) { display: none; }
+body.simple .top .adv-notation, body.simple .top .adv-capo, body.simple .top .adv-data { display: none; }
 body.simple .top .sub { opacity: .8; }
 
 /* ── Inicio ── */

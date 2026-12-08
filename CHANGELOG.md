@@ -1,5 +1,15 @@
 # Cambios
 
+## 8.0.0 — diciembre de 2026
+- **Interfaz en inglés**: toda la app, la ayuda y el manual en pantalla, con botón **ES / EN**. El español sigue siendo el idioma principal.
+- **Afinaciones**: Drop D, Drop C♯, Drop C, DADGAD, Open G/D/E/A/C, medio tono y un tono abajo. Acordes, mástil, tablatura y sonido se adaptan.
+- **Bajo de 4 y 5 cuerdas** en el editor de tablatura.
+- **Exportar a Guitar Pro / MusicXML**: tablaturas (pentagrama + TAB con técnicas) y canciones (cifrado, secciones y letra).
+- **Micrófono**: modo «Nota a nota» para frases y solos que reconoce ligados, slides, bends (y bend y soltar) y vibrato; nuevo «Sentido del rasgueo» (Automático / Todo hacia abajo / Alterno).
+- **Sincronización entre dispositivos** sin cuentas: carpeta en la nube automática (Windows) o copia por Drive, WhatsApp o correo.
+- **Arpegios**: en la canción suenan solo las notas de tu patrón (misma digitación que en el editor y sin fraseo encima); al grabar un arpegio solo se escriben las notas exactas.
+- **Google Play**: paquete .aab (targetSdk 36) y ficha completa en `store/google-play/`.
+
 ## 7.3.0 — diciembre de 2026
 - **Inicio** (Windows): pantalla de bienvenida animada, cuerdas interactivas que suenan al pasar el ratón, 8 accesos directos y «Continúa donde lo dejaste».
 - **Modo sencillo**, menú agrupado (Crear / Aprender / Útiles) con indicador deslizante y animaciones renovadas.

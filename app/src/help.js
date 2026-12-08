@@ -4,15 +4,15 @@
   const { h, icon, toast } = G.UI; const App = G.App;
   const K = s => '<kbd>' + s + '</kbd>';
 
-  const CH = [
+  const CH_ES = [
     ['inicio', 'Bienvenida', `
 <p><b>Armonía</b> es un estudio de guitarra para aprender armonía y componer canciones: escalas, 775 progresiones por estilo, acordes prestados, círculo de quintas, afinador, un compositor de canciones, un editor de tablaturas y un editor de rasgueos. Suena con guitarras, bajo y batería reales.</p>
-<p>Es <b>la misma aplicación en Windows y en Android</b> (móvil y tablet): mismas pantallas, mismas opciones y los mismos archivos para compartir.</p>
+<p>Es <b>la misma aplicación en Windows y en Android</b> (móvil y tablet): mismas pantallas, mismas opciones y los mismos archivos para compartir. Toda la interfaz está en <b>español e inglés</b> (botón de idioma arriba).</p>
 <h4>Las secciones</h4>
 <ul>
 <li><b>Inicio</b> (Windows): la pantalla de bienvenida. Elige lo que quieres hacer con una tarjeta grande, sigue con tu última canción o toca las <b>cuerdas animadas</b> pasando el ratón por encima (elige un acorde y pulsa <b>Rasguear</b>).</li>
 <li><b>Componer</b>: tus canciones por bloques (verso, estribillo…), con acordes, letra, ritmos y tablatura.</li>
-<li><b>Tablatura</b>: tres editores — frases y licks (con acordes de fondo y todas las técnicas), <b>arpegios</b> y <b>rasgueos</b>.</li>
+<li><b>Tablatura</b>: tres editores — frases y licks (con acordes de fondo y todas las técnicas), <b>arpegios</b> y <b>rasgueos</b>. También para bajo de 4 y 5 cuerdas.</li>
 <li><b>Escalas</b>: cualquier escala o modo en el mástil, con notas, intervalos y acordes.</li>
 <li><b>Progresiones</b>: 48 estilos y 775 progresiones ordenadas por dificultad, con ritmos, fraseos y tablatura.</li>
 <li><b>Prestados</b>: construye progresiones con intercambio modal, dominantes secundarios y sustitutos.</li>
@@ -52,14 +52,14 @@
 </ol>
 <p><b>Actualizar:</b> instala el APK nuevo encima; tus datos se mantienen.</p>
 <h4>Pasar tus cosas de un equipo a otro</h4>
-<p>En el equipo de origen: <b>Datos → Exportar todos mis datos</b>. En el otro: <b>Datos → Importar y añadir</b> y elige ese archivo. Para una sola canción o tablatura usa <b>Compartir</b>.</p>`],
+<p>Usa <b>Datos → ⟳ Sincronizar con otros dispositivos</b> (ver «Compartir y datos»). También puedes, en el equipo de origen, <b>Datos → Exportar todos mis datos</b> y en el otro <b>Datos → Importar y añadir</b>. Para una sola canción o tablatura usa <b>Compartir</b>.</p>`],
 
     ['basico', 'Primeros pasos', `
 <h4>La pantalla</h4>
 <ul>
 <li><b>Windows y tablets:</b> las secciones están en la barra de la izquierda.</li>
 <li><b>Móvil:</b> las secciones están en la barra de abajo.</li>
-<li>Arriba a la derecha están los ajustes generales: <b>Notación</b> (C D E o Do Re Mi), <b>Sonido</b>, <b>Cejilla</b>, <b>Datos</b>, pantalla completa y <b>? Ayuda</b>.</li>
+<li>Arriba a la derecha están los ajustes generales: <b>Notación</b> (C D E o Do Re Mi), <b>Sonido</b>, <b>Afinación</b>, <b>Cejilla</b>, <b>Datos</b>, <b>idioma</b> (ES / EN), pantalla completa y <b>? Ayuda</b>.</li>
 </ul>
 <h4>Sonido</h4>
 <ul>
@@ -67,6 +67,10 @@
 <li><b>Sonido → Automático</b> elige la guitarra según el estilo: española (flamenco, bossa, clásica…), distorsionada (rock, metal…), eléctrica (blues, funk, jazz…) o acústica. También puedes fijar una.</li>
 <li>La barrita de colores de la izquierda (en Windows) es el medidor de nivel.</li>
 </ul>
+<h4>Idioma</h4>
+<p>El botón <b>ES / EN</b> cambia toda la app entre español e inglés. Armonía empieza siempre en español; tu elección se recuerda.</p>
+<h4>Afinación</h4>
+<p><b>Afinación</b> cambia la afinación de la guitarra en toda la app: estándar, medio tono abajo, un tono abajo, <b>Drop D</b>, Drop C♯, Drop C, <b>DADGAD</b>, <b>Open G</b>, Open D, Open E, Open A y Open C. Los diagramas de acordes, las tablaturas y el sonido se adaptan: Armonía busca la forma más cómoda de cada acorde en las cuerdas nuevas.</p>
 <h4>Cejilla y «sin barra»</h4>
 <p><b>Cejilla</b> pone un capo virtual: los acordes suenan en su tono real y se dibujan con la forma que tocas sobre la cejilla. <b>Sin barra</b> prefiere acordes abiertos y formas en las cuerdas agudas, sin cejilla.</p>
 <h4>Guardado</h4>
@@ -117,7 +121,7 @@
 <ul>
 <li><b>Mis canciones</b>: todas tus canciones (se guardan solas), duplicar, eliminar y <b>Abrir compartida</b>.</li>
 <li><b>Cancionero / PDF</b>: tablatura de toda la canción con la forma de cada acorde encima y la letra debajo.</li>
-<li><b>MIDI</b> (guitarra, bajo, melodía y batería en pistas separadas) y <b>WAV</b> (audio con las guitarras reales).</li>
+<li><b>MIDI</b> (guitarra, bajo, melodía y batería en pistas separadas), <b>WAV</b> (audio con las guitarras reales) y <b>MusicXML</b> (cifrado, secciones y letra para Guitar Pro, MuseScore o TuxGuitar).</li>
 <li><b>Compartir</b>: ver el capítulo «Compartir y datos».</li>
 <li>${K('Ctrl')}+${K('Z')} deshacer · ${K('Ctrl')}+${K('Y')} rehacer · ${K('Supr')} vaciar compás · flechas: cambiar de compás.</li>
 </ul>`],
@@ -132,7 +136,10 @@
 <li><b>Teclado del PC:</b> números = traste (dos cifras seguidas para 10–24), flechas ↑↓ cuerda, ←→ columna.</li>
 <li><b>Avanzar al poner nota</b>: el cursor pasa solo a la siguiente columna; desactívalo para apilar notas (acordes).</li>
 <li><b>Ver escala</b>: las notas de la tonalidad y escala elegidas, en color y con su intervalo.</li>
+<li><b>Con el micrófono (opcional):</b> <b>🎤</b> te deja tocar la frase con tu guitarra y las notas se escriben solas. Ver «Tocar con la guitarra».</li>
 </ul>
+<h4>Guitarra o bajo</h4>
+<p><b>Instrumento</b> cambia la tablatura entre <b>Guitarra</b>, <b>Bajo 4</b> (Mi La Re Sol) y <b>Bajo 5</b> (Si Mi La Re Sol). Las cuerdas, el mástil, el sonido y las exportaciones se adaptan; las notas que ya tenías pasan a las cuerdas nuevas.</p>
 <h4>Una frase, un lick o un arpegio por cada acorde de tu canción</h4>
 <ol class="steps">
 <li>En Componer pulsa <b>✎ Frase o arpegio por acorde</b> (o aquí, <b>🎵 Sobre mi canción</b>). Pasan <b>todos los acordes</b> de la canción: un compás por cada compás, con el nombre de cada sección.</li>
@@ -191,7 +198,7 @@
 <li>▶ reproduce con todas las técnicas (y los acordes de fondo); <b>Bucle</b> y <b>Metrónomo</b>.</li>
 <li><b>Guardar en Mis frases</b>: se guarda y además aparece como fraseo en «★ Mis frases» en toda la app.</li>
 <li><b>Usar en Componer</b>: añade una sección «Solo» a tu canción con tu frase en cada compás (encima de sus acordes).</li>
-<li><b>PDF</b> (tablatura con la forma del acorde encima de cada compás), <b>MIDI</b>, <b>WAV</b> y <b>Compartir</b>.</li>
+<li><b>PDF</b> (tablatura con la forma del acorde encima de cada compás), <b>MIDI</b>, <b>WAV</b>, <b>Guitar Pro / MusicXML</b> (pentagrama + tablatura con la afinación y las técnicas) y <b>Compartir</b>.</li>
 </ul>
 <p class="tip">En las tablaturas de Componer, Progresiones y Prestados, los licks, fraseos y melodías van en su propia línea <b>«Melodía» encima</b> de la tablatura de los acordes.</p>
 <h4>Atajos del editor</h4>
@@ -235,7 +242,7 @@
 <p><b>Guardar en Mis ritmos</b> lo deja disponible en todos los selectores de ritmo; <b>Usar en Componer</b> lo pone como ritmo de la sección elegida de tu canción.</p>`],
 
     ['microfono', 'Tocar con la guitarra (micrófono)', `
-<p>Armonía puede <b>escucharte</b> por el micrófono del móvil, la tablet o el PC y escribir lo que tocas. Funciona mejor con la guitarra cerca del micrófono, en un sitio tranquilo y tocando limpio.</p>
+<p>Armonía puede <b>escucharte</b> por el micrófono del móvil, la tablet o el PC y escribir lo que tocas. El micrófono es siempre <b>opcional</b>: solo se enciende cuando pulsas un botón 🎤. Funciona mejor con la guitarra cerca del micrófono, en un sitio tranquilo y tocando limpio.</p>
 <h4>Un acorde</h4>
 <ol class="steps">
 <li>Toca un compás en Componer (o cualquier acorde en Tablatura) para abrir <b>Elegir acorde</b>.</li>
@@ -249,13 +256,14 @@
 <li>Al terminar ves el acorde de cada compás (uno o dos) y el rasgueo que has hecho (↓ ↑). Toca un acorde para corregirlo.</li>
 <li><b>Poner acordes y rasgueo en la sección</b> rellena los compases y guarda tu rasgueo en Mis ritmos como «🎤 Rasgueo grabado».</li>
 </ol>
-<p>El sentido de cada golpe (abajo o arriba) se deduce del ritmo, como se rasguea con la mano en movimiento continuo; puedes corregirlo en el campo del rasgueo o en el editor de rasgueos. En <b>⇅ Rasgueos</b> también hay un botón <b>🎤 Grabar con la guitarra</b>.</p>
+<p><b>Sentido del rasgueo</b> (en la ventana de grabación): <b>Automático</b> sigue el movimiento de la mano como un péndulo (abajo en los tiempos, arriba entre ellos) y usa el sonido de las cuerdas graves para detectar excepciones; <b>Todo hacia abajo</b> para punk, metal o rasgueos solo hacia abajo; <b>Alterno (↓↑)</b> fuerza el péndulo estricto. Siempre puedes corregirlo en el campo del rasgueo o en el editor de rasgueos. En <b>⇅ Rasgueos</b> también hay un botón <b>🎤 Grabar con la guitarra</b>.</p>
 <h4>Una melodía, un lick o un arpegio</h4>
 <ol class="steps">
 <li>En <b>Tablatura → Frases y licks</b>, coloca el cursor donde quieras y pulsa <b>🎤 Grabar con la guitarra</b>.</li>
 <li>Toca nota a nota al ritmo de la claqueta. Armonía detecta cada nota (aunque las anteriores sigan sonando, como en un arpegio) y la coloca en la cuerda y traste más cómodos.</li>
 <li>Revisa la lista, pulsa ▶ para oírla y <b>Escribir en la tablatura</b>. Después puedes cambiar cualquier nota de cuerda, añadir bends o ligados.</li>
 </ol>
+<p>En <b>Cómo vas a tocar</b> elige <b>Nota a nota (melodía, lick)</b> para frases y solos: Armonía sigue el tono de tu guitarra en el tiempo y escribe también los <b>ligados</b> (hammer-on y pull-off), los <b>slides</b>, los <b>bends</b> (y bend y soltar) y el <b>vibrato</b>, aunque no haya golpe de púa. Usa <b>Dejando sonar (arpegio)</b> cuando las notas se solapan.</p>
 <p>En <b>🎸 Arpegios</b>, <b>🎤 Grabarlo con la guitarra</b>: pisa un acorde y toca el arpegio durante un compás; se convierte en las casillas del patrón (y el acorde se añade a la lista).</p>
 <div class="tip">Consejos: usa la <b>claqueta mientras tocas</b> solo con auriculares (si suena por el altavoz, el micrófono la oye). Si las notas salen desplazadas, toca un poco más pegado a la claqueta o baja el tempo. En Android hay que permitir el micrófono la primera vez.</div>
 
@@ -331,11 +339,19 @@
 <li><b>Copiar código</b>: un texto <code>ARMONIA1:…</code> que puedes pegar en cualquier chat o correo.</li>
 <li><b>En texto</b>: cancionero (acordes, digitaciones y letra) o tablatura ASCII para quien no tenga la app.</li>
 <li><b>PDF</b>: tablatura con la forma de los acordes encima. En Windows se abre la ventana de imprimir (elige «Guardar como PDF»); en Android, la impresora del sistema (elige «Guardar como PDF»).</li>
+<li><b>Guitar Pro / MusicXML</b>: un archivo <code>.musicxml</code> que se abre en Guitar Pro, MuseScore, TuxGuitar, Sibelius o Finale. Las tablaturas van como pentagrama + tablatura con su afinación y técnicas (bends, ligados, slides, armónicos, palm mute…); las canciones, con el cifrado, las secciones y la letra.</li>
 </ul>
 <h4>Abrir lo que te envían</h4>
 <ul>
 <li><b>Android</b>: toca el archivo <code>.armonia</code> en WhatsApp, Gmail o Archivos y ábrelo con Armonía. También puedes compartir el código a Armonía.</li>
 <li><b>Windows y Android</b>: Componer → <b>Mis canciones → Abrir compartida</b> (o Tablatura → Mis frases → Abrir compartida): elige el archivo o pega el código.</li>
+</ul>
+<h4>Sincronizar entre dispositivos</h4>
+<p><b>Datos → ⟳ Sincronizar con otros dispositivos</b> (o <b>⟳ Sincronizar</b> en Inicio) mantiene iguales tus canciones, frases, ritmos y progresiones en el PC, el móvil y la tablet, <b>sin cuentas</b>:</p>
+<ul>
+<li><b>☁️ Automática con una carpeta en la nube</b> (Windows): elige tu carpeta de OneDrive, Google Drive o Dropbox. Armonía guarda ahí una copia cada vez que cambias algo y, al abrirse, recoge lo que hayas hecho en otros ordenadores.</li>
+<li><b>📲 Con el móvil o la tablet</b>: <b>Enviar copia</b> (Drive, WhatsApp, correo…) y en el otro dispositivo abre el archivo o pulsa <b>Abrir copia recibida</b>.</li>
+<li>Las copias se <b>juntan</b>: de cada canción o tablatura se queda la versión más reciente y no se borra nada.</li>
 </ul>
 <h4>Dónde se guardan los archivos exportados</h4>
 <ul>
@@ -378,6 +394,381 @@
     ['creditos', 'Créditos', `
 <p>Muestras de instrumentos: University of Iowa Musical Instrument Samples (guitarra acústica), Karoryfer Samples (guitarra eléctrica y bajo) y Freesound (guitarra española), recopiladas en tonejs-instruments (licencia MIT). Tipografías Outfit e Inter (SIL Open Font License). Arrastrar con el dedo: mobile-drag-drop (MIT).</p>`]
   ];
+  const CH_EN = [
+  ['inicio', 'Welcome', `
+<p><b>Armonía</b> is a guitar studio for learning harmony and composing songs: scales, 775 progressions by style, borrowed chords, circle of fifths, tuner, a song composer, a tablature editor and a strum editor. It sounds with real guitars, bass and drums.</p>
+<p>It is <b>the same app on Windows and Android</b> (phone and tablet): same screens, same options and the same files to share. The whole interface is available in <b>English and Spanish</b> (top bar → language button).</p>
+<h4>The sections</h4>
+<ul>
+<li><b>Home</b> (Windows): the welcome screen. Choose what you want to do with a big card, continue with your last song or play the <b>animated strings</b> by hovering over them (choose a chord and press <b>Strum</b>).</li>
+<li><b>Compose</b>: your songs in blocks (verse, chorus…), with chords, lyrics, rhythms and tablature.</li>
+<li><b>Tablature</b>: three editors — phrases and licks (with backing chords and every technique), <b>arpeggios</b> and <b>strums</b>. Also for 4 and 5-string bass.</li>
+<li><b>Scales</b>: any scale or mode on the fretboard, with notes, intervals and chords.</li>
+<li><b>Progressions</b>: 48 styles and 775 progressions sorted by difficulty, with rhythms, phrases and tablature.</li>
+<li><b>Borrowed</b>: build progressions with modal interchange, secondary dominants and substitutes.</li>
+<li><b>Ideas by style</b>: tips for creating progressions in each of the 48 styles, the most used chords, model progressions, a button to <b>invent</b> new progressions in the style and the <b>modulations</b> to change key (also with the <b>🔀 Modulate</b> button in Compose).</li>
+<li><b>Fifths</b>: the interactive circle of fifths.</li>
+<li><b>Tuner</b>: with the microphone or by ear.</li>
+<li><b>Studio</b>: record progressions and strums with the guitar, export, your own chords and arpeggios, and ear training.</li>
+</ul>
+<p>On Windows, the <b>Simple / Full</b> button at the top hides or shows the advanced options in the top bar (notation, capo and data). Alt+0 goes back Home.</p>
+<p>The <b>💡 Tips</b> button (bottom right) looks at what you're doing on each screen —your song, your phrase or riff, your arpeggio or your strum— and gives you concrete tips to improve it, plus general tips for that section.</p>
+<p class="tip">Tip: the <b>? Help</b> button at the top always opens the chapter for the screen you're on.</p>`],
+  ['guia', 'Quick guide: your first song in 5 minutes', `
+<ol class="steps">
+<li><b>Open Compose</b> (it's the first section). Press <b>Compose for me</b>, choose a style and <b>Compose</b>: you now have a complete song with intro, verses and choruses.</li>
+<li><b>Listen to it</b> with ▶. Below you'll see the tablature of the whole song and the fretboard lighting up what's playing.</li>
+<li><b>Make it yours</b>: tap a block (Verse, Chorus…) and change its chords by dragging them from the palette. The «Suggested» tab tells you which chord usually comes next. Write the lyrics under each bar.</li>
+<li><b>Add a solo</b>: go to <b>Tablature</b>, press <b>Backing chords → A progression from the app…</b>, write your melody by tapping the fretboard (or play it on your guitar with 🎤) and press <b>Use in Compose</b>.</li>
+<li><b>Share it</b>: in Compose press <b>Share → Send the song</b> (WhatsApp, email…), <b>Songbook / PDF</b> to print the tablature with the chords, or <b>MusicXML</b> to open it in Guitar Pro or MuseScore.</li>
+</ol>
+<p class="tip">Each editor has a «How to start» card at the top with three steps. If you close it, you can get it back here, in Help.</p>`],
+  ['instalar', 'Install and update', `
+<h4>Windows (10 and 11, 64-bit)</h4>
+<ol>
+<li>Install it from the <b>Microsoft Store</b> (it updates by itself), or run the installer <code>Armonia-…-Setup.exe</code>, or unzip <code>Armonia-…-Windows-x64.zip</code> wherever you like.</li>
+<li>Open <b>Armonía</b> from the Start menu (or <b>Armonia.exe</b> inside the <i>Armonia</i> folder).</li>
+<li>With the zip, the first time Windows may say «Windows protected your PC»: press <b>More info → Run anyway</b>.</li>
+</ol>
+<p><b>Update:</b> the Store version updates automatically; otherwise install the new version over the old one. Your songs, tablatures and rhythms are kept (they're stored in your user profile, not in the folder).</p>
+<h4>Android (phone and tablet)</h4>
+<ol>
+<li>Install it from <b>Google Play</b>, or copy <code>Armonia-…-Android.apk</code> to the device (cable, Drive, WhatsApp…) and tap it.</li>
+<li>With the APK, if asked, allow <b>installing apps from unknown sources</b> for the app you open it from.</li>
+<li>It installs as <b>«Armonía»</b>.</li>
+</ol>
+<p><b>Update:</b> install the new version over the old one; your data is kept.</p>
+<h4>Moving your things from one device to another</h4>
+<p>Use <b>Data → ⟳ Sync with other devices</b> (see «Share and data»). You can also use <b>Data → Export all my data</b> on the source device and <b>Data → Import and add</b> on the other one. For a single song or tablature use <b>Share</b>.</p>`],
+  ['basico', 'Getting started', `
+<h4>The screen</h4>
+<ul>
+<li><b>Windows and tablets:</b> the sections are in the bar on the left.</li>
+<li><b>Phone:</b> the sections are in the bar at the bottom.</li>
+<li>At the top right are the general settings: <b>Language</b>, <b>Notation</b> (C D E or Do Re Mi), <b>Sound</b>, <b>Tuning</b>, <b>Capo</b>, <b>Data</b>, full screen and <b>? Help</b>.</li>
+</ul>
+<h4>Language</h4>
+<p>The <b>EN / ES</b> button switches the whole app between English and Spanish. Armonía starts in Spanish by default; your choice is remembered.</p>
+<h4>Sound</h4>
+<ul>
+<li>For safety, sound turns on at the first tap or click: if you hear nothing when opening, tap anywhere on the screen.</li>
+<li><b>Sound → Automatic</b> chooses the guitar by style: Spanish (flamenco, bossa, classical…), distorted (rock, metal…), electric (blues, funk, jazz…) or acoustic. You can also fix one.</li>
+<li>The little colored bar on the left (on Windows) is the level meter.</li>
+</ul>
+<h4>Tuning</h4>
+<p><b>Tuning</b> changes the guitar tuning for the whole app: standard, half step down, whole step down, <b>Drop D</b>, Drop C♯, Drop C, <b>DADGAD</b>, <b>Open G</b>, Open D, Open E, Open A and Open C. Chord diagrams, tablatures and playback adapt to the tuning: Armonía looks for the most comfortable shape of each chord on the new strings.</p>
+<h4>Capo and «no barre»</h4>
+<p><b>Capo</b> puts a virtual capo on: chords sound at their real pitch and are drawn with the shape you play over the capo. <b>No barre</b> prefers open chords and shapes on the high strings, without barre.</p>
+<h4>Saving</h4>
+<p>Everything saves automatically: songs, tablatures, strums, progressions and your own rhythms. You don't need to press «save» except to give something a name or add it to your libraries.</p>`],
+  ['componer', 'Composing songs', `
+<p>A song is a series of <b>sections</b> (Intro, Verse, Pre-chorus, Chorus, Bridge, Solo, Interlude, Outro). Each section has its <b>bars</b>, and in each bar you put one or two chords and the lyrics.</p>
+<h4>Song details (top)</h4>
+<ul>
+<li>Title (type over it), <b>key</b> with − / + to transpose a half step, <b>mode</b> (major, minor or others), <b>style</b> and <b>tempo</b>.</li>
+<li>When you change style, each section gets a suitable rhythm: arpeggiated verse, chorus with full strum, half-time bridge…</li>
+<li>▶ plays the whole song; <b>Section</b> repeats only the selected section; <b>Repeat song</b> puts it in a loop.</li>
+</ul>
+<h4>Structure</h4>
+<ul>
+<li>The colored blocks are the sections. <b>Drag them</b> to change the order.</li>
+<li><b>+ Section</b> adds a new one or repeats an existing one.</li>
+<li>Right-click (on a phone, long press) on a block: rename, duplicate, move, change type or delete.</li>
+</ul>
+<h4>Bars</h4>
+<ul>
+<li><b>Without dragging (ideal on tablets and phones):</b> tap a bar and <b>Choose chord</b> opens. Tap a chord to hear it and again (or «Set») to set it. Tabs: Suggested, From the key, Borrowed and color, and <b>Any chord</b> (you choose the note).</li>
+<li>Below you have <b>every chord type</b> for that note: triads, sevenths (7, maj7, m7, m7♭5, °7, m(maj7), 7sus4), sixths, sus2/sus4 and ninths (add9, 9, m9, maj9, 7♭9, 7♯9, m11, 13).</li>
+<li>Turn on «Then continue with the next bar» to fill the section bar by bar without closing the window.</li>
+<li>You can also <b>drag</b> a chord from the palette to a bar, or choose a bar and tap a palette chord.</li>
+<li>Drag a chord from one bar to another to move it; with <kbd>Ctrl</kbd> it's copied.</li>
+<li>Right-click on a bar: see fingerings, change quality (m, 7, maj7, sus…), borrowed chord, <b>split</b> (two chords in the bar), copy to the next one, insert or remove a bar.</li>
+<li>Write the <b>lyrics</b> under each bar.</li>
+<li>Above the section you choose how many bars it has (2–16), how many times it repeats (×1–×4), its <b>rhythm</b>, its <b>phrase</b> (guitar melody), bass and drums.</li>
+<li>An empty bar (%) repeats the previous chord.</li>
+</ul>
+<h4>Chord palette</h4>
+<ul>
+<li><b>Suggested</b>: the chords that usually follow the previous one in real songs, with the percentage.</li>
+<li><b>From the key</b>: with their function (tonic = rest, subdominant = movement, dominant = tension).</li>
+<li><b>Borrowed and color</b>: from other modes, secondary dominants, tritone substitutes and specials.</li>
+<li>Hover over (or tap) a chord to see it on the fretboard.</li>
+</ul>
+<h4>Composing aids</h4>
+<ul>
+<li><b>Fill with progression…</b>: puts a real progression of the style into the section.</li>
+<li><b>🎤 Record progression</b>: strum on your guitar and Armonía writes the chords and the strum.</li>
+<li><b>Compose for me</b>: creates a complete song (style, major/minor character and structure) as a starting point.</li>
+<li><b>New</b>: blank or with a structure template.</li>
+<li><b>🔀 Modulate</b>: changes key from a section onwards (optional).</li>
+</ul>
+<h4>Tablature and fretboard</h4>
+<p>Below you'll see the fretboard and the <b>tablature of the whole song</b>: each bar with its chord and diagram, strums, picking, bass, melody, drums and lyrics. While it plays, the cursor follows what's being played (turn it off with «Follow what's playing»).</p>
+<h4>Save, export and share</h4>
+<ul>
+<li><b>My songs</b>: all your songs (they save automatically), duplicate, delete and <b>Open shared</b>.</li>
+<li><b>Songbook / PDF</b>: tablature of the whole song with each chord shape above and the lyrics below.</li>
+<li><b>MIDI</b> (guitar, bass, melody and drums on separate tracks), <b>WAV</b> (audio with the real guitars) and <b>MusicXML</b> (chord symbols, sections and lyrics for Guitar Pro, MuseScore or TuxGuitar).</li>
+<li><b>Share</b>: see the «Share and data» chapter.</li>
+<li><kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo · <kbd>Del</kbd> clear bar · arrows: change bar.</li>
+</ul>`],
+  ['tablatura', 'Tablature: phrases and licks', `
+<p>The <b>Tablature</b> section has three editors: <b>✎ Phrases and licks</b>, <b>🎸 Arpeggios</b> and <b>⇅ Strums</b>. This chapter explains the first one: writing <b>arpeggios, phrases, licks, melodies and harmonies</b> in tablature, with the fretboard and the scale shown above.</p>
+<h4>Writing notes</h4>
+<ul>
+<li><b>On the fretboard:</b> tap a fret and the note is written on that string, in the cursor's column.</li>
+<li><b>On the tablature:</b> tap a column and a string to place the cursor (blue box).</li>
+<li><b>Fret keypad</b> (0–24): writes the fret on the chosen string.</li>
+<li><b>PC keyboard:</b> numbers = fret (two digits in a row for 10–24), ↑↓ arrows string, ←→ column.</li>
+<li><b>Advance after adding a note</b>: the cursor moves to the next column by itself; turn it off to stack notes (chords).</li>
+<li><b>Show scale</b>: the notes of the chosen key and scale, in color and with their interval.</li>
+<li><b>With the microphone (optional):</b> <b>🎤</b> lets you play the phrase on your guitar and the notes are written for you. See «Playing with the guitar».</li>
+</ul>
+<h4>Guitar or bass</h4>
+<p><b>Instrument</b> switches the tablature between <b>Guitar</b>, <b>4-string bass</b> (E A D G) and <b>5-string bass</b> (B E A D G). The strings, the fretboard, playback and exports adapt; the notes you'd already written are moved to the new strings.</p>
+<h4>A phrase, lick or arpeggio for each chord of your song</h4>
+<ol class="steps">
+<li>In Compose press <b>✎ Phrase or arpeggio per chord</b> (or here, <b>🎵 Over my song</b>). <b>All the chords</b> of the song come over: one bar for each bar, with the name of each section.</li>
+<li>Tap the chord of a bar (under the tablature) and choose: <b>✎ Write here</b>, <b>🎤 Play it on your guitar</b>, <b>♪ Lick from the library</b> (it adapts to the chord) or <b>🎸 Arpeggiate it</b> (you choose the pattern). Each bar can have something different.</li>
+<li>With <b>🎤 Record with the guitar</b> you play directly from the cursor's bar for one or several bars; if you turn on «Hear the chords while I play» (with headphones) the song's chords play while you play.</li>
+<li>Press <b>Save to the song</b>: each phrase goes to its bar in Compose. You can choose to remove the strum in those bars so only your phrase or arpeggio plays.</li>
+</ol>
+<p>In <b>🎸 Arpeggios</b>, <b>All the chords of my song</b> does the same with real arpeggios: it gives each chord its own pattern and «Use in Compose» puts it in each bar.</p>
+<h4>Backing chords: the melody goes over the chords</h4>
+<ol>
+<li>Press <b>Backing chords</b> and choose <b>A progression from the app…</b> (by style and difficulty, in your key) or the chords of <b>your song</b>. Tap each chord to change its shape.</li>
+<li>Choose how long each chord lasts (1 or 2 bars), the <b>accompaniment</b> (any rhythm, arpeggio or strum), the bass and the volume.</li>
+<li>The chords appear <b>under your tablature</b>, with their diagram, and play back. On the fretboard the <b>chord notes</b> of the bar you're in light up (with their interval) and the rest of the scale is dimmer: that way you know which notes «fit».</li>
+<li>Tap a chord in the lane to hear it, change its shape or quality, or replace it.</li>
+</ol>
+<h4>Grid, size and note values</h4>
+<ul>
+<li><b>Grid</b>: the note value for new notes (quarters, eighths, sixteenths, thirty-seconds) and whether they're <b>triplets</b>. <b>Size</b> (S–XL): the zoom.</li>
+<li><b>Note value</b>: changes the column's duration (whole to thirty-second), with <b>dot</b> or <b>triplet</b>. <b>Rest</b> leaves the column empty.</li>
+<li><b>Time signature</b> (4/4, 3/4, 2/4, 5/4, 6/8, 12/8, 7/8): the bar lines are placed automatically.</li>
+</ul>
+<h4>Techniques</h4>
+<p>Select the note (or the column) and press the technique; pressing it again removes it.</p>
+<table>
+<tr><th>Technique</th><th>Key</th><th>What it does</th></tr>
+<tr><td>H/P</td><td><kbd>H</kbd></td><td>Hammer-on if it goes up, pull-off if it goes down from the previous note on the same string.</td></tr>
+<tr><td>Slide</td><td><kbd>S</kbd></td><td>Slides from the previous note.</td></tr>
+<tr><td>Bend ½ · 1 · 1½ · 2</td><td><kbd>B</kbd> (1 step)</td><td>Bends the string a half step, a whole step, a step and a half or two steps.</td></tr>
+<tr><td>Bend and release</td><td></td><td>Bends a whole step and comes back.</td></tr>
+<tr><td>Pre-bend / Release</td><td></td><td>The note starts bent; «Release» brings it back.</td></tr>
+<tr><td>Vibrato</td><td><kbd>V</kbd></td><td>Vibrato.</td></tr>
+<tr><td>P.M.</td><td><kbd>M</kbd></td><td>Palm mute: muted with the palm.</td></tr>
+<tr><td>Dead</td><td><kbd>X</kbd></td><td>Dead, percussive note.</td></tr>
+<tr><td>Harmonic</td><td><kbd>&lt;</kbd></td><td>Natural harmonic (fret 12, 7, 5…).</td></tr>
+<tr><td>Tapping</td><td><kbd>T</kbd></td><td>Note with the right hand.</td></tr>
+<tr><td>Let ring</td><td><kbd>L</kbd></td><td>The note keeps ringing.</td></tr>
+<tr><td>Accent &gt;</td><td><kbd>&gt;</kbd></td><td>Louder.</td></tr>
+<tr><td>(Ghost)</td><td><kbd>G</kbd></td><td>Very soft.</td></tr>
+<tr><td>Strum ↓ / ↑</td><td></td><td>Strums the column (all its notes) down or up.</td></tr>
+</table>
+<h4>Arpeggiate or strum a progression</h4>
+<ol>
+<li><b>🎸 Arpeggiate a progression</b>: choose style, key and a progression from the app (▶ to hear it). Or <b>Arpeggiate chords…</b> to bring them from your song or the strum editor, or add them by hand.</li>
+<li>Tap each chord to change its <b>shape</b>.</li>
+<li>Choose <b>Arpeggio</b> (ascending, descending, up and down, p-i-m-a-m-i, Travis, bass + chord, block) or <b>Strum</b> (library or your ★ rhythms), the note value, the bars per chord and the repeats.</li>
+<li><b>Write in the tablature</b>: each chord gets its name above it.</li>
+</ol>
+<h4>More tools (⋯ More)</h4>
+<ul>
+<li><b>Insert phrase from the library</b>: any of the 576 phrases, written with its techniques.</li>
+<li><b>Harmonize the bar</b> in thirds or sixths, or <b>double at the octave</b>; also the whole tablature.</li>
+<li><b>Transpose</b> ±1 semitone, <b>duplicate or delete the bar</b>, <b>copy and paste columns</b>, clear.</li>
+</ul>
+<h4>Listen, save and use</h4>
+<ul>
+<li>▶ plays with every technique (and the backing chords); <b>Loop</b> and <b>Metronome</b>.</li>
+<li><b>Save to My phrases</b>: it's saved and also appears as a phrase in «★ My phrases» throughout the app.</li>
+<li><b>Use in Compose</b>: adds a «Solo» section to your song with your phrase in each bar (over its chords).</li>
+<li><b>PDF</b> (tablature with the chord shape above each bar), <b>MIDI</b>, <b>WAV</b>, <b>Guitar Pro / MusicXML</b> (staff + tablature with tuning and techniques) and <b>Share</b>.</li>
+</ul>
+<p class="tip">In the tablatures of Compose, Progressions and Borrowed, licks, phrases and melodies go on their own <b>«Melody» line above</b> the chord tablature.</p>
+<h4>Editor shortcuts</h4>
+<p><kbd>0</kbd>–<kbd>9</kbd> fret · <kbd>↑</kbd><kbd>↓</kbd> string · <kbd>←</kbd><kbd>→</kbd> column · <kbd>Del</kbd> delete · <kbd>.</kbd> dot · <kbd>R</kbd> rest · <kbd>+</kbd>/<kbd>−</kbd> note value · <kbd>Insert</kbd> new column · <kbd>Space</kbd> play · <kbd>Ctrl</kbd>+<kbd>Z</kbd>/<kbd>Y</kbd> undo/redo · <kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>V</kbd> copy/paste column.</p>`],
+  ['arpegios', 'Arpeggio editor', `
+<p>In <b>Tablature → 🎸 Arpeggios</b> you design your own arpeggio patterns on a grid and hear them over any chords you like.</p>
+<ol>
+<li>Choose the <b>time signature</b> (2/4, 3/4, 4/4, 6/8, 12/8), the <b>grid</b> (how many notes per beat: 1, 2, 3, 4, 6 or 8) and the <b>size</b>.</li>
+<li>Tap the cells: once adds the note, again <b>accents</b> it (pink) and again removes it. Several voices on the same step make a <b>pinch</b>.</li>
+<li>The rows are <b>voices</b>: voice 1 is the lowest string that sounds in each chord and voice 6 the highest. That way the same pattern works for any chord. On the left you see which string and fret each voice plays in the current chord.</li>
+<li>In <b>Chords</b> choose <b>A progression from the app…</b>, the ones from <b>your song</b> or add them by hand; tap a chord to change its shape.</li>
+<li>▶ plays it in a loop with a cursor; you can add bass and drums.</li>
+</ol>
+<h4>A different arpeggio for each chord</h4>
+<ol class="steps">
+<li>Above the grid, in <b>Editing:</b>, tap a chord name (or on its card, «🎸 Give it its own arpeggio»). It starts with a copy of the general pattern.</li>
+<li>Change its cells or tap an arpeggio from the <b>library</b>: it only affects that chord. Its card says «🎸 own arpeggio».</li>
+<li>Repeat with the other chords. «General pattern» is the one used by chords without their own arpeggio; «Back to the general pattern» or «Copy to all» undo or spread the change.</li>
+<li>▶ plays each chord with its arpeggio. <b>Use in Compose</b> adds an «Arpeggio» section with one bar per chord, each with its pattern (in Compose, right-click or «More options» on a bar → «Rhythm or arpeggio only for this bar…»).</li>
+</ol>
+<p>In <b>Arpeggiate chords…</b> (phrase editor) each card also has a <b>🎸</b> button to choose the pattern for that chord.</p>
+<p>The <b>library</b> has 14 arpeggios (ascending, descending, p-i-m-a, p-i-m-a-m-i, Travis, bass + pinch, alternating folk, classical, ballad 16, rock ballad, ballad 6/8, waltz, bossa, baroque).</p>
+<ul>
+<li><b>Save to My rhythms</b>: your arpeggio becomes a rhythm for Progressions, Borrowed and Compose.</li>
+<li><b>Write in the tablature</b>: writes it over your chords in the phrase editor.</li>
+<li><b>Use in Compose</b>: sets it as the rhythm of the selected section of your song.</li>
+<li><b>⇆ Reverse</b> flips the pattern; <b>Clear</b> erases it.</li>
+</ul>`],
+  ['rasgueos', 'Strum editor', `
+<p>In <b>Tablature → ⇅ Strums</b> you design strum patterns visually.</p>
+<ol>
+<li>Choose the <b>time signature</b> (2/4, 3/4, 4/4, 5/4, 6/8, 12/8) and the <b>grid</b>: how many hits fit in each beat (quarter, eighths, triplets, sixteenths, sextuplets or thirty-seconds). <b>Size</b> makes the cells bigger.</li>
+<li>Choose a <b>brush</b>: ↓ down strong or soft, ↑ up strong or soft, ✕ muted hit (chuck), PM palm mute, • short, B bass only, · rest.</li>
+<li>Tap the cells to paint the pattern (tapping again with the same brush clears it). Under each cell you see how it's counted: 1 and 2 and… or 1 e and a.</li>
+<li>Adjust the <b>tempo</b>, the <b>swing</b>, and whether bass and drums play.</li>
+<li>In «Plays over» choose the key and the chords, or press <b>A progression from the app…</b> to use the ones from any progression.</li>
+</ol>
+<p>The <b>library</b> has 20 real strums (pop, folk, ballad, rock, punk, reggae, ska, funk, bossa nova, flamenco rumba, waltz, 6/8, country, shuffle, bachata, calypso, palm-mute gallop, disco, hip-hop…): tap one to load it and modify it.</p>
+<p><b>Save to My rhythms</b> makes it available in every rhythm selector; <b>Use in Compose</b> sets it as the rhythm of the selected section of your song.</p>`],
+  ['microfono', 'Playing with the guitar (microphone)', `
+<p>Armonía can <b>listen to you</b> through the microphone of your phone, tablet or PC and write what you play. The microphone is always <b>optional</b>: it only turns on when you press a 🎤 button. It works best with the guitar close to the microphone, in a quiet place and playing cleanly.</p>
+<h4>A chord</h4>
+<ol class="steps">
+<li>Tap a bar in Compose (or any chord in Tablature) to open <b>Choose chord</b>.</li>
+<li>Press <b>🎤 Play it on your guitar</b>, strum the chord once and let it ring for about 2 seconds.</li>
+<li>The <b>«What you played»</b> tab appears: the first one is the most likely and next to it you have similar ones (for example Dm7, Dm, Dm9). Tap the right one or adjust the type below, and press «Set».</li>
+</ol>
+<h4>A progression with its strum</h4>
+<ol class="steps">
+<li>In Compose, in the section you want, press <b>🎤 Record progression</b>.</li>
+<li>Choose how many bars, the tempo and the grid (eighths or sixteenths). Press <b>● Record</b>: one bar of click plays (1-2-3-4) and you start playing.</li>
+<li>When you finish you see the chord of each bar (one or two) and the strum you played (↓ ↑). Tap a chord to fix it.</li>
+<li><b>Put chords and strum in the section</b> fills the bars and saves your strum to My rhythms as «🎤 Recorded strum».</li>
+</ol>
+<p><b>Strum direction</b> (in the recording window): <b>Automatic</b> follows the movement of the hand like a pendulum (down on the beats, up between them) and uses the sound of the low strings to spot exceptions; <b>All down</b> is for punk, metal or downstroke-only playing; <b>Alternating (↓↑)</b> forces the strict pendulum. You can always fix it in the strum field or in the strum editor. In <b>⇅ Strums</b> there's also a <b>🎤 Record with the guitar</b> button.</p>
+<h4>A melody, lick or arpeggio</h4>
+<ol class="steps">
+<li>In <b>Tablature → Phrases and licks</b>, place the cursor wherever you want and press <b>🎤 Record with the guitar</b>.</li>
+<li>Play note by note to the click. Armonía detects each note (even if the previous ones are still ringing, as in an arpeggio) and places it on the most comfortable string and fret.</li>
+<li>Check the list, press ▶ to hear it and <b>Write in the tablature</b>. Then you can move any note to another string or add bends or hammer-ons.</li>
+</ol>
+<p>In <b>How you will play</b> choose <b>Note by note (melody, lick)</b> for phrases and solos: Armonía follows your guitar's pitch over time and also writes <b>hammer-ons and pull-offs</b>, <b>slides</b>, <b>bends</b> (and bend and release) and <b>vibrato</b>, even without a pick attack. Use <b>Letting notes ring (arpeggio)</b> when the notes overlap.</p>
+<p>In <b>🎸 Arpeggios</b>, <b>🎤 Record it with the guitar</b>: fret a chord and play the arpeggio for one bar; it becomes the pattern cells (and the chord is added to the list).</p>
+<div class="tip">Tips: use the <b>click while you play</b> only with headphones (if it plays through the speaker, the microphone hears it). If notes come out shifted, play a little tighter to the click or lower the tempo. On Android you have to allow the microphone the first time.</div>
+<h4>If notes you didn't play show up</h4>
+<ul>
+<li>The recording window has the <b>Noise filter</b>: <b>Normal</b> works almost always; use <b>Strong</b> if extra notes appear (noisy room, knocks on the guitar, sympathetic strings) and <b>Soft</b> if quiet notes get lost.</li>
+<li>Armonía adjusts automatically to your guitar's tuning even if it's a little sharp or flat, removes hum and background noise and ignores the click if it leaks through the speaker. Even so, with <b>headphones</b> and the guitar close to the microphone it works better.</li>
+<li>Play cleanly and mute the strings you're not using with your hand: ringing open strings can be written as notes.</li>
+</ul>`],
+  ['escalas', 'Scales', `
+<ul>
+<li>Choose the <b>tonic</b>, the <b>scale</b> (35 scales and modes by category) and the <b>instrument</b> (guitar, Drop D, DADGAD, Open G, 4 and 5-string bass, ukulele).</li>
+<li><b>Show</b>: notes, intervals or dots only. The tonic has a ring.</li>
+<li><b>Position</b>: the whole neck or 5-fret boxes.</li>
+<li><b>Left-handed</b> flips the fretboard.</li>
+<li><b>Play scale</b> plays it up and down; tap a note on the fretboard or in the list to hear it.</li>
+<li>In seven-note scales you'll see their <b>chords</b> (triads and seventh chords); tap one to see its fingerings.</li>
+</ul>`],
+  ['progresiones', 'Progressions', `
+<ul>
+<li>On the left, the <b>48 styles</b> grouped by family and <b>★ My progressions</b> (the ones you upload from Borrowed).</li>
+<li>Each style's progressions are <b>sorted by difficulty</b>: ★ Easy, ★★ Intermediate, ★★★ Advanced and ★★★★ Expert (it counts different chords, sevenths and extensions, borrowed chords, barres…).</li>
+<li>Change the <b>key</b> with the row of notes.</li>
+<li>Tap a chord card to: see its fingerings (and choose another), change its quality, replace it with a borrowed one, give it its own phrase or restore it. The colored dot shows where the chord comes from.</li>
+<li><b>Rhythm</b>: choose among hundreds of rhythms and their variations; <b>Create / edit</b> opens the step rhythm editor (guitar, bass, drums and melody).</li>
+<li><b>Phrase</b>: a guitar melody for the whole progression, or 🎲 a different one per chord; «Phrase follows each chord» adapts it to each degree.</li>
+<li>Below you'll see the rhythm tablature (with each chord's diagram) and the live fretboard.</li>
+<li><b>Use in Compose</b> adds it as a section of your song; <b>Open in the editor</b> takes it to Borrowed.</li>
+</ul>`],
+  ['prestados', 'Borrowed chords', `
+<ul>
+<li>Choose the <b>key</b> and the <b>base mode</b> (Ionian, Dorian, Phrygian, Lydian, Mixolydian, Aeolian, Locrian, harmonic minor, melodic minor).</li>
+<li>The <b>palette</b> shows the chords of the mode and the ones borrowed from the other modes, secondary dominants, tritone substitutes and special chords, each group with its color. Choose triads or seventh chords.</li>
+<li>Tap a chord to add it to your progression. In the progression: drag to reorder, ✕ to remove, and tap a card to move it, change its quality, replace it or duplicate it.</li>
+<li>Choose genre, rhythm and tempo, and listen to it.</li>
+<li><b>Save</b> / <b>Load</b> your progressions, and <b>Upload to Progressions</b> with your name to have it in «★ My progressions».</li>
+</ul>`],
+  ['quintas', 'Circle of fifths', `
+<ul>
+<li><b>Turn the wheel</b> by dragging or tap a key. Tap the center to switch major and minor.</li>
+<li>You'll see the key signature, the relative, the dominant, the subdominant and the diatonic chords (triads and seventh chords); tap one to hear it.</li>
+<li><b>I–IV–V–I cadence</b> plays it in that key.</li>
+</ul>`],
+  ['afinador', 'Tuner', `
+<ol>
+<li>Press <b>Turn on microphone</b> and accept the permission (on Android it asks the first time; on Windows check Settings → Privacy → Microphone if it doesn't work).</li>
+<li>Play an open string and let it ring. The needle turns <b>green</b> when it's in tune (±3 cents); if it's flat, tighten the peg; if it's sharp, loosen it.</li>
+</ol>
+<ul>
+<li><b>Mode</b>: by string (it recognizes the nearest string; tap a string in the list to fix it) or chromatic.</li>
+<li><b>Tuning</b>: standard, half step or whole step down, Drop D, Drop C#, DADGAD, Open G, D, E, A, ukulele and bass.</li>
+<li><b>Calibration</b> of A4 between 430 and 450 Hz.</li>
+<li>Without a microphone you can tune by ear by playing the <b>reference notes</b> (and repeating them in a loop).</li>
+</ul>`],
+  ['estudio', 'Studio', `
+<ul>
+<li><b>🎤 Record progression and strum</b>: press <b>Record with the guitar</b>, choose time signature, grid, tempo and number of bars, wait for the count-in bar and strum your progression (one chord per bar). Armonía writes the chords, guesses the key and gets your strum. Listen with ▶, tap a chord to fix it, touch up the strum and then <b>★ Save it to My progressions</b> (with its strum), <b>Take it to Compose</b> as a new section, save <b>only the strum</b> to My rhythms or <b>open it in the strum editor</b>.</li>
+<li><b>Export</b>: the progression from Progressions or Borrowed as multitrack MIDI, WAV or a chord sheet to print.</li>
+<li><b>My chords and arpeggios</b>: fret a chord on the fretboard (tap a fret to add or remove it) and Armonía names it. Record an arpeggio by playing the strings (<b>Step by step</b> or <b>Live</b> with metronome), listen to it and save it to My chords or ★ My rhythms.</li>
+<li><b>Ear training</b>: guess intervals, chord types or degrees within a key, with score and streak.</li>
+</ul>`],
+  ['compartir', 'Share and data', `
+<h4>Share a song or tablature</h4>
+<p>Press <b>Share</b> in Compose or Tablature. Everything is sent: structure, chords, lyrics, key, tempo, style, rhythms and phrases (and your own rhythms if it uses them) or the tablature with its techniques.</p>
+<ul>
+<li><b>Send</b> (<code>.armonia</code> file): on Android the system share menu opens (WhatsApp, Gmail, Telegram, Drive…). On Windows the file is saved so you can attach it to your email or WhatsApp Web.</li>
+<li><b>Copy code</b>: an <code>ARMONIA1:…</code> text you can paste in any chat or email.</li>
+<li><b>As text</b>: songbook (chords, fingerings and lyrics) or ASCII tablature for people without the app.</li>
+<li><b>PDF</b>: tablature with the chord shapes above. On Windows the print window opens (choose «Save as PDF»); on Android, the system printer (choose «Save as PDF»).</li>
+<li><b>Guitar Pro / MusicXML</b>: a <code>.musicxml</code> file that opens in Guitar Pro, MuseScore, TuxGuitar, Sibelius or Finale. Tablatures go as staff + tablature with their tuning and techniques (bends, hammer-ons, slides, harmonics, palm mute…); songs go with chord symbols, sections and lyrics.</li>
+</ul>
+<h4>Open what you're sent</h4>
+<ul>
+<li><b>Android</b>: tap the <code>.armonia</code> file in WhatsApp, Gmail or Files and open it with Armonía. You can also share the code to Armonía.</li>
+<li><b>Windows and Android</b>: Compose → <b>My songs → Open shared</b> (or Tablature → My phrases → Open shared): choose the file or paste the code.</li>
+</ul>
+<h4>Sync between devices</h4>
+<p><b>Data → ⟳ Sync with other devices</b> (or <b>⟳ Sync</b> on Home) keeps your songs, phrases, rhythms and progressions the same on your PC, phone and tablet, <b>without accounts</b>:</p>
+<ul>
+<li><b>☁️ Automatic with a cloud folder</b> (Windows): choose your OneDrive, Google Drive or Dropbox folder. Armonía saves a copy there every time you change something and, when it opens, picks up what you've done on other computers.</li>
+<li><b>📲 With your phone or tablet</b>: <b>Send copy</b> (Drive, WhatsApp, email…) and on the other device open the file or press <b>Open received copy</b>.</li>
+<li>The copies are <b>merged</b>: for each song or tablature the most recent version is kept and nothing is deleted.</li>
+</ul>
+<h4>Where exported files are saved</h4>
+<ul>
+<li><b>Windows</b>: it asks where to save (MIDI, WAV, MusicXML, data…).</li>
+<li><b>Android</b>: in <b>Downloads/Armonia</b>.</li>
+</ul>
+<h4>Backup</h4>
+<p><b>Data → Export all my data</b> creates a file with your rhythms, progressions, songs and chords. <b>Import and add</b> adds it to what you have; <b>Import and replace</b> replaces it.</p>`],
+  ['atajos', 'Shortcuts and gestures', `
+<h4>Windows (keyboard and mouse)</h4>
+<table>
+<tr><td><kbd>Space</kbd></td><td>Play / stop on the current screen</td></tr>
+<tr><td><kbd>F11</kbd></td><td>Full screen</td></tr>
+<tr><td><kbd>F1</kbd></td><td>Help for the current screen</td></tr>
+<tr><td><kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>8</kbd></td><td>Change section</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Close a dialog</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Undo / redo (Compose, Tablature)</td></tr>
+<tr><td>Right-click</td><td>More options on bars and sections</td></tr>
+<tr><td>Drag</td><td>Chords to bars, sections, Borrowed cards</td></tr>
+</table>
+<h4>Android (touch)</h4>
+<table>
+<tr><td>Hold ¼ s and drag</td><td>Drag chords, sections and cards</td></tr>
+<tr><td>Long press</td><td>Options menu (like right-click)</td></tr>
+<tr><td>Back button</td><td>Closes menus and dialogs; from another section it goes back to Compose</td></tr>
+<tr><td>Rotate the device</td><td>The app adapts to portrait and landscape</td></tr>
+</table>`],
+  ['problemas', 'Troubleshooting', `
+<dl>
+<dt>Nothing plays</dt><dd>Tap anywhere on the screen (sound turns on with the first tap), turn up the system volume and check that the output device is the right one. On Android, the app goes silent when you leave it.</dd>
+<dt>Windows says «Windows protected your PC»</dt><dd>More info → Run anyway. It appears with the zip version, which has no commercial certificate. The Microsoft Store version doesn't show it.</dd>
+<dt>The tuner doesn't react</dt><dd>Accept the microphone permission. On Windows: Settings → Privacy & security → Microphone → allow desktop apps to access it. Bring the guitar closer and play an open string hard.</dd>
+<dt>A shared file won't open</dt><dd>Use My songs (or My phrases) → Open shared → Open file, or ask them to send you the code.</dd>
+<dt>It's slow on an old computer</dt><dd>Use size S in the tablature, turn off «Diagrams» in Compose and close other apps.</dd>
+<dt>I want to start from scratch</dt><dd>Make a copy first with Data → Export. Then, on Windows, delete Armonía's data folder in your profile; on Android, Settings → Apps → Armonía → Storage → Clear data.</dd>
+</dl>`],
+  ['creditos', 'Credits', `
+<p>Instrument samples: University of Iowa Musical Instrument Samples (acoustic guitar), Karoryfer Samples (electric guitar and bass) and Freesound (Spanish guitar), collected in tonejs-instruments (MIT license). Outfit and Inter typefaces (SIL Open Font License). Finger dragging: mobile-drag-drop (MIT).</p>`],
+  ];
+  const EN = G.I18n && G.I18n.lang === 'en';
+  const CH = EN ? CH_EN : CH_ES;
   const IMGS = {
     inicio: [['win-componer', 'Componer en Windows'], ['phone-componer', 'Componer en el móvil', 1], ['phone-tablatura-tab', 'Tablatura en el móvil', 1], ['phone-quintas', 'Quintas en el móvil', 1]],
     basico: [['win-escalas', 'La pantalla en Windows: secciones a la izquierda y ajustes arriba'], ['phone-escalas', 'En el móvil: secciones abajo', 1]],
@@ -394,7 +785,7 @@
     compartir: [['win-compartir', 'Compartir una canción']],
     ayuda: [['win-ayuda', 'La ayuda dentro de la app']]
   };
-  const figs = (id, base) => (IMGS[id] || []).map(([f, cap, ph]) => '<figure class="' + (ph ? 'phone' : '') + '"><img src="' + (base || 'help-img/') + f + '.jpg" alt="' + cap + '" loading="lazy"><figcaption>' + cap + '</figcaption></figure>').join('');
+  const figs = (id, base) => (IMGS[id] || []).map(([f, cap0, ph]) => (cap => '<figure class="' + (ph ? 'phone' : '') + '"><img src="' + (base || 'help-img/') + f + '.jpg" alt="' + cap + '" loading="lazy"><figcaption>' + cap + '</figcaption></figure>')(G.I18n ? G.I18n.t(cap0) : cap0)).join('');
   const BY_SCREEN = { componer: 'componer', tablatura: 'tablatura', escalas: 'escalas', progresiones: 'progresiones', prestados: 'prestados', quintas: 'quintas', afinador: 'afinador', estudio: 'estudio' };
 
   const screen = { title: 'Ayuda', sub: 'Manual de Armonía para Windows y Android', st: { ch: 'inicio', q: '' },
@@ -409,7 +800,7 @@
         const list = CH.filter(c => !q || (c[1] + ' ' + strip(c[2])).toLowerCase().includes(q));
         for (const c of list) idx.append(h('div', { class: 'li' + (c[0] === st.ch ? ' on' : ''), onclick: () => { st.ch = c[0]; show(); content.scrollIntoView({ block: 'start' }); } }, h('b', null, c[1])));
         const c = CH.find(x => x[0] === st.ch) || CH[0];
-        content.innerHTML = '<h2>' + c[1] + '</h2>' + c[2] + figs(c[0]);
+        if (EN) content.setAttribute('data-noi18n', ''); content.innerHTML = '<h2>' + c[1] + '</h2>' + c[2] + figs(c[0]);
         if (q) { const re = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi'); content.querySelectorAll('p, li, td, dd').forEach(el => { if (el.children.length === 0 && re.test(el.textContent)) el.innerHTML = el.textContent.replace(re, '<mark>$1</mark>'); }); }
         const i = CH.indexOf(c);
         content.append(h('div', { class: 'row', style: { marginTop: '22px', justifyContent: 'space-between' } },
@@ -426,7 +817,7 @@
       const st = doc.createElement('style');
       st.textContent = "figure{margin:10px 0;break-inside:avoid}figure img{width:100%;border:1px solid #ccc;border-radius:8px}figure.phone{display:inline-block;width:31%;margin-right:2%;vertical-align:top}figcaption{font-size:11px;color:#666}body{font-family:'Segoe UI',Roboto,Arial,sans-serif;padding:30px;color:#111;line-height:1.5;max-width:860px;margin:auto}h1{font-size:30px}h2{margin-top:34px;border-bottom:2px solid #333;padding-bottom:4px;break-after:avoid}h4{margin:18px 0 6px}table{border-collapse:collapse;width:100%;margin:8px 0}td,th{border:1px solid #bbb;padding:5px 8px;text-align:left;vertical-align:top}kbd{border:1px solid #888;border-radius:4px;padding:0 5px;font-size:12px}code{background:#eee;padding:0 4px;border-radius:3px}.tip{background:#f3f3f3;padding:8px 12px;border-radius:6px}dt{font-weight:700;margin-top:10px}";
       doc.head.append(st);
-      doc.body.innerHTML = '<h1>Manual de Armonía</h1><p>Windows y Android · ' + CH.map(c => c[1]).join(' · ') + '</p>' + CH.map(c => '<h2>' + c[1] + '</h2>' + c[2] + figs(c[0], location.origin + '/help-img/')).join('');
+      doc.body.innerHTML = (EN ? '<h1>Armonía manual</h1><p>Windows and Android · ' : '<h1>Manual de Armonía</h1><p>Windows y Android · ') + CH.map(c => c[1]).join(' · ') + '</p>' + CH.map(c => '<h2>' + c[1] + '</h2>' + c[2] + figs(c[0], location.origin + '/help-img/')).join('');
     });
   }
   // tarjeta «Cómo empezar» en cada editor (se cierra con «Entendido»)

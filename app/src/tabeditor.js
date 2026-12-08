@@ -11,8 +11,12 @@
   const chooseAbs = (o, onPick) => chordChooser({ key: o.kn, mode: o.mode || 0, title: o.title, current: o.cur ? absChord(o.cur.root, o.cur.q, o.kn) : null, actions: o.actions, okLabel: o.okLabel },
     c => onPick({ root: c.rootPc(o.kn), q: c.q, shape: 0 }));
   const Audio = G.ArmoniaAudio; const App = G.App; const S = App.S;
-  const TUN = [40, 45, 50, 55, 59, 64];
-  const SNAME = ['E', 'A', 'D', 'G', 'B', 'e'];
+  // afinación de la tablatura actual: guitarra (la afinación elegida en Armonía) o bajo de 4/5 cuerdas
+  const NOTE_N = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+  const curTun = () => { const t = S.tab; const B = G.Armonia.V.BASS; return (t && B && B[t.inst]) || G.Armonia.V.STD; };
+  const TUN = new Proxy([], { get: (o, k) => { const a = curTun(); return k === 'length' ? a.length : typeof k === 'string' && /^\d+$/.test(k) ? a[+k] : Reflect.get(a, k); } });
+  const isBass = () => !!(S.tab && /^bass/.test(S.tab.inst || ''));
+  const SNAME = new Proxy([], { get: (o, k) => { const a = curTun(); if (k === 'length') return a.length; if (typeof k === 'string' && /^\d+$/.test(k)) { const n = NOTE_N[a[+k] % 12]; return +k === a.length - 1 && !isBass() ? n.toLowerCase() : n; } return undefined; } });
   const uid = () => Math.random().toString(36).slice(2, 10);
   const isMobile = () => matchMedia('(max-width: 760px)').matches;
 
@@ -29,7 +33,7 @@
     ['harm', 'Armónico', 'Armónico natural (traste 12, 7, 5…)'], ['tap', 'Tapping', 'Nota con la mano derecha'], ['lr', 'Dejar sonar', 'La nota sigue sonando'],
     ['acc', 'Acento >', 'Más fuerte'], ['gh', '(Fantasma)', 'Nota muy suave']
   ];
-  const newTab = () => ({ id: uid(), name: 'Mi frase', key: 9, scale: 'Pentatónica menor', bpm: 90, beats: 4, unit: 4, cols: [mkCol(8)], created: Date.now() });
+  const newTab = () => ({ id: uid(), name: G.I18n.t('Mi frase'), key: 9, scale: 'Pentatónica menor', bpm: 90, beats: 4, unit: 4, cols: [mkCol(8)], created: Date.now() });
   const mkCol = d => ({ d, dot: false, tri: false, notes: [] });
   const qLen = c => (4 / c.d) * (c.dot ? 1.5 : 1) * (c.tri ? 2 / 3 : 1);           // en negras
   const barLen = tab => tab.beats * (4 / tab.unit);
@@ -59,7 +63,7 @@
         for (let j = i + 1, acc = len; j < cols.length; j++) { if (cols[j].notes.some(m => m.s === nt.s)) { end = acc; break; } acc += qLen(cols[j]) * q; if (j === cols.length - 1) end = acc; }
         if (i === cols.length - 1) end = Math.max(len, 1.2);
         let off = 0; if (strum) off = (strum === 'U' || strum === 'u' ? n - 1 - k : k) * 0.014;
-        const e = { k: 'gtr', midi, f: f0 + Math.round(off * sr), g: 0.85, d: tt.lr ? 0 : Math.min(4, end + 0.04), p: -0.3 + nt.s * 0.12 };
+        const e = { k: isBass() ? 'bass' : 'gtr', midi, f: f0 + Math.round(off * sr), g: 0.85, d: tt.lr ? 0 : Math.min(4, end + 0.04), p: -0.3 + nt.s * 0.12 };
         if (strum === 'd' || strum === 'u') e.g = 0.55;
         if (tt.acc) e.g = 1.1; if (tt.gh) e.g = 0.32;
         if (tt.pm) { e.d = Math.min(e.d || 1, 0.16); e.g *= 0.95; }
@@ -181,7 +185,7 @@
     self.togglePlay = play;
 
     // ── cabecera
-    const name = h('input', { class: 'inp', value: tab.name, style: { fontFamily: 'var(--display)', fontWeight: 700, fontSize: '19px', width: '240px', background: 'transparent', border: '1px solid transparent' }, onchange: e => { tab.name = e.target.value.trim() || 'Mi frase'; persist(); } });
+    const name = h('input', { class: 'inp', value: tab.name, style: { fontFamily: 'var(--display)', fontWeight: 700, fontSize: '19px', width: '240px', background: 'transparent', border: '1px solid transparent' }, onchange: e => { tab.name = e.target.value.trim() || G.I18n.t('Mi frase'); persist(); } });
     const keySel = h('select', { class: 'sel' }, ...T.KEY_MAJOR.map((k, i) => h('option', { value: i }, T.disp(T.FLAT[i]))));
     keySel.value = tab.key; keySel.onchange = () => { tab.key = +keySel.value; persist(); syncFb(); };
     const scSel = h('select', { class: 'sel', style: { maxWidth: '200px' } });
@@ -193,6 +197,12 @@
     const head = h('div', { class: 'panel pad glow' },
       h('div', { class: 'row', style: { gap: '14px' } }, pb, h('div', { class: 'col', style: { gap: '3px' } }, name, h('span', { class: 'small muted' }, 'Se guarda sola · ' + tab.cols.length + ' columnas')),
         h('div', { style: { flex: 1 } }),
+        h('div', { class: 'col', style: { gap: '4px' } }, h('label', { class: 'lbl' }, 'Instrumento'), seg(['Guitarra', 'Bajo 4', 'Bajo 5'], ['gtr', 'bass4', 'bass5'].indexOf(tab.inst || 'gtr'), i => {
+          const ni = ['gtr', 'bass4', 'bass5'][i]; if ((tab.inst || 'gtr') === ni) return; snap();
+          const oldT = curTun().slice(); tab.inst = ni; const nt = curTun();
+          // cada nota se recoloca en el nuevo instrumento conservando su altura (una octava abajo/arriba si hace falta)
+          tab.cols.forEach(c => { c.notes = c.notes.map(n => { let m = oldT[n.s] + n.f; const lo = nt[0], hi = nt[nt.length - 1] + 20; while (m < lo) m += 12; while (m > hi) m -= 12; let best = null; for (let k = 0; k < nt.length; k++) { const f = m - nt[k]; if (f >= 0 && f <= 20 && (!best || Math.abs(f - n.f) < Math.abs(best.f - n.f))) best = { s: k, f }; } return best ? Object.assign({}, n, best) : null; }).filter(Boolean); });
+          st.s = Math.min(st.s, nt.length - 1); App.save(); App.refresh(); })),
         h('div', { class: 'col', style: { gap: '4px' } }, h('label', { class: 'lbl' }, 'Tonalidad y escala'), h('div', { class: 'row', style: { gap: '6px' } }, keySel, scSel)),
         h('div', { class: 'col', style: { gap: '4px' } }, h('label', { class: 'lbl' }, 'Compás'), chips(METERS.map(m => m[0] + '/' + m[1]), Math.max(0, meterIdx), i => { snap(); tab.beats = METERS[i][0]; tab.unit = METERS[i][1]; changed(); }, 'mini')),
         h('div', { class: 'col', style: { gap: '4px' } }, h('label', { class: 'lbl' }, 'Tempo'), bpmCtl(() => tab.bpm, b => { tab.bpm = b; persist(); })),
@@ -209,6 +219,7 @@
         h('button', { class: 'btn sm', onclick: () => shareTab() }, icon('upload'), 'Compartir'),
         h('button', { class: 'btn sm', onclick: () => printTab() }, icon('prog'), 'PDF'),
         h('button', { class: 'btn sm', onclick: () => G.UI.download(tabMidi(tab), safe() + '.mid') }, icon('download'), 'MIDI'),
+        h('button', { class: 'btn sm', title: 'Para Guitar Pro, MuseScore o TuxGuitar (pentagrama + tablatura)', onclick: () => G.MusicXML && G.MusicXML.exportTab(tab) }, icon('download'), 'Guitar Pro / MusicXML'),
         h('button', { class: 'btn sm', onclick: async () => { toast('Renderizando…', 6000); const sr = 44100; const { ev, total } = tabEvents(tab, 0, tab.cols.length, Math.round(0.1 * sr), sr); G.UI.download(await G.ArmoniaExport.renderEvents(ev, Math.round((total + 2.5) * sr)), safe() + '.wav'); toast('WAV exportado'); } }, icon('wave'), 'WAV')));
     const backingDlg = () => modal((b, close) => {
       const bk = tab.backing = tab.backing || { on: true, chords: [], rhythm: (Rhythm.BASICS[1] || Rhythm.BASICS[0]).name, vol: 0.55, bass: true };
@@ -262,8 +273,8 @@
       if (tab.cols.length === 1 && !tab.cols[0].notes.length) tab.cols = [];
       tab.key = T.pcOf(kn); if (!tab.link) tab.scale = minor ? 'Menor natural' : 'Mayor'; tab.bpm = song.bpm || tab.bpm; tab.beats = beats; tab.unit = 4;
       tab.backing = { on: true, chords: out.map(o => o.ch), rhythm: (tab.backing && tab.backing.rhythm) || (Rhythm.BASICS[1] || Rhythm.BASICS[0]).name, vol: (tab.backing && tab.backing.vol) || 0.5, bass: true, per: 1 };
-      tab.link = { title: song.title || 'Mi canción', bars: out.map(o => ({ sec: o.sec, bi: o.bi, label: o.label })) };
-      if (!tab.name || tab.name === 'Mi frase') tab.name = 'Frases · ' + (song.title || 'Mi canción');
+      tab.link = { title: song.title || G.I18n.t('Mi canción'), bars: out.map(o => ({ sec: o.sec, bi: o.bi, label: o.label })) };
+      if (!tab.name || tab.name === G.I18n.t('Mi frase')) tab.name = G.I18n.t('Frases · ') + (song.title || G.I18n.t('Mi canción'));
       // compases de la canción que ya tenían una frase de esta tablatura se conservan; se añaden los que falten
       while (bars(tab).filter(b => !b.open).length < out.length) tab.cols.push(...emptyBarCols());
       if (!S.tabs.some(x => x.id === tab.id)) S.tabs.unshift(JSON.parse(JSON.stringify(tab)));
@@ -291,7 +302,8 @@
         extra: () => h('div', { class: 'col' }, h('label', { class: 'lbl' }, 'Ajustar a'), seg(['Corcheas', 'Semicorcheas'], grid === 8 ? 0 : 1, i => grid = i ? 16 : 8),
           bk && bk.chords && bk.chords.length ? toggle('Oír los acordes mientras toco (con auriculares)', hear, x => hear = x) : null),
         onT0: (t0, ctx) => { if (!hear) return; const tmp = JSON.parse(JSON.stringify(tab)); tmp.cols.forEach(c => c.notes = []); tmp.bpm = o.bpm; const bc = barColsOf(from); const wait = (t0 - ctx.currentTime - 0.15) * 1000; setTimeout(() => { player.start(tmp, bc ? bc[0] : 0, false, false); }, Math.max(0, wait)); },
-        analyse: (x, sr, a) => { player.stop(true); return { ns: G.Listen.notes(x, sr), a }; },
+        melody: true,
+        analyse: (x, sr, a) => { player.stop(true); return { ns: G.Listen.notes(x, sr, { mono: G.Listen.melodyMode !== 'poly' }), a }; },
         render: (res, box, close) => {
           const q = 60 / o.bpm; const cols = G.Listen.notesToCols(res.ns, q, 4 / grid, barLen(tab), res.a.bars); const nn = cols.filter(c => c.notes.length);
           if (!nn.length) { box.append(h('div', { class: 'hint' }, 'No he distinguido notas. Toca más cerca del micrófono, nota a nota.')); return; }
@@ -330,9 +342,10 @@
       const sc = scaleOf(tab); const marks = [];
       let cpcs = null; const bkc = tab.backing && tab.backing.chords && tab.backing.chords.length ? (() => { const bsx = bars(tab); const bi = bsx.findIndex(b => b.cols.includes(ci != null ? ci : st.col)); return bi >= 0 ? tab.backing.chords[bi % tab.backing.chords.length] : null; })() : null;
       if (bkc) cpcs = new Set(T.chordPcs(bkc.root, bkc.q));
-      if (st.showScale) for (let s = 0; s < 6; s++) for (let f = 0; f <= 17; f++) { const pc = T.mod12(TUN[s] + f); const iv = T.mod12(pc - tab.key); const inCh = cpcs && cpcs.has(pc); if (sc.contains(iv) || inCh) marks.push({ s, f, color: inCh ? ivColor(T.mod12(pc - bkc.root)) : ivColor(iv), label: inCh ? IV_LABEL[T.mod12(pc - bkc.root)] : T.intervalLabel(sc.tones[sc.indexOf(iv)]), ghost: !inCh, small: !!cpcs && !inCh, ring: inCh ? T.mod12(pc - bkc.root) === 0 : iv === 0 }); }
+      if (st.showScale) for (let s = 0; s < TUN.length; s++) for (let f = 0; f <= 17; f++) { const pc = T.mod12(TUN[s] + f); const iv = T.mod12(pc - tab.key); const inCh = cpcs && cpcs.has(pc); if (sc.contains(iv) || inCh) marks.push({ s, f, color: inCh ? ivColor(T.mod12(pc - bkc.root)) : ivColor(iv), label: inCh ? IV_LABEL[T.mod12(pc - bkc.root)] : T.intervalLabel(sc.tones[sc.indexOf(iv)]), ghost: !inCh, small: !!cpcs && !inCh, ring: inCh ? T.mod12(pc - bkc.root) === 0 : iv === 0 }); }
       const col = tab.cols[ci != null ? ci : st.col];
       if (col) for (const n of col.notes) { const iv = T.mod12(TUN[n.s] + n.f - tab.key); marks.push({ s: n.s, f: n.f, color: ivColor(iv), label: IV_LABEL[iv], big: true, ring: n.s === st.s && ci == null }); }
+      { const tu = curTun(); if (!fb.o.tuning || fb.o.tuning.join() !== tu.join()) fb.set({ tuning: tu.slice() }); }
       fb.setMarks(marks); fb.focus = col && col.notes[0] ? col.notes[0].f : 5;
     };
 
@@ -377,7 +390,7 @@
         h('button', { class: 'btn sm tech' + (c.strum === 'D' ? ' on' : ''), title: 'Rasguear esta columna hacia abajo', onclick: () => { snap(); c.strum = c.strum === 'D' ? null : 'D'; changed(); playColumn(st.col); } }, 'Rasgueo ↓'),
         h('button', { class: 'btn sm tech' + (c.strum === 'U' ? ' on' : ''), title: 'Rasguear esta columna hacia arriba', onclick: () => { snap(); c.strum = c.strum === 'U' ? null : 'U'; changed(); playColumn(st.col); } }, 'Rasgueo ↑'));
       const pad = h('div', { class: 'fretpad' }, h('span', { class: 'lbl tl-l' }, 'Traste en ' + SNAME[st.s]), ...Array.from({ length: 25 }, (_, f) => h('button', { class: 'btn sm fp' + (n && n.f === f ? ' on' : ''), onclick: () => putNote(st.s, f) }, String(f))));
-      const strRow = h('div', { class: 'row' }, h('span', { class: 'lbl tl-l' }, 'Cuerda'), seg(['6ª E', '5ª A', '4ª D', '3ª G', '2ª B', '1ª e'], st.s, i => { st.s = i; draw(); syncTools(); }),
+      const strRow = h('div', { class: 'row' }, h('span', { class: 'lbl tl-l' }, 'Cuerda'), seg(Array.from({ length: TUN.length }, (_, i) => (TUN.length - i) + 'ª ' + SNAME[i]), Math.min(st.s, TUN.length - 1), i => { st.s = i; draw(); syncTools(); }),
         toggle('Avanzar al poner nota', st.adv, x => st.adv = x), toggle('Ver escala', st.showScale, x => { st.showScale = x; syncFb(); }),
         h('button', { class: 'btn sm', onclick: () => { snap(); tab.cols.splice(st.col, 0, mkCol(st.dur)); changed(); } }, '+ Columna'),
         h('button', { class: 'btn sm', onclick: () => delNote() }, icon('trash'), 'Borrar'),
@@ -409,7 +422,7 @@
       snap(); for (const c of tab.cols) for (const n of c.notes) { let f = n.f + d, s = n.s; if (f < 0 && s > 0) { s--; f += TUN[s + 1] - TUN[s]; } if (f > 22 && s < 5) { f -= TUN[s + 1] - TUN[s]; s++; } if (f >= 0 && !c.notes.some(m => m !== n && m.s === s)) { n.f = f; n.s = s; } }
       tab.key = T.mod12(tab.key + d); keySel.value = tab.key; changed();
     };
-    const placeMidi = (midi, near, avoid) => { let best = null; for (let s = 0; s < 6; s++) { if (avoid && avoid.has(s)) continue; const f = midi - TUN[s]; if (f < 0 || f > 22) continue; const sc = Math.abs(f - near) + (f === 0 ? 1.5 : 0); if (!best || sc < best.sc) best = { s, f, sc }; } return best; };
+    const placeMidi = (midi, near, avoid) => { let best = null; for (let s = 0; s < TUN.length; s++) { if (avoid && avoid.has(s)) continue; const f = midi - TUN[s]; if (f < 0 || f > 22) continue; const sc = Math.abs(f - near) + (f === 0 ? 1.5 : 0); if (!best || sc < best.sc) best = { s, f, sc }; } return best; };
     const harmonize = (deg, all) => {
       const only = all ? null : new Set((barOf(st.col) || { cols: [] }).cols);
       let sc = scaleOf(tab); if (sc.semis.length !== 7) sc = T.SCALES.find(x => x.name === (sc.semis.includes(3) && !sc.semis.includes(4) ? 'Menor natural' : 'Mayor')) || T.SCALES[0];
@@ -423,7 +436,7 @@
           const rel = T.mod12(m - tab.key); let idx = 0, bd = 99; semis.forEach((x, i) => { const d = Math.abs(x - rel); if (d < bd) { bd = d; idx = i; } });
           const tgt = idx + deg; const oct = Math.floor(tgt / semis.length); add = m - rel + semis[tgt % semis.length] + oct * 12 + (rel - semis[idx]);
         }
-        let p = null; for (let s2 = n.s + 1; s2 < 6; s2++) { const f2 = add - TUN[s2]; if (f2 >= 0 && f2 <= 22 && Math.abs(f2 - n.f) <= 5 && (!p || Math.abs(f2 - n.f) < Math.abs(p.f - n.f))) p = { s: s2, f: f2 }; }
+        let p = null; for (let s2 = n.s + 1; s2 < TUN.length; s2++) { const f2 = add - TUN[s2]; if (f2 >= 0 && f2 <= 22 && Math.abs(f2 - n.f) <= 5 && (!p || Math.abs(f2 - n.f) < Math.abs(p.f - n.f))) p = { s: s2, f: f2 }; }
         if (!p) p = placeMidi(add, n.f, new Set([n.s]));
         if (p) { const t2 = { ...(n.t || {}) }; delete t2.h; c.notes.push({ s: p.s, f: p.f, t: t2 }); n2++; }
       }
@@ -443,7 +456,8 @@
       const o = { title: '🎤 Grabar una melodía, un lick o un arpegio', sub: 'Toca al ritmo de la claqueta. Cada nota que suene se escribe en la tablatura (en la cuerda y traste más cómodos), donde está el cursor.',
         bpm: tab.bpm, beats: tab.beats, beatSec: b => 60 / b * (4 / tab.unit), bars: 2,
         extra: () => h('div', { class: 'col' }, h('label', { class: 'lbl' }, 'Ajustar a'), seg(['Corcheas', 'Semicorcheas'], grid === 8 ? 0 : 1, i => grid = i ? 16 : 8)),
-        analyse: (x, sr, a) => ({ ns: G.Listen.notes(x, sr), a }),
+        melody: true,
+        analyse: (x, sr, a) => ({ ns: G.Listen.notes(x, sr, { mono: G.Listen.melodyMode !== 'poly' }), a }),
         render: (res, box, close) => {
           const q = 60 / o.bpm; const cols = G.Listen.notesToCols(res.ns, q, 4 / grid, barLen(tab), res.a.bars);
           const nn = cols.filter(c => c.notes.length);
@@ -563,7 +577,7 @@
       }
       snap(); if (!cur().notes.length) tab.cols.splice(st.col, 1);
       const at = Math.min(st.col, tab.cols.length); tab.cols.splice(at, 0, ...merged); st.col = at + merged.length; ensureCol(st.col);
-      if (tab.name === 'Mi frase') { tab.name = l.name; name.value = l.name; tab.scale = l.scaleName; scSel.value = l.scaleName; }
+      if (tab.name === G.I18n.t('Mi frase')) { tab.name = l.name; name.value = l.name; tab.scale = l.scaleName; scSel.value = l.scaleName; }
       changed(); toast('Fraseo insertado: ' + l.name);
     });
 
@@ -582,18 +596,18 @@
       const c = cv2.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H); if (!target) { layout = []; bkLayout = []; }
       const LBL = '#c9d0f0';
       rows.forEach((row, ri) => {
-        const y0 = ri * RH + TOP; const sy = s => y0 + (5 - s) * GAP;
+        const NS = TUN.length; const y0 = ri * RH + TOP; const sy = s => y0 + (NS - 1 - s) * GAP;
         c.font = '700 11px Outfit'; c.fillStyle = 'rgba(180,190,230,.7)'; c.textAlign = 'center';
-        for (let s = 0; s < 6; s++) c.fillText(SNAME[s], 14, sy(s) + 4);
+        for (let s = 0; s < NS; s++) c.fillText(SNAME[s], 14, sy(s) + 4);
         const xEnd = row.length ? row[row.length - 1].x + row[row.length - 1].w : X0;
         c.strokeStyle = 'rgba(200,210,255,.28)'; c.lineWidth = 1;
-        for (let s = 0; s < 6; s++) { c.beginPath(); c.moveTo(X0 - 6, sy(s)); c.lineTo(xEnd, sy(s)); c.stroke(); }
+        for (let s = 0; s < NS; s++) { c.beginPath(); c.moveTo(X0 - 6, sy(s)); c.lineTo(xEnd, sy(s)); c.stroke(); }
         if (ri === 0) { c.fillStyle = LBL; c.font = '800 15px Outfit'; c.textAlign = 'left'; c.fillText(tab.beats + '/' + tab.unit, X0 - 32, y0 - 24); }
         for (const { b, x: bx, w } of row) {
           const bi = bs.indexOf(b);
-          c.strokeStyle = 'rgba(200,210,255,.55)'; c.beginPath(); c.moveTo(bx + w, sy(5)); c.lineTo(bx + w, sy(0)); c.stroke();
-          c.fillStyle = 'rgba(180,190,230,.5)'; c.font = '600 10px Outfit'; c.textAlign = 'left'; c.fillText(String(bi + 1), bx + 2, sy(5) - 8);
-          if (b.open && !print) { c.fillStyle = 'rgba(255,200,87,.06)'; c.fillRect(bx, sy(5) - 4, w, GAP * 5 + 8); }
+          c.strokeStyle = 'rgba(200,210,255,.55)'; c.beginPath(); c.moveTo(bx + w, sy(NS - 1)); c.lineTo(bx + w, sy(0)); c.stroke();
+          c.fillStyle = 'rgba(180,190,230,.5)'; c.font = '600 10px Outfit'; c.textAlign = 'left'; c.fillText(String(bi + 1), bx + 2, sy(NS - 1) - 8);
+          if (b.open && !print) { c.fillStyle = 'rgba(255,200,87,.06)'; c.fillRect(bx, sy(NS - 1) - 4, w, GAP * (NS - 1) + 8); }
           if (BK) { const ch = tab.backing.chords[bi % tab.backing.chords.length]; if (ch) { const fr = V.forChord(ch.root, ch.q); const ff = fr[Math.min(ch.shape || 0, fr.length - 1)]; const ly = sy(0) + 66; c.fillStyle = 'rgba(62,230,255,.07)'; c.fillRect(bx + 2, ly - 4, w - 4, 58); c.fillStyle = '#9ff3ff'; c.font = '800 13px Outfit'; c.textAlign = 'left'; c.fillText(T.disp(T.FLAT[ch.root]) + T.Q.get(ch.q).sym, bx + 10, ly + 14); G.UI.drawMiniDiag(c, ff, bx + 66, ly + 10, 28, 34, ch.root, false); c.fillStyle = 'rgba(180,190,230,.55)'; c.font = '600 9px Outfit'; c.fillText(tab.link ? 'toca aquí' : 'acorde', bx + 10, ly + 28); const lbl = tab.link && tab.link.bars[bi] && tab.link.bars[bi].label; if (lbl) { c.fillStyle = '#ffd166'; c.font = '800 11px Outfit'; c.textAlign = 'right'; c.fillText(lbl.toUpperCase(), bx + w - 8, ly + 14); c.textAlign = 'left'; } bkLayout.push({ bi, x0: bx, x1: bx + w, y0: ly - 4, y1: ly + 54 }); } }
           if (print) { // forma del acorde del compás (unión de las notas del compás) encima
             const shape = [-1, -1, -1, -1, -1, -1]; let lab = null;
@@ -603,10 +617,10 @@
           }
           let cx = bx + 12;
           b.cols.forEach(ci => {
-            const col = tab.cols[ci]; const cw = COLW(col); const mx = cx + cw / 2; layout.push({ ci, x0: cx, x1: cx + cw, y0: sy(5) - GAP / 2, y1: sy(0) + GAP / 2, sy });
+            const col = tab.cols[ci]; const cw = COLW(col); const mx = cx + cw / 2; layout.push({ ci, x0: cx, x1: cx + cw, y0: sy(NS - 1) - GAP / 2, y1: sy(0) + GAP / 2, sy });
             const isCur = ci === st.col, isPlay = ci === playCol;
             if (target) { /* sin cursor al imprimir */ } else if (isPlay) { c.fillStyle = 'rgba(255,200,87,.18)'; c.fillRect(cx, y0 - 40, cw, RH - 24); }
-            if (isCur && !target) { c.fillStyle = 'rgba(62,230,255,.12)'; c.fillRect(cx + 1, sy(5) - GAP / 2, cw - 2, GAP * 6); c.strokeStyle = '#3ee6ff'; c.lineWidth = 1.5; c.strokeRect(mx - 11, sy(st.s) - 8.5, 22, 17); }
+            if (isCur && !target) { c.fillStyle = 'rgba(62,230,255,.12)'; c.fillRect(cx + 1, sy(NS - 1) - GAP / 2, cw - 2, GAP * NS); c.strokeStyle = '#3ee6ff'; c.lineWidth = 1.5; c.strokeRect(mx - 11, sy(st.s) - 8.5, 22, 17); }
             if (col.chord && !print) { c.fillStyle = '#ffc857'; c.font = '700 12px Outfit'; c.textAlign = 'left'; c.fillText(col.chord, cx + 2, y0 - 26); }
             // técnicas encima de la tablatura
             let above = y0 - 12;
@@ -618,7 +632,7 @@
             if (anyT('acc')) { c.fillStyle = '#fff'; c.font = '800 12px Outfit'; c.fillText('>', mx, above); above -= 10; }
             if (anyT('tap')) { c.fillStyle = '#46f0a2'; c.font = '800 10px Outfit'; c.fillText('T', mx, above); above -= 10; }
             if (anyT('v')) { c.strokeStyle = '#ff4fd8'; c.lineWidth = 1.4; c.beginPath(); for (let k = 0; k <= 16; k++) { const xx = mx - 9 + k * 1.3; const yy = above - 2 + Math.sin(k * 1.2) * 2.4; k ? c.lineTo(xx, yy) : c.moveTo(xx, yy); } c.stroke(); above -= 9; }
-            if (col.strum) { const up = col.strum === 'U' || col.strum === 'u'; const ys = notes.length ? sy(notes[0].s) - 6 : sy(5); const ye = notes.length ? sy(notes[notes.length - 1].s) + 6 : sy(0); c.strokeStyle = '#3ee6ff'; c.lineWidth = 1.6; const xa = cx + 4; c.beginPath(); c.moveTo(xa, up ? ye : ys); c.lineTo(xa, up ? ys : ye); c.stroke(); c.beginPath(); const tip = up ? ys : ye; const sgn = up ? 1 : -1; c.moveTo(xa - 3, tip + sgn * 5); c.lineTo(xa, tip); c.lineTo(xa + 3, tip + sgn * 5); c.stroke(); }
+            if (col.strum) { const up = col.strum === 'U' || col.strum === 'u'; const ys = notes.length ? sy(notes[0].s) - 6 : sy(NS - 1); const ye = notes.length ? sy(notes[notes.length - 1].s) + 6 : sy(0); c.strokeStyle = '#3ee6ff'; c.lineWidth = 1.6; const xa = cx + 4; c.beginPath(); c.moveTo(xa, up ? ye : ys); c.lineTo(xa, up ? ys : ye); c.stroke(); c.beginPath(); const tip = up ? ys : ye; const sgn = up ? 1 : -1; c.moveTo(xa - 3, tip + sgn * 5); c.lineTo(xa, tip); c.lineTo(xa + 3, tip + sgn * 5); c.stroke(); }
             for (const n of col.notes) {
               const y = sy(n.s); const t = n.t || {}; let txt = String(n.f);
               if (t.x) txt = 'x'; if (t.harm) txt = '<' + n.f + '>'; if (t.gh) txt = '(' + n.f + ')';
@@ -627,7 +641,7 @@
               c.fillStyle = isPlay ? '#ffc857' : isCur && n.s === st.s ? '#3ee6ff' : t.gh ? '#8890b5' : '#eef1ff'; c.fillText(txt, mx, y + 4);
               // bends
               const bendTxt = t.b ? (t.b === 0.5 ? '½' : t.b === 1 ? 'full' : t.b === 1.5 ? '1½' : '2') : t.br ? 'full' : t.pb ? 'PB' : t.pr ? 'PR' : null;
-              if (bendTxt) { c.strokeStyle = '#ffc857'; c.fillStyle = '#ffc857'; c.lineWidth = 1.4; const bx0 = mx + tw / 2 - 1, by = y - 2; c.beginPath(); c.moveTo(bx0, by); c.quadraticCurveTo(bx0 + 9, by, bx0 + 9, y0 - 18 - (sy(5) - y) * 0); c.stroke(); c.beginPath(); c.moveTo(bx0 + 6, y0 - 14); c.lineTo(bx0 + 9, y0 - 19); c.lineTo(bx0 + 12, y0 - 14); c.fill(); c.font = '700 9px Outfit'; c.fillText(bendTxt, bx0 + 9, y0 - 22); if (t.br || t.pr) { c.beginPath(); c.moveTo(bx0 + 9, y0 - 18); c.quadraticCurveTo(bx0 + 9, by, bx0 + 17, by); c.stroke(); } }
+              if (bendTxt) { c.strokeStyle = '#ffc857'; c.fillStyle = '#ffc857'; c.lineWidth = 1.4; const bx0 = mx + tw / 2 - 1, by = y - 2; c.beginPath(); c.moveTo(bx0, by); c.quadraticCurveTo(bx0 + 9, by, bx0 + 9, y0 - 18 - (sy(NS - 1) - y) * 0); c.stroke(); c.beginPath(); c.moveTo(bx0 + 6, y0 - 14); c.lineTo(bx0 + 9, y0 - 19); c.lineTo(bx0 + 12, y0 - 14); c.fill(); c.font = '700 9px Outfit'; c.fillText(bendTxt, bx0 + 9, y0 - 22); if (t.br || t.pr) { c.beginPath(); c.moveTo(bx0 + 9, y0 - 18); c.quadraticCurveTo(bx0 + 9, by, bx0 + 17, by); c.stroke(); } }
               // ligados y slides respecto a la nota anterior en la misma cuerda
               if (t.h || t.sl) {
                 let prevL = [...layout].reverse().find(Lx => Lx.ci < ci && tab.cols[Lx.ci].notes.length); if (prevL && !tab.cols[prevL.ci].notes.some(m => m.s === n.s)) prevL = null;
@@ -673,7 +687,7 @@
             { label: '▶ Escuchar', run: () => soundChord(V.forChord(ch.root, ch.q)[ch.shape || 0]) }, { label: 'Otra forma (digitación)', run: () => { snap(); ch.shape = ((ch.shape || 0) + 1) % V.forChord(ch.root, ch.q).length; changed(); } }] },
           nc => { snap(); ch.root = nc.root; ch.q = nc.q; ch.shape = 0; changed(); soundChord(V.forChord(nc.root, nc.q)[0]); }); return; }
       const hit = layout.find(Lx => x >= Lx.x0 && x < Lx.x1 && y >= Lx.y0 - 30 && y <= Lx.y1 + 40); if (!hit) return;
-      st.col = hit.ci; let s = 0, bd = 1e9; for (let k = 0; k < 6; k++) { const dd = Math.abs(hit.sy(k) - y); if (dd < bd) { bd = dd; s = k; } } st.s = s;
+      st.col = hit.ci; let s = 0, bd = 1e9; for (let k = 0; k < TUN.length; k++) { const dd = Math.abs(hit.sy(k) - y); if (dd < bd) { bd = dd; s = k; } } st.s = s;
       draw(); syncFb(); syncTools(); cv.focus();
       const n = noteAt(); if (n) Audio.note(midiOf(n), 0, 0.8);
     });
@@ -718,7 +732,8 @@
           h('div', { class: 'tile', onclick: async () => { close(); const blob = new Blob([JSON.stringify(pack(), null, 1)], { type: 'application/json' }); await G.Compose.shareFile(safe() + '.armonia', 'application/json', blob, 'Te paso mi tablatura «' + tab.name + '». Ábrela en Armonía → Tablatura → Mis frases → Abrir compartida.'); } }, icon('upload'), h('h3', null, 'Enviar la tablatura'), h('p', null, 'Archivo .armonia para WhatsApp, correo, Telegram, Drive…')),
           h('div', { class: 'tile', onclick: async () => { close(); const code = await G.Compose.toCode(pack()); await G.Compose.copyText('🎸 ' + tab.name + ' (Armonía)\n' + code); toast('Código copiado'); } }, icon('check'), h('h3', null, 'Copiar código'), h('p', null, 'Texto para pegar en cualquier chat o correo.')),
           h('div', { class: 'tile', onclick: () => { close(); G.Compose.shareText(asciiTab(tab), tab.name); } }, icon('prog'), h('h3', null, 'Tablatura en texto'), h('p', null, 'La tablatura clásica en texto (ASCII), para quien no tenga la app.')),
-          h('div', { class: 'tile', onclick: () => { close(); G.UI.download(tabMidi(tab), safe() + '.mid'); } }, icon('download'), h('h3', null, 'MIDI'), h('p', null, 'Para Guitar Pro, Ableton, Maschine…'))));
+          h('div', { class: 'tile', onclick: () => { close(); G.UI.download(tabMidi(tab), safe() + '.mid'); } }, icon('download'), h('h3', null, 'MIDI'), h('p', null, 'Para Ableton, Maschine, cualquier DAW…')),
+          h('div', { class: 'tile', onclick: () => { close(); G.MusicXML && G.MusicXML.exportTab(tab); } }, icon('download'), h('h3', null, 'Guitar Pro / MusicXML'), h('p', null, 'Pentagrama y tablatura con las técnicas'))));
     }, { size: 'sm' });
     const openShared = () => modal((b, close) => {
       const ta = h('textarea', { class: 'inp', placeholder: 'Pega aquí el código ARMONIA1:…', style: { minHeight: '110px' } });
@@ -741,7 +756,8 @@
           const snd = best.map((x, s2) => x >= 0 ? s2 : -1).filter(x => x >= 0);
           const n = steps(); const stepSec = A.beats * 60 / o.bpm / n;
           const cells = new Array(n).fill(0);
-          res.ns.forEach(nt => { const k = Math.round(nt.t / stepSec); if (k < 0 || k >= n) return; let v = -1, bd = 99; snd.forEach((s2, vi) => { const d = Math.abs(TUN[s2] + best[s2] - nt.midi); if (d < bd) { bd = d; v = vi; } }); if (v >= 0 && bd <= 2) cells[k] |= 1 << Math.min(5, v); if (nt.vel > 0.8) cells[k] |= 64; });
+          // solo las notas que de verdad son de la forma (misma nota; si no, misma nota en otra octava): nada de «casi» notas
+          res.ns.forEach(nt => { const k = Math.round(nt.t / stepSec); if (k < 0 || k >= n) return; let v = -1, bd = 99; snd.forEach((s2, vi) => { const m = TUN[s2] + best[s2]; const d = m === nt.midi ? 0 : (m - nt.midi) % 12 === 0 ? Math.abs(m - nt.midi) : 99; if (d < bd) { bd = d; v = vi; } }); if (v < 0 || bd > 12) return; cells[k] |= 1 << Math.min(5, v); if (nt.vel > 0.8) cells[k] |= 64; });
           const nm = T.disp(T.FLAT[c.root]) + T.Q.get(c.q).sym;
           box.append(h('div', { class: 'hint' }, 'Acorde: ' + nm + ' · ' + res.ns.length + ' notas. Patrón: ' + cells.map(m => { const v = []; for (let b2 = 0; b2 < 6; b2++) if (m & (1 << b2)) v.push(b2 + 1); return v.length ? v.join('+') : '·'; }).join(' ')),
             h('div', { class: 'row', style: { marginTop: '12px', gap: '8px' } },
@@ -780,15 +796,15 @@
   function asciiTab(tab) {
     const out = [tab.name + '  (' + T.disp(T.FLAT[tab.key]) + ' ' + tab.scale + ', ' + tab.beats + '/' + tab.unit + ', ' + tab.bpm + ' BPM)', ''];
     const bs = bars(tab); const lines = []; let row = null;
-    const flush = () => { if (row) { for (let s = 5; s >= 0; s--) lines.push(SNAME[s] + '|' + row[s].join('') + '|'); lines.push(''); } };
+    const NS = TUN.length; const flush = () => { if (row) { for (let s = NS - 1; s >= 0; s--) lines.push(SNAME[s] + '|' + row[s].join('') + '|'); lines.push(''); } };
     bs.forEach((b, i) => {
-      if (i % 4 === 0) { flush(); row = [[], [], [], [], [], []]; }
-      for (const ci of b.cols) { const c = tab.cols[ci]; const cell = new Array(6).fill('-');
+      if (i % 4 === 0) { flush(); row = Array.from({ length: NS }, () => []); }
+      for (const ci of b.cols) { const c = tab.cols[ci]; const cell = new Array(NS).fill('-');
         for (const n of c.notes) { const t = n.t || {}; let x = t.x ? 'x' : String(n.f); if (t.h) x = 'h' + x; if (t.sl) x = '/' + x; if (t.b) x += 'b'; if (t.br) x += 'br'; if (t.pb) x += 'pb'; if (t.pr) x += 'pr'; if (t.v) x += '~'; if (t.harm) x = '<' + n.f + '>'; if (t.gh) x = '(' + n.f + ')'; cell[n.s] = x; }
         const w = Math.max(3, ...cell.map(x => x.length + 1)) + (c.d <= 4 ? 2 : 0);
-        for (let s = 0; s < 6; s++) row[s].push(cell[s].padEnd(w, '-'));
+        for (let s = 0; s < NS; s++) row[s].push(cell[s].padEnd(w, '-'));
       }
-      for (let s = 0; s < 6; s++) row[s].push('|');
+      for (let s = 0; s < NS; s++) row[s].push('|');
     });
     flush();
     return out.concat(lines, ['h = ligado · / = slide · b = bend · br = bend y soltar · pb/pr = pre-bend/soltar · ~ = vibrato · x = muerta · <> = armónico', 'Hecha con Armonía']).join('\n');
@@ -833,7 +849,7 @@
   const toMask = vs => vs.reduce((m, v) => m | (1 << (v - 1)), 0);
   function arpEditor(v) {
     const self = this;
-    if (!S.arp) S.arp = { name: 'Mi arpegio', beats: 4, per: 2, compound: false, cells: ARP_LIB[3][3].map(toMask), chords: [{ root: 0, q: 'maj', shape: 0 }, { root: 9, q: 'm', shape: 0 }, { root: 5, q: 'maj', shape: 0 }, { root: 7, q: 'maj', shape: 0 }], bpm: 84, bass: false, drums: false, zoom: 1 };
+    if (!S.arp) S.arp = { name: G.I18n.t('Mi arpegio'), beats: 4, per: 2, compound: false, cells: ARP_LIB[3][3].map(toMask), chords: [{ root: 0, q: 'maj', shape: 0 }, { root: 9, q: 'm', shape: 0 }, { root: 5, q: 'maj', shape: 0 }, { root: 7, q: 'maj', shape: 0 }], bpm: 84, bass: false, drums: false, zoom: 1 };
     const A = S.arp; let playStep = -1, playChord = -1;
     const steps = () => A.beats * A.per;
     // patrón por acorde: A.chords[i].cells (si no tiene, usa el general A.cells). ed = -1 edita el general, i edita el del acorde i
@@ -919,25 +935,27 @@
       if (!cs.length) return toast('Tu canción aún no tiene acordes'); A.chords = cs; A.link = link; ed = -1; changed(); renderChords();
       toast(cs.length + ' acordes de «' + (song.title || 'tu canción') + '» (uno por compás). Toca uno para darle su propio arpegio.', 5000);
     };
+    // en la canción, el compás usa la misma digitación del editor y sin fraseo encima: suenan solo las notas del patrón
+    const pin = (bar, c) => { bar.shape = c.shape || 0; bar.shapeFor = bar.c[0]; bar.nolick = true; delete bar.lick; delete bar.mute; };
     const useInCompose = () => {
       const r = toRhythm(); G.Shared.saveUserRhythm(r); if (!S.song) App.screens.componer.song();
       const song = S.song; const sc = Math.min(App.screens.componer.sel.sec || 0, song.sections.length - 1);
       if (A.link && A.link.length === A.chords.length) { // acordes traídos de la canción → cada compás con su arpegio
         const its = items(); let n = 0;
-        A.link.forEach((lk, i) => { const sec = song.sections.find(x => x.id === lk.sec); const bar = sec && sec.bars[lk.bi]; if (!bar) return; let nm = r.name; if (own(i)) { const rr = toRhythm(cellsOf(i), A.name + ' · ' + its[i].name); G.Shared.saveUserRhythm(rr); nm = rr.name; } bar.rhythm = nm; n++; });
+        A.link.forEach((lk, i) => { const sec = song.sections.find(x => x.id === lk.sec); const bar = sec && sec.bars[lk.bi]; if (!bar) return; let nm = r.name; const kn0 = G.Compose.keyName(song); const cd = A.chords[i]; const enc = absChord(cd.root, cd.q, kn0).encode(); const cur = bar.c[0] ? T.Chord.decode(bar.c[0]) : null; if (!cur || cur.rootPc(kn0) !== cd.root || cur.q !== cd.q || bar.c.length > 1) bar.c = [enc]; pin(bar, cd); if (own(i)) { const rr = toRhythm(cellsOf(i), A.name + ' · ' + its[i].name); G.Shared.saveUserRhythm(rr); nm = rr.name; } bar.rhythm = nm; n++; });
         App.save(); App.go('componer'); toast(n + ' compases de la canción con su arpegio'); return;
       }
-      if (!anyOwn()) { song.sections[sc].rhythm = r.name; App.save(); App.go('componer'); toast('Arpegio puesto en la sección «' + song.sections[sc].name + '»'); return; }
+      if (!anyOwn()) { song.sections[sc].rhythm = r.name; song.sections[sc].lick = null; song.sections[sc].bars.forEach(bar => { delete bar.lick; delete bar.mute; }); App.save(); App.go('componer'); toast('Arpegio puesto en la sección «' + song.sections[sc].name + '»'); return; }
       // un arpegio distinto por acorde → nueva sección con un compás por acorde y su patrón
       const keyName = G.Compose.keyName(song);
       const its = items();
-      const bars = A.chords.map((c, i) => { const bar = { c: [absChord(c.root, c.q, keyName).encode()], lyric: '' };
+      const bars = A.chords.map((c, i) => { const bar = { c: [absChord(c.root, c.q, keyName).encode()], lyric: '' }; pin(bar, c);
         if (own(i)) { const rr = toRhythm(cellsOf(i), A.name + ' · ' + its[i].name); G.Shared.saveUserRhythm(rr); bar.rhythm = rr.name; } return bar; });
       const sec = { id: 'a' + Date.now().toString(36), name: 'Arpegio', type: 'Verso', bars, rhythm: r.name, lick: null, repeat: 1, bass: A.bass, drums: A.drums };
       song.sections.splice(sc + 1, 0, sec); App.screens.componer.sel.sec = sc + 1; App.save(); App.go('componer');
       toast('Sección «Arpegio» añadida: un compás por acorde con su propio arpegio');
     };
-    const nameIn = h('input', { class: 'inp', value: A.name, style: { width: '220px' }, onchange: e => { A.name = e.target.value.trim() || 'Mi arpegio'; App.save(); } });
+    const nameIn = h('input', { class: 'inp', value: A.name, style: { width: '220px' }, onchange: e => { A.name = e.target.value.trim() || G.I18n.t('Mi arpegio'); App.save(); } });
     const METER3 = [['2/4', 2, false], ['3/4', 3, false], ['4/4', 4, false], ['6/8', 2, true], ['12/8', 4, true]];
     const mIdx = Math.max(0, METER3.findIndex(m => m[1] === A.beats && m[2] === !!A.compound));
     const regrid = (beats, per, comp) => { const old = A.cells.slice(); const oldN = old.length; const n = beats * per; const cells = new Array(n).fill(0); for (let i = 0; i < oldN; i++) { const j = Math.round(i * n / oldN); if (j < n && !cells[j]) cells[j] = old[i]; } const rg = o => { const r = new Array(n).fill(0); o.forEach((x, i) => { const j = Math.round(i * n / o.length); if (j < n && !r[j]) r[j] = x; }); return r; }; A.chords.forEach(c => { if (c.cells) c.cells = rg(c.cells); }); Object.assign(A, { beats, per, compound: comp, cells }); changed(); };
@@ -980,12 +998,12 @@
   ];
   function strumEditor(v) {
     const self = this;
-    if (!S.strum) S.strum = { name: 'Mi rasgueo', beats: 4, steps: 8, swing: 0, gtr: 'D-DU-UDU', chords: ['I', 'V', 'vi', 'IV'], key: 0, bpm: 92, bass: true, drums: false };
+    if (!S.strum) S.strum = { name: G.I18n.t('Mi rasgueo'), beats: 4, steps: 8, swing: 0, gtr: 'D-DU-UDU', chords: ['I', 'V', 'vi', 'IV'], key: 0, bpm: 92, bass: true, drums: false };
     const sm = S.strum; let brush = 'D'; let playStep = -1, playChord = -1;
     const player = this.player = App.player({ onStep: (i, s) => { playStep = s; playChord = i; paint(); }, onStop: () => { playStep = -1; playChord = -1; paint(); syncPlay(); } });
     const recStrum = () => {
       if (!G.Listen) return;
-      const o = { title: '🎤 Grabar un rasgueo con sus acordes', sub: 'Rasguea la progresión al ritmo de la claqueta. Armonía pone los acordes (uno por compás) y el rasgueo que más repites.',
+      const o = { strum: true, title: '🎤 Grabar un rasgueo con sus acordes', sub: 'Rasguea la progresión al ritmo de la claqueta. Armonía pone los acordes (uno por compás) y el rasgueo que más repites.',
         bpm: sm.bpm, beats: sm.beats, beatSec: b => 60 / b, bars: 4, barsOpts: [1, 2, 4, 8],
         analyse: (x, sr, a) => G.Listen.progression(x, sr, { bpm: a.bpm, beats: a.beats, bars: a.bars, t0: 0, steps: sm.steps, split: false }),
         render: (res, box, close) => {
@@ -1041,7 +1059,7 @@
       chordBox.append(h('button', { class: 'btn sm primary', onclick: () => pickProg(sm.key, (its, pr) => { const kn2 = (pr.minor ? T.KEY_MINOR : T.KEY_MAJOR)[sm.key]; void kn2; sm.chords = pr.tokens.trim().split(/\s+/); changed(); renderChords(); toast('Acordes de «' + pr.name + '»'); }) }, icon('prog'), 'Una progresión de la app…'));
     };
     const keySel = h('select', { class: 'sel' }, ...T.KEY_MAJOR.map((k, i) => h('option', { value: i }, T.disp(k)))); keySel.value = sm.key; keySel.onchange = () => { sm.key = +keySel.value; changed(); renderChords(); };
-    const nameIn = h('input', { class: 'inp', value: sm.name, style: { width: '220px' }, onchange: e => { sm.name = e.target.value.trim() || 'Mi rasgueo'; App.save(); } });
+    const nameIn = h('input', { class: 'inp', value: sm.name, style: { width: '220px' }, onchange: e => { sm.name = e.target.value.trim() || G.I18n.t('Mi rasgueo'); App.save(); } });
     const METER2 = [['2/4', 2, false], ['3/4', 3, false], ['4/4', 4, false], ['5/4', 5, false], ['6/8', 2, true], ['12/8', 4, true]];
     const per0 = Math.max(1, Math.round(sm.steps / sm.beats));
     const compound = sm.compound || (sm.beats === 2 && sm.steps % 3 === 0 && per0 === 3);

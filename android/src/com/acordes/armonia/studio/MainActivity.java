@@ -8,6 +8,8 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.media.AudioManager;
+import android.view.WindowManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -71,6 +73,7 @@ public class MainActivity extends Activity {
             }
         });
 
+        setVolumeControlStream(AudioManager.STREAM_MUSIC); // las teclas de volumen suben/bajan la música de la app
         WebSettings st = web.getSettings();
         st.setJavaScriptEnabled(true);
         st.setDomStorageEnabled(true);
@@ -79,8 +82,9 @@ public class MainActivity extends Activity {
         st.setAllowFileAccess(false);
         st.setAllowContentAccess(true);
         st.setTextZoom(100);
+        st.setOffscreenPreRaster(true); // desplazamiento más fluido
         st.setSupportMultipleWindows(false);
-        st.setUserAgentString(st.getUserAgentString() + " ArmoniaAndroid/6.4");
+        st.setUserAgentString(st.getUserAgentString() + " ArmoniaAndroid/7.2");
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -270,6 +274,15 @@ public class MainActivity extends Activity {
 
     /** Puente con la página: guardar, compartir, copiar e imprimir. */
     class Bridge {
+        // pantalla encendida mientras suena o se graba
+        @JavascriptInterface
+        public void keepAwake(final boolean on) {
+            runOnUiThread(new Runnable() { public void run() {
+                if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            } });
+        }
+
         @JavascriptInterface
         public void save(String name, String mime, String b64) {
             try {

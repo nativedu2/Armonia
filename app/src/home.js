@@ -35,7 +35,7 @@
     const ctx = cv.getContext('2d'); let W = 0, H = 0, dpr = 1;
     const st = [0, 1, 2, 3, 4, 5].map(i => ({ amp: 0, ph: 0, glow: 0 }));
     let chord = 0, lastY = null, run = true;
-    const midis = () => { const c = CHORDS[chord]; const f = V.forChord(c[1], c[2])[0]; return f.map((x, s) => x >= 0 ? [40, 45, 50, 55, 59, 64][s] + x : -1); };
+    const midis = () => { const c = CHORDS[chord]; const f = V.forChord(c[1], c[2])[0]; return f.map((x, s) => x >= 0 ? V.STD[s] + x : -1); };
     const yOf = i => H * (0.18 + i * 0.128);
     const pluck = (i, v = 1) => {
       const m = midis()[5 - i]; if (m < 0) { st[i].amp = 0.3; return; }
@@ -135,11 +135,12 @@
         h('div', { class: 'panel pad home-continue' },
           h('div', { class: 'ttl' }, 'Continúa donde lo dejaste'),
           song && bars ? h('div', null,
-            h('div', { class: 'hcn-title' }, song.title || 'Mi canción'),
+            h('div', { class: 'hcn-title' }, song.title || G.I18n.t('Mi canción')),
             h('div', { class: 'small muted' }, song.sections.length + ' secciones · ' + bars + ' compases con acordes · ' + song.bpm + ' bpm'),
             h('div', { class: 'row', style: { marginTop: '14px' } },
               h('button', { class: 'btn primary', onclick: () => { App.go('componer'); setTimeout(() => { const s = App.screens.componer; s && s.togglePlay && s.togglePlay(); }, 250); } }, icon('play'), 'Escuchar'),
-              h('button', { class: 'btn', onclick: () => App.go('componer') }, 'Abrir'))) :
+              h('button', { class: 'btn', onclick: () => App.go('componer') }, 'Abrir'),
+              h('button', { class: 'btn', title: 'Tus canciones en el PC, el móvil y la tablet', onclick: () => G.Sync && G.Sync.dialog() }, '⟳ Sincronizar'))) :
             h('div', null, h('div', { class: 'small muted', style: { marginBottom: '12px' } }, 'Todavía no tienes ninguna canción empezada.'),
               h('button', { class: 'btn gold', onclick: () => run('componer') }, icon('dice'), 'Crear mi primera canción'))),
         h('div', { class: 'panel pad home-tip' }, h('div', { class: 'ttl' }, '💡 Consejo'), tip,

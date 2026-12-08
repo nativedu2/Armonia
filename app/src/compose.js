@@ -40,7 +40,7 @@
   // ── modelo ──
   function newSong(style) {
     style = style || 'Pop';
-    return { id: uid(), title: 'Mi canción', author: S.author || '', key: 0, mode: 0, bpm: 96, style, sections: [mkSection('Verso', 8, style), mkSection('Estribillo', 8, style)], created: Date.now() };
+    return { id: uid(), title: G.I18n.t('Mi canción'), author: S.author || '', key: 0, mode: 0, bpm: 96, style, sections: [mkSection('Verso', 8, style), mkSection('Estribillo', 8, style)], created: Date.now() };
   }
   function mkSection(type, bars, style) {
     return { id: uid(), type, name: type, bars: Array.from({ length: bars }, () => ({ c: [], lyric: '' })), rhythm: defaultRhythm(type, style).name, lick: null, bass: true, drums: type !== 'Intro', repeat: 1 };
@@ -81,9 +81,9 @@
           cs.forEach((c, k) => { const it = itemFor(c, kn); it.rhythm = halfRhythm(rb, k); items.push(it); map.push({ si, bi, half: k }); });
           return;
         }
-        const c = cs[0]; const it = itemFor(c, kn); it.rhythm = rb;
+        const c = cs[0]; const it = itemFor(c, kn, bar.shape != null && bar.shapeFor === bar.c[0] ? bar.shape : 0); it.rhythm = rb; // digitación elegida en el editor de arpegios
         if (blk) it.rhythm = L.apply(bar.mute ? Rhythm.custom(rb.name + ' · frase', rb.beats, rb.steps, rb.swing, '-'.repeat(rb.steps), rb.bass, rb.kick, rb.snare, rb.hat) : rb, blk, 0);
-        else if (lk) { it.rhythm = L.apply(rb, lk, lk.user ? 0 : L.shiftFor(c.letterOff)); if (L.keepsOwnScale(lk)) it.dia = T.diatonicMap(lk.scale); }
+        else if (lk && !bar.nolick) { it.rhythm = L.apply(rb, lk, lk.user ? 0 : L.shiftFor(c.letterOff)); if (L.keepsOwnScale(lk)) it.dia = T.diatonicMap(lk.scale); }
         items.push(it); map.push({ si, bi, half: -1 });
       });
     });
@@ -235,7 +235,7 @@
       this.togglePlay = () => play(false);
 
       // ── barra superior de la canción
-      const title = h('input', { class: 'inp', value: song.title, style: { fontFamily: 'var(--display)', fontWeight: 700, fontSize: '20px', width: '280px', background: 'transparent', border: '1px solid transparent' }, onfocus: e => e.target.style.borderColor = '', onchange: e => { song.title = e.target.value.trim() || 'Mi canción'; persist(); } });
+      const title = h('input', { class: 'inp', value: song.title, style: { fontFamily: 'var(--display)', fontWeight: 700, fontSize: '20px', width: '280px', background: 'transparent', border: '1px solid transparent' }, onfocus: e => e.target.style.borderColor = '', onchange: e => { song.title = e.target.value.trim() || G.I18n.t('Mi canción'); persist(); } });
       const keySel = h('select', { class: 'sel' }, ...T.KEY_MAJOR.map((k, i) => h('option', { value: i }, T.disp((minorMode(song.mode) ? T.KEY_MINOR : T.KEY_MAJOR)[i]))));
       keySel.value = song.key; keySel.onchange = () => { snap(); song.key = +keySel.value; changed(); };
       const modeSel = h('select', { class: 'sel' }, ...T.MODES.map((m, i) => h('option', { value: i }, i === 0 ? 'Mayor' : i === 5 ? 'Menor' : m.shortName)));
@@ -274,6 +274,7 @@
           h('button', { class: 'btn sm primary', onclick: () => shareDlg() }, icon('upload'), 'Compartir'),
           h('button', { class: 'btn sm', onclick: () => exportSong('sheet') }, icon('prog'), 'Cancionero / PDF'),
           h('button', { class: 'btn sm', onclick: () => exportSong('midi') }, icon('download'), 'MIDI'),
+          h('button', { class: 'btn sm', title: 'Cifrado, secciones y letra para Guitar Pro o MuseScore', onclick: () => { persist(); G.MusicXML && G.MusicXML.exportSong(song); } }, icon('download'), 'MusicXML'),
           h('button', { class: 'btn sm', onclick: () => exportSong('wav') }, icon('wave'), 'WAV')));
       const doUndo = () => { if (!undo.length) { toast('No hay nada que deshacer'); return; } redo.push(JSON.stringify(song)); Object.assign(song, JSON.parse(undo.pop())); persist(); App.refresh(); };
       const doRedo = () => { if (!redo.length) { toast('No hay nada que rehacer'); return; } undo.push(JSON.stringify(song)); Object.assign(song, JSON.parse(redo.pop())); persist(); App.refresh(); };
@@ -356,7 +357,7 @@
       const recProg = () => {
         if (!G.Listen) return;
         const s0 = secObj(); const r = Rhythm.find(s0.rhythm) || Rhythm.POP; let grid = 2;
-        const o = { title: '🎤 Grabar una progresión · «' + s0.name + '»', sub: 'Toca los acordes rasgueando al ritmo de la claqueta. Armonía reconoce cada acorde (uno o dos por compás) y tu rasgueo.',
+        const o = { strum: true, title: '🎤 Grabar una progresión · «' + s0.name + '»', sub: 'Toca los acordes rasgueando al ritmo de la claqueta. Armonía reconoce cada acorde (uno o dos por compás) y tu rasgueo.',
           bpm: song.bpm, beats: r.beats, beatSec: b => P.barSec(r, b) / r.beats, bars: 4, barsOpts: [2, 4, 8, 16],
           extra: () => h('div', { class: 'col' }, h('label', { class: 'lbl' }, 'Rejilla del rasgueo'), seg(['Corcheas', 'Semicorcheas'], grid === 2 ? 0 : 1, i => grid = i ? 4 : 2)),
           analyse: (x, sr, a) => G.Listen.progression(x, sr, { bpm: a.bpm, beats: a.beats, bars: a.bars, t0: 0, steps: a.beats * grid }),

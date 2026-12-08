@@ -185,7 +185,7 @@
             } }, '✓ Aplicar a mi canción'), h('button', { class: 'btn', onclick: close }, 'Cancelar')));
       };
       b.append(header('Modular: ' + m.t, modPath(m, keyOfSong()), close), body); draw();
-    }, 'sm');
+    }, { size: 'sm' });
   }
   function modsPanel(keyName, fam) {
     const box = h('div', { class: 'panel pad idea-mods' }, h('div', { class: 'ttl' }, '🔀 Modulaciones para cambiar de tono (opcional)'),
@@ -257,7 +257,7 @@
     }
   };
   App.screens.ideas = ideas;
-  G.Ideas = { modsDialog: () => modal((b, close) => { b.append(header('Modulaciones', 'Cambiar de tono durante la canción (opcional)', close), modsPanel(keyOfSong(), S.song ? famOf(S.song.style || 'Pop') : null)); }, 'lg'), applyMod, MODS };
+  G.Ideas = { modsDialog: () => modal((b, close) => { b.append(header('Modulaciones', 'Cambiar de tono durante la canción (opcional)', close), modsPanel(keyOfSong(), S.song ? famOf(S.song.style || 'Pop') : null)); }, { size: 'lg' }), applyMod, MODS };
 
   // menú: «Ideas» en el grupo Aprender (escritorio, Android y tablet)
   const start0 = App.start.bind(App);
