@@ -3,7 +3,8 @@
 # Uso: ./build-win.sh 6.0.0
 set -euo pipefail
 VER="${1:-6.0.0}"
-W=/home/claude/win
+W="$(cd "$(dirname "$0")/.." && pwd)"
+# Necesita dl/electron-win.zip (Electron 45 win32-x64 de https://github.com/electron/electron/releases), Node con tools/ instalado (npm ci) y makensis.
 OUT="$W/build/Armonia"
 rm -rf "$W/build" && mkdir -p "$OUT" "$W/build/stage"
 unzip -q "$W/dl/electron-win.zip" -d "$OUT"
@@ -33,6 +34,6 @@ TXT
 cd "$W/build" && rm -f "Armonia-$VER-Windows-x64.zip" && zip -qr -9 "Armonia-$VER-Windows-x64.zip" Armonia
 ls -la "$W/build/Armonia-$VER-Windows-x64.zip"
 # instalador (NSIS): Armonia-VER-Instalador-Windows.exe
-cd "$W" && MAN=""; [ -f "$W/manual-cache/Manual-Armonia.pdf" ] && MAN="-DMANUAL=$W/manual-cache/Manual-Armonia.pdf"; makensis -V2 $MAN -DVER="$VER" -DSRC="build/Armonia" -DOUTFILE="build/Armonia-$VER-Instalador-Windows.exe" installer.nsi
+cd "$W" && MAN=""; [ -f "$W/manual-cache/Manual-Armonia.pdf" ] && MAN="-DMANUAL=$W/manual-cache/Manual-Armonia.pdf"; makensis -V2 -NOCD $MAN -DVER="$VER" -DSRC="build/Armonia" -DOUTFILE="build/Armonia-$VER-Instalador-Windows.exe" scripts/installer.nsi
 ls -la "$W/build/Armonia-$VER-Instalador-Windows.exe"
 (cd "$W/build" && rm -f "Armonia-$VER-Instalador-Windows.zip" && zip -q -j -9 "Armonia-$VER-Instalador-Windows.zip" "Armonia-$VER-Instalador-Windows.exe" && ls -la "Armonia-$VER-Instalador-Windows.zip")

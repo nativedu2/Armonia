@@ -9,7 +9,7 @@ JAR="${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}"
 : "${ARMONIA_KEYSTORE:?Define ARMONIA_KEYSTORE con la ruta a tu keystore}"; : "${ARMONIA_KS_PASS_FILE:?Define ARMONIA_KS_PASS_FILE}"; KS_ALIAS="${ARMONIA_KS_ALIAS:-armonia}"
 rm -rf "$B" && mkdir -p "$B/cls" "$B/assets/www"
 # 1. assets: la misma app web
-cp -r "$W/app/src/"*.js "$W/app/src/"{index.html,styles.css,fonts,help-img} "$B/assets/www/"
+cp -r "$W/app/src/"*.js "$W/app/src/"{index.html,fonts,help-img} "$W/app/src/"*.css "$B/assets/www/"
 # 2. Java → dex
 javac --release 8 -nowarn -encoding UTF-8 -cp "$JAR" -d "$B/cls" $(find "$A/src" -name '*.java') 2>&1 | grep -v "^Picked\|warning: \[options\]\|^1 warning" || true
 dalvik-exchange --dex --min-sdk-version=23 --output="$B/classes.dex" "$B/cls"
