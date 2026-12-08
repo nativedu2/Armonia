@@ -413,7 +413,7 @@
       const rail = h('nav', { class: 'rail' },
         h('div', { class: 'logo', title: 'Armonía', html: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M5 19c2-6 4-12 7-14 3 2 5 8 7 14"/><path d="M8 13h8"/><circle cx="12" cy="5" r="1.4" fill="#fff"/></svg>' }));
       this.navBtns = {};
-      for (const [id, label, ic] of NAV) { const b = h('button', { class: 'nav', onclick: () => this.go(id) }, icon(ic), h('span', null, label)); this.navBtns[id] = b; rail.append(b); }
+      for (const [id, label, ic] of NAV) { const b = h('button', { class: 'nav', onclick: () => this.go(id) }, icon(ic), h('span', { class: 'nl' }, label), h('span', { class: 'ns' }, ({ componer: 'Crear', tablatura: 'Tabs', progresiones: 'Prog.', prestados: 'Prest.', afinador: 'Afinar' })[id] || label)); this.navBtns[id] = b; rail.append(b); }
       const meter = h('div', { class: 'meter', title: 'Nivel' }, h('i'));
       rail.append(h('div', { class: 'spacer' }), meter);
       const mi = meter.firstChild; (function m() { mi.style.height = Math.min(100, (Audio.meter || 0) * 130) + '%'; requestAnimationFrame(m); })();

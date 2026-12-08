@@ -1,5 +1,15 @@
 # Cambios
 
+## 7.3.0 — diciembre de 2026
+- **Inicio** (Windows): pantalla de bienvenida animada, cuerdas interactivas que suenan al pasar el ratón, 8 accesos directos y «Continúa donde lo dejaste».
+- **Modo sencillo**, menú agrupado (Crear / Aprender / Útiles) con indicador deslizante y animaciones renovadas.
+- **💡 Consejos inteligentes** en todas las secciones: analizan tu canción, frase, arpegio o rasgueo y proponen mejoras concretas.
+- **Ideas por estilo**: consejos para crear progresiones en los 48 estilos, estadísticas reales, progresiones modelo e «Inventar».
+- **Modulaciones** (opcionales): 7 formas de cambiar de tono, para escuchar y aplicar a una sección (🔀 Modular en Componer).
+
+## 7.2.0
+- Android: botones más grandes, menú inferior con nombres completos, círculo de quintas que cabe en pantalla, carga más rápida, pantalla encendida mientras suena, teclas de volumen y compensación automática del retraso del micrófono.
+
 ## 7.1.0 — diciembre de 2026
 - **Micrófono mucho más preciso**: descarta golpes, ruido de púa, zumbido y la claqueta que se cuela; comprueba que cada nota tenga sus armónicos y siga sonando; corrige errores de octava y de subarmónicos; ajusta sola la afinación de la guitarra aunque esté algo alta o baja.
 - **Filtro de ruido** (Suave / Normal / Fuerte) en la ventana de grabación.

@@ -10,7 +10,7 @@ Escalas, 775 progresiones, acordes prestados, círculo de quintas, afinador, com
 [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white)](#descargar)
 [![Android](https://img.shields.io/badge/Android-6.0%2B-3DDC84?logo=android&logoColor=white)](#descargar)
 [![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-Armon%C3%ADa-5E5E5E?logo=microsoft&logoColor=white)](https://apps.microsoft.com/detail/9NRWK118K0J4)
-![Versión](https://img.shields.io/badge/versi%C3%B3n-7.1.0-8b6cff)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-7.3.0-8b6cff)
 ![Idioma](https://img.shields.io/badge/idioma-espa%C3%B1ol-ff4fd8)
 [![Donar](https://img.shields.io/badge/%E2%99%A5-Apoya%20el%20proyecto-ff4fd8)](https://www.paypal.me/43aye3)
 
@@ -68,6 +68,11 @@ Es **la misma aplicación en Windows y en Android** (móvil y tablet): un único
 - En **Estudio**, graba una progresión con su rasgueo o un arpegio y guárdalos en Mis progresiones, Mis ritmos o Componer.
 - Todo el análisis se hace **en tu equipo**: no se graba ni se envía nada.
 
+### ✨ Ideas, consejos y modulaciones
+- **Ideas por estilo**: cómo se construyen las progresiones de cada uno de los 48 estilos, con estadísticas reales y un botón para **inventar** progresiones nuevas.
+- **💡 Consejos inteligentes** en cada sección: analizan lo que estás haciendo y te proponen mejoras concretas.
+- **Modulaciones** para cambiar de tono durante la canción, para escuchar y aplicar con un clic.
+
 ### 📚 Aprender armonía
 - **Escalas y modos** en el mástil con intervalos de colores.
 - **775 progresiones de 48 estilos**, ordenadas por dificultad (Fácil → Experto).
@@ -122,6 +127,7 @@ Guía completa: [docs/manual](docs/manual/README.md).
 | [Arquitectura](docs/ARQUITECTURA.md) | Cómo está hecho: núcleo musical, motor de audio, reconocimiento por micrófono, plataformas |
 | [Compilar](docs/COMPILAR.md) | Generar el instalador de Windows, el MSIX de la Store y la APK de Android |
 | [Formatos](docs/FORMATOS.md) | Archivos `.armonia`, códigos para compartir y notación interna de ritmos |
+| [Folleto 7.3](docs/Armonia-7.3-Funcionalidades-y-novedades.pdf) | Funcionalidades y novedades, con capturas |
 | [Cambios](CHANGELOG.md) | Historial de versiones |
 | [Privacidad](store/politica-privacidad.txt) | Política de privacidad |
 

@@ -202,7 +202,11 @@
     const resize = () => { const d = Math.min(1.5, devicePixelRatio || 1) * 0.5; w = canvas.width = innerWidth * d; hh = canvas.height = innerHeight * d; stars.length = 0; for (let i = 0; i < 90; i++) stars.push([Math.random() * w, Math.random() * hh, Math.random() * 1.2 + .2, Math.random() * 6]); };
     resize(); addEventListener('resize', resize);
     let pulse = 0; Audio.on(e => { if (e.type === 'note') pulse = Math.min(1, pulse + 0.18); });
+    // en móvil se dibuja menos a menudo (≈12 fps en reposo, 30 con música): ahorra batería y deja CPU al sonido
+    const mobile = !!G.AndroidBridge || innerWidth <= 760; let last = 0;
     function frame(t) {
+      if (document.hidden) { requestAnimationFrame(frame); return; }
+      if (mobile) { const busy = (Audio.meter || 0) > 0.01 || pulse > 0.02; if (t - last < (busy ? 33 : 80)) { requestAnimationFrame(frame); return; } last = t; }
       energy += ((Audio.meter || 0) - energy) * 0.08; pulse *= 0.94;
       ctx.globalCompositeOperation = 'source-over';
       const bg = ctx.createLinearGradient(0, 0, 0, hh); bg.addColorStop(0, '#060914'); bg.addColorStop(1, '#0a0d1f');

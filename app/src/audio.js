@@ -152,6 +152,25 @@
   registerProcessor('armonia-synth', ArmoniaSynth);
   `;
 
+  // las muestras de sonido (7,8 MB) se cargan después de mostrar la app: abre mucho antes en el móvil
+  let samplesP = null;
+  const loadSamples = () => samplesP || (samplesP = new Promise((res, rej) => {
+    if (G.ARMONIA_SAMPLES) return res(G.ARMONIA_SAMPLES);
+    const sc = document.createElement('script'); sc.src = 'samples.js'; sc.async = true;
+    sc.onload = () => res(G.ARMONIA_SAMPLES); sc.onerror = () => { samplesP = null; rej(new Error('No se pudieron cargar los sonidos')); };
+    document.head.appendChild(sc);
+  }));
+  if (typeof window !== 'undefined') window.addEventListener('load', () => setTimeout(loadSamples, 50));
+
+  // Android: mantiene la pantalla encendida mientras haya sonido (se suelta 25 s después del último)
+  let awakeT = 0, awake = false;
+  const keepAwake = (ms = 25000) => {
+    const B = G.AndroidBridge; if (!B || !B.keepAwake) return;
+    if (!awake) { try { B.keepAwake(true); } catch (e) { /* */ } awake = true; }
+    clearTimeout(awakeT); awakeT = setTimeout(() => { awake = false; try { B.keepAwake(false); } catch (e) { /* */ } }, ms);
+  };
+  G.keepAwake = keepAwake;
+
   const Audio = {
     ctx: null, node: null, ready: null, choice: 0, styleInstr: 1, meter: 0, listeners: new Set(), analyser: null,
     async init() {
@@ -166,7 +185,7 @@
         node.connect(this.analyser); this.analyser.connect(ctx.destination);
         this.node = node;
         node.port.onmessage = e => { if (e.data.t === 'meter') { this.meter = e.data.v; } };
-        const S = G.ARMONIA_SAMPLES; const ids = { bass: 0, acoustic: 1, nylon: 2, electric: 3 };
+        const S = await loadSamples(); const ids = { bass: 0, acoustic: 1, nylon: 2, electric: 3 };
         const banks = {};
         for (const name of Object.keys(ids)) {
           const b = S[name];
@@ -192,7 +211,7 @@
     setStyle(style) { this.styleInstr = P.instrumentFor(style); this.applyInstr(); },
     applyInstr() { if (this.node) this.node.port.postMessage({ t: 'instr', v: this.effective() }); },
     setVolume(v) { if (this.node) this.node.port.postMessage({ t: 'vol', v }); },
-    send(list) { if (this.node && list.length) this.node.port.postMessage({ t: 'ev', list }); },
+    send(list) { if (this.node && list.length) { this.node.port.postMessage({ t: 'ev', list }); keepAwake(); } },
     stopAll() { if (this.node) this.node.port.postMessage({ t: 'stop' }); },
     // Utilidades inmediatas (mismas que Synth.note / strum / arpeggio de la app)
     note(midi, delaySec = 0, gain = 0.9) {
@@ -343,7 +362,7 @@
     await off.audioWorklet.addModule(url);
     const node = new AudioWorkletNode(off, 'armonia-synth', { outputChannelCount: [2] });
     node.connect(off.destination);
-    const S = G.ARMONIA_SAMPLES; const ids = { bass: 0, acoustic: 1, nylon: 2, electric: 3 }; let el;
+    const S = await loadSamples(); const ids = { bass: 0, acoustic: 1, nylon: 2, electric: 3 }; let el;
     for (const name of Object.keys(ids)) {
       const b = S[name]; const data = b.data.map(s => { const bin = atob(s); const n = bin.length >> 1; const f = new Float32Array(n); for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v > 32767) v -= 65536; f[i] = v / 32768; } return f; });
       if (name === 'electric') el = data;
@@ -388,6 +407,7 @@
     return new Blob([new Uint8Array(bytes)], { type: 'audio/midi' });
   }
 
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) Audio.resume(); });
   G.ArmoniaAudio = Audio;
   G.ArmoniaPlayer = Player;
   G.ArmoniaExport = { renderWav, renderEvents, midiFile, encodeWav };

@@ -10,15 +10,19 @@
 <p>Es <b>la misma aplicación en Windows y en Android</b> (móvil y tablet): mismas pantallas, mismas opciones y los mismos archivos para compartir.</p>
 <h4>Las secciones</h4>
 <ul>
+<li><b>Inicio</b> (Windows): la pantalla de bienvenida. Elige lo que quieres hacer con una tarjeta grande, sigue con tu última canción o toca las <b>cuerdas animadas</b> pasando el ratón por encima (elige un acorde y pulsa <b>Rasguear</b>).</li>
 <li><b>Componer</b>: tus canciones por bloques (verso, estribillo…), con acordes, letra, ritmos y tablatura.</li>
 <li><b>Tablatura</b>: tres editores — frases y licks (con acordes de fondo y todas las técnicas), <b>arpegios</b> y <b>rasgueos</b>.</li>
 <li><b>Escalas</b>: cualquier escala o modo en el mástil, con notas, intervalos y acordes.</li>
 <li><b>Progresiones</b>: 48 estilos y 775 progresiones ordenadas por dificultad, con ritmos, fraseos y tablatura.</li>
 <li><b>Prestados</b>: construye progresiones con intercambio modal, dominantes secundarios y sustitutos.</li>
+<li><b>Ideas por estilo</b>: consejos para crear progresiones en cada uno de los 48 estilos, los acordes más usados, progresiones modelo, un botón para <b>inventar</b> progresiones nuevas del estilo y las <b>modulaciones</b> para cambiar de tono (también con el botón <b>🔀 Modular</b> de Componer).</li>
 <li><b>Quintas</b>: el círculo de quintas interactivo.</li>
 <li><b>Afinador</b>: con micrófono o de oído.</li>
 <li><b>Estudio</b>: grabar progresiones y rasgueos con la guitarra, exportar, tus propios acordes y arpegios, y entrenamiento del oído.</li>
 </ul>
+<p>En Windows, el botón <b>Sencillo / Completo</b> de arriba oculta o muestra las opciones avanzadas de la barra superior (notación, cejilla y datos). Alt+0 vuelve al Inicio.</p>
+<p>El botón <b>💡 Consejos</b> (abajo a la derecha) mira lo que estás haciendo en cada pantalla —tu canción, tu frase o riff, tu arpegio o tu rasgueo— y te da consejos concretos para mejorarlo, además de consejos generales de esa sección.</p>
 <p class="tip">Consejo: el botón <b>? Ayuda</b> de arriba abre siempre el capítulo de la pantalla en la que estás.</p>`],
 
     ['guia', 'Guía rápida: tu primera canción en 5 minutos', `

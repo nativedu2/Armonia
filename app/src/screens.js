@@ -405,7 +405,7 @@
           const p = App.player({}); p.loop = false; p.rhythm = Rhythm.BASICS[1]; p.setBpm(96); p.setItems(cs.map(c => itemFor(c, kn))); p.drums = false; p.start();
         });
       };
-      v.append(h('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(360px, 640px) 1fr', gap: '18px', alignItems: 'start' } }, wrap, info));
+      v.append(h('div', { class: 'circle-layout' }, wrap, info));
       updateInfo();
       this.leave = () => { run = false; };
     } };

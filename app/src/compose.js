@@ -348,7 +348,7 @@
           chips(['2', '4', '8', '12', '16'], ['2', '4', '8', '12', '16'].indexOf(String(s.bars.length)), i => { snap(); const n = [2, 4, 8, 12, 16][i]; while (s.bars.length < n) s.bars.push({ c: [], lyric: '' }); s.bars.length = n; sel.bar = Math.min(sel.bar, n - 1); changed(); }, 'mini'),
           h('span', { class: 'small muted' }, 'compases'),
           seg(['×1', '×2', '×3', '×4'], (s.repeat || 1) - 1, i => { snap(); s.repeat = i + 1; changed(); }),
-          rb, lb, fill, mic, perCh, h('div', { style: { flex: 1 } }),
+          rb, lb, fill, mic, perCh, h('button', { class: 'btn sm', title: 'Cambiar de tono durante la canción (opcional)', onclick: () => { persist(); G.Ideas && G.Ideas.modsDialog(); } }, '🔀 Modular'), h('div', { style: { flex: 1 } }),
           toggle('Bajo', s.bass, x => { s.bass = x; persist(); if (player.playing) apply(); }), toggle('Batería', s.drums, x => { s.drums = x; persist(); if (player.playing) apply(); }),
           toggle('Diagramas', sel.diagrams, x => { sel.diagrams = x; renderBars(); }));
       };

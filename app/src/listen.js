@@ -296,6 +296,7 @@
   // graba «seconds» segundos; con countIn (pulsos) y bpm hace sonar la claqueta antes. onLevel(rms) para el vúmetro.
   async function record({ seconds, bpm = 90, countIn = 0, click = true, onLevel, onBeat, signal, onT0 }) {
     const { A, stream } = await openMic(); const ctx = A.ctx; const sr = ctx.sampleRate;
+    if (G.keepAwake) G.keepAwake((countIn * 60 / bpm + seconds) * 1000 + 30000);
     const src = ctx.createMediaStreamSource(stream); const proc = ctx.createScriptProcessor(4096, 1, 1); const mute = ctx.createGain(); mute.gain.value = 0;
     const chunks = []; let firstT = null;
     const beat = 60 / bpm; const start = ctx.currentTime + 0.25; const t0 = start + countIn * beat;
@@ -314,8 +315,22 @@
       const finish = () => {
         if (done) return; done = true; proc.disconnect(); src.disconnect(); stream.getTracks().forEach(t => t.stop());
         let n = 0; chunks.forEach(c => n += c.length); const x = new Float32Array(n); let o = 0; chunks.forEach(c => { x.set(c, o); o += c.length; });
-        const off = Math.max(0, Math.round((t0 - firstT) * sr) - Math.round((G.Listen.latency || 0.03) * sr)); // compensa la latencia de entrada
-        resolve({ x: x.subarray(off), sr, aborted: !!(signal && signal.stop) });
+        // latencia de entrada fija; el resto (Android, Bluetooth…) lo corrige el ajuste automático de abajo
+        const off = Math.max(0, Math.round((t0 - firstT) * sr) - Math.round((G.Listen.latency || 0.03) * sr));
+        let y = x.subarray(Math.min(off, x.length));
+        // ajuste fino automático: si casi todos los golpes caen igual de tarde respecto a la rejilla de corcheas, es latencia → se corrige
+        try {
+          const on = onsets(y, sr); const e8 = beat / 2;
+          if (on.length >= 4) {
+            let cx = 0, cy = 0, w = 0; on.forEach(o => { const a = 2 * Math.PI * (o.t % e8) / e8; cx += o.v * Math.cos(a); cy += o.v * Math.sin(a); w += o.v; });
+            const R = Math.hypot(cx, cy) / (w || 1); const ph = Math.atan2(cy, cx) / (2 * Math.PI) * e8; // entre −e8/2 y +e8/2
+            const lim = Math.min(0.2, e8 * 0.45);
+            if (R > 0.55 && Math.abs(ph) > 0.015 && Math.abs(ph) < lim) { const o2 = Math.max(0, Math.min(x.length, off + Math.round(ph * sr) - Math.round(0.012 * sr))); y = x.subarray(o2); G.Listen.lastShift = ph; } else G.Listen.lastShift = 0;
+          }
+        } catch (e) { /* */ }
+        // nivel de la grabación para avisar si llega muy flojo o satura
+        let pk = 0, clip = 0; for (let i = 0; i < y.length; i += 2) { const v = Math.abs(y[i]); if (v > pk) pk = v; if (v > 0.985) clip++; }
+        resolve({ x: y, sr, aborted: !!(signal && signal.stop), peak: pk, clipped: clip > sr * 0.01 });
       };
       setTimeout(() => { if (!done && !chunks.length) { reject(new Error('El micrófono no da señal')); finish(); } }, (countIn * beat + seconds) * 1000 + 4000);
     });
@@ -349,7 +364,7 @@
         const beatSec = (o.beatSec ? o.beatSec(o.bpm) : 60 / o.bpm); const secs = bars * o.beats * beatSec;
         try {
           const r = await record({ seconds: secs, bpm: 60 / beatSec, countIn: countIn ? o.beats : 0, signal: sig, onT0: o.onT0,
-            onLevel: v => { meter.firstChild.style.width = Math.min(100, v * 400) + '%'; },
+            onLevel: v => { const w = Math.min(100, v * 400); meter.firstChild.style.width = w + '%'; meter.classList.toggle('low', w > 0 && w < 6); meter.classList.toggle('hot', v > 0.5); },
             onBeat: k => { if (k < 0) { big.textContent = String(o.beats + k + 1); msg.textContent = 'Prepárate…'; big.classList.add('count'); } else { big.classList.remove('count'); big.textContent = '🎸'; msg.textContent = '¡Toca! Compás ' + Math.min(bars, Math.floor(k / o.beats) + 1) + ' de ' + bars; } } });
           big.textContent = '⏳'; msg.textContent = 'Escuchando lo que has tocado…'; stopBtn.remove();
           await new Promise(res => setTimeout(res, 30));
@@ -357,7 +372,10 @@
           if (peak < 0.01) { body.innerHTML = ''; body.append(h('div', { class: 'hint' }, 'No se ha oído nada. Acerca la guitarra al micrófono (o sube su volumen) y vuelve a probar.')); recBtn.disabled = false; opts.style.display = ''; return; }
           const playedBars = Math.max(1, Math.min(bars, Math.round(r.x.length / r.sr / (o.beats * beatSec))));
           const res = o.analyse(r.x, r.sr, { bpm: 60 / beatSec, beatSec, beats: o.beats, bars: playedBars, t0: 0 });
-          body.innerHTML = ''; o.render(res, body, close, () => { body.innerHTML = ''; recBtn.disabled = false; opts.style.display = ''; });
+          body.innerHTML = '';
+          if (r.clipped) body.append(h('div', { class: 'hint warn' }, '⚠ La grabación satura (suena demasiado fuerte): aleja un poco la guitarra o baja su volumen para que reconozca mejor las notas.'));
+          else if (peak < 0.06) body.append(h('div', { class: 'hint warn' }, '⚠ Llega muy flojo: acerca la guitarra al micrófono para que reconozca mejor las notas.'));
+          o.render(res, body, close, () => { body.innerHTML = ''; recBtn.disabled = false; opts.style.display = ''; });
           recBtn.disabled = false; recBtn.textContent = '● Grabar otra vez'; opts.style.display = '';
         } catch (e) {
           body.innerHTML = ''; body.append(h('div', { class: 'hint' }, 'No se puede usar el micrófono: ' + (e && e.message || e) + '. Revisa el permiso del micrófono.')); recBtn.disabled = false; opts.style.display = '';

@@ -112,6 +112,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .chip.on { color: #fff; background: linear-gradient(120deg, rgba(62, 230, 255, 0.22), rgba(139, 108, 255, 0.3)); border-color: rgba(120, 200, 255, 0.6); box-shadow: 0 0 18px -6px rgba(62, 230, 255, 0.8); }
 .seg { display: inline-flex; background: rgba(0, 0, 0, 0.25); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 2px; }
 .seg button { border: 0; background: transparent; color: var(--muted); padding: 6px 12px; border-radius: 9px; cursor: pointer; font-weight: 600; font-size: 12.5px; }
+.nav .ns { display: none; }
+.circle-layout { display: grid; grid-template-columns: minmax(360px, 640px) 1fr; gap: 18px; align-items: start; }
 .seg button.on { background: linear-gradient(120deg, rgba(62, 230, 255, 0.25), rgba(139, 108, 255, 0.35)); color: #fff; }
 
 .keys { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; }
@@ -527,3 +529,21 @@ body.android .chooser-body .ccard, .touch .chooser-body .ccard { min-width: 96px
 .rec-strum.big { font-size: 22px; margin-top: 10px; }
 .rec-notes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; max-height: 30vh; overflow: auto; }
 .mic-btn { white-space: nowrap; }
+
+/* ── móvil: más cómodo con el dedo ── */
+button, .chip, .seg button, a, select, input { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+@media (max-width: 760px) {
+  .circle-layout { grid-template-columns: 1fr; gap: 12px; }
+  .nav .nl { display: none; } .nav .ns { display: block; font-size: 10px; }
+  .btn { min-height: 42px; padding: 9px 14px; font-size: 13.5px; }
+  .btn.sm, .btn.xs { min-height: 36px; }
+  .chip { min-height: 38px; padding: 8px 13px; font-size: 13px; display: inline-flex; align-items: center; }
+  .seg button { min-height: 38px; padding: 8px 12px; font-size: 13px; }
+  select.sel, .inp { min-height: 42px; font-size: 15px; }
+  .top > .row .btn { min-height: 38px; }
+  .btn:active, .chip:active, .seg button:active { transform: scale(0.96); }
+  .tip, .onboard { font-size: 13px; }
+}
+
+.rec-meter.low i { background: #ffb347; } .rec-meter.hot i { background: #ff5a6e; }
+.hint.warn { color: #ffcf7a; border-left: 3px solid #ffb347; padding-left: 10px; margin-bottom: 10px; }
