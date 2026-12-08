@@ -618,6 +618,7 @@
       G.Listen.recDialog({ title: '🎤 Grabar un arpegio con la guitarra', sub: 'Pisa el acorde en tu guitarra y toca el arpegio nota a nota al ritmo de la claqueta (un compás). Armonía reconoce el acorde y qué cuerda suena en cada paso.',
         bpm, beats: 4, beatSec: b => 60 / b, bars: 1, barsOpts: [1],
         extra: () => h('div', { class: 'col' }, h('label', { class: 'lbl' }, 'Pasos del compás'), seg(['8', '12', '16'], [8, 12, 16].indexOf(steps), i => { steps = [8, 12, 16][i]; })),
+        arp: true,
         analyse: (x, sr, a) => ({ ns: G.Listen.notes(x, sr), ch: G.Listen.chordOf(x, sr, 0.05, x.length / sr), bpm: a.bpm }),
         render: (res, box, close) => {
           const ms = res.ns.map(n => n.midi);

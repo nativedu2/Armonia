@@ -309,7 +309,7 @@
           if (!nn.length) { box.append(h('div', { class: 'hint' }, 'No he distinguido notas. Toca más cerca del micrófono, nota a nota.')); return; }
           const NM = m => T.disp(T.FLAT[T.mod12(m)]) + (Math.floor(m / 12) - 1);
           box.append(h('div', { class: 'hint' }, 'He oído ' + nn.length + ' notas en ' + res.a.bars + (res.a.bars > 1 ? ' compases:' : ' compás:')),
-            h('div', { class: 'rec-notes' }, ...nn.map(c => h('span', { class: 'chip' }, c.notes.map(n => NM(TUN[n.s] + n.f) + ' · ' + SNAME[n.s] + ' ' + n.f).join(' + ')))),
+            h('div', { class: 'rec-notes' }, ...nn.map(c => h('span', { class: 'chip' }, c.notes.map(n => NM(TUN[n.s] + n.f) + ' · ' + SNAME[n.s] + ' ' + n.f + techTxt(n.t)).join(' + ')))),
             h('div', { class: 'row', style: { marginTop: '12px', gap: '8px' } },
               h('button', { class: 'btn gold', onclick: () => {
                 snap(); tab.bpm = o.bpm;
@@ -450,6 +450,7 @@
     // arpegiar o rasguear una serie de acordes elegidos
     const progPicker = onPick => pickProg(tab.key, onPick);
     // 🎤 melodía / lick / arpegio tocado con la guitarra → notas en la tablatura
+    const techTxt = t => { t = t || {}; const r = []; if (t.h) r.push('ligado'); if (t.sl) r.push('slide'); if (t.b) r.push('bend ' + (t.b === 0.5 ? '½' : t.b === 1 ? '1' : '1½')); if (t.br) r.push('bend y soltar'); if (t.v) r.push('vibrato'); return r.length ? ' (' + r.join(', ') + ')' : ''; };
     const recNotes = () => {
       if (!G.Listen) return;
       let grid = st.dur === 16 || st.dur === 32 ? 16 : 8;
@@ -464,7 +465,7 @@
           if (!nn.length) { box.append(h('div', { class: 'hint' }, 'No he distinguido notas. Toca más cerca del micrófono, nota a nota y dejando sonar cada una.')); return; }
           const NM = m => T.disp(T.FLAT[T.mod12(m)]) + (Math.floor(m / 12) - 1);
           box.append(h('div', { class: 'hint' }, 'He oído ' + nn.reduce((a, c) => a + c.notes.length, 0) + ' notas:'),
-            h('div', { class: 'rec-notes' }, ...nn.map(c => h('span', { class: 'chip' }, c.notes.map(n => NM(TUN[n.s] + n.f) + ' · ' + SNAME[n.s] + ' ' + n.f).join(' + ')))),
+            h('div', { class: 'rec-notes' }, ...nn.map(c => h('span', { class: 'chip' }, c.notes.map(n => NM(TUN[n.s] + n.f) + ' · ' + SNAME[n.s] + ' ' + n.f + techTxt(n.t)).join(' + ')))),
             h('div', { class: 'row', style: { marginTop: '12px', gap: '8px' } },
               h('button', { class: 'btn sm', onclick: () => { const ev = []; let t = 0; cols.forEach(c => { c.notes.forEach(n => ev.push([TUN[n.s] + n.f, t])); t += qLen(c) * q; }); Audio.init().then(() => ev.forEach(([m, tt]) => Audio.note(m, tt, 0.85))); } }, '▶ Escuchar'),
               h('button', { class: 'btn gold', onclick: () => {
@@ -747,6 +748,7 @@
       if (!G.Listen) return;
       const o = { title: '🎤 Grabar un arpegio', sub: 'Pisa un acorde y toca el arpegio al ritmo de la claqueta (un compás). Armonía reconoce el acorde y qué cuerda suena en cada paso de la rejilla.',
         bpm: A.bpm, beats: A.beats, beatSec: b => 60 / b, bars: 1, barsOpts: [1, 2],
+        arp: true,
         analyse: (x, sr, a) => ({ ns: G.Listen.notes(x, sr), ch: G.Listen.chordOf(x, sr, 0.05, x.length / sr), a }),
         render: (res, box, close) => {
           const c = res.ch[0]; if (!c || !res.ns.length) { box.append(h('div', { class: 'hint' }, 'No lo he entendido bien. Toca nota a nota y deja sonar el acorde.')); return; }

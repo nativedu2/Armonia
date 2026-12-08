@@ -1,5 +1,10 @@
 # Cambios
 
+## 8.0.1 — diciembre de 2026
+- **Grabar frases con la guitarra**: nueva opción «Empieza a escribir». Con «En la primera nota que toques» no se escribe el silencio del principio aunque tardes en empezar. Con «Respetando los silencios» se sigue la claqueta, para anacrusas o entradas a contratiempo.
+- Cada nota dura en la rejilla lo que sonó en la guitarra; si la apagas antes, se escribe el silencio hasta la siguiente.
+- Los ligados y slides se escriben en la misma cuerda que la nota anterior, y los bends y el vibrato nunca en una cuerda al aire. La lista de notas grabadas muestra las técnicas detectadas.
+
 ## 8.0.0 — diciembre de 2026
 - **Interfaz en inglés**: toda la app, la ayuda y el manual en pantalla, con botón **ES / EN**. El español sigue siendo el idioma principal.
 - **Afinaciones**: Drop D, Drop C♯, Drop C, DADGAD, Open G/D/E/A/C, medio tono y un tono abajo. Acordes, mástil, tablatura y sonido se adaptan.
