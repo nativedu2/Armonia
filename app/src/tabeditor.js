@@ -33,7 +33,7 @@
     ['harm', 'Armónico', 'Armónico natural (traste 12, 7, 5…)'], ['tap', 'Tapping', 'Nota con la mano derecha'], ['lr', 'Dejar sonar', 'La nota sigue sonando'],
     ['acc', 'Acento >', 'Más fuerte'], ['gh', '(Fantasma)', 'Nota muy suave']
   ];
-  const newTab = () => ({ id: uid(), name: G.I18n.t('Mi frase'), key: 9, scale: 'Pentatónica menor', bpm: 90, beats: 4, unit: 4, cols: [mkCol(8)], created: Date.now() });
+  const newTab = () => ({ id: uid(), name: G.I18n.t('Mi frase'), key: 9, scale: 'Pentatónica menor', bpm: 90, beats: 4, unit: 4, cols: [mkCol(4)], created: Date.now() });
   const mkCol = d => ({ d, dot: false, tri: false, notes: [] });
   const qLen = c => (4 / c.d) * (c.dot ? 1.5 : 1) * (c.tri ? 2 / 3 : 1);           // en negras
   const barLen = tab => tab.beats * (4 / tab.unit);
@@ -157,7 +157,7 @@
 
   // ═════════════════════════ PANTALLA ═════════════════════════
   const screen = { title: 'Tablatura', sub: 'Escribe arpegios, frases, licks y armonías con todas las técnicas, viendo la escala en el mástil · y crea tus rasgueos',
-    st: { mode: 0, col: 0, s: 5, dur: 8, tri: false, zoom: 1, adv: true, loop: false, metro: false, showScale: true },
+    st: { mode: 0, col: 0, s: 5, dur: 4, tri: false, zoom: 1, adv: true, loop: false, metro: false, showScale: true },
     render(v) {
       Audio.init(); S.tabs = S.tabs || [];
       const tabs = chips(['✎ Frases y licks', '🎸 Arpegios', '⇅ Rasgueos'], this.st.mode, i => { this.st.mode = i; this.leave && this.leave(); App.refresh(); });
@@ -294,15 +294,24 @@
               if (has) { bar.lick = tab.name + ' · c' + (k + 1); if (mute) bar.mute = true; else delete bar.mute; n++; } else if (bar.lick && bar.lick.indexOf(tab.name + ' · c') === 0) { delete bar.lick; delete bar.mute; } });
             App.save(); close2(); App.go('componer'); toast(n + ' compases de la canción llevan ahora tu frase, lick o arpegio'); } }, 'Guardar'))); }, { size: 'sm' });
     };
+    // mástil pequeño con la escala (y las notas del acorde de fondo del compás) para tenerlo a la vista mientras grabas
+    const scaleBoard = bi => () => {
+      const mob = isMobile(); const nf = mob ? 12 : 15;
+      const bd = new Fretboard({ height: mob ? 150 : 180, frets: nf, lefty: S.lefty, live: true, tuning: curTun().slice() });
+      const sc = scaleOf(tab); const bkc = bi != null && tab.backing && tab.backing.chords && tab.backing.chords.length ? tab.backing.chords[bi % tab.backing.chords.length] : null;
+      const cp = bkc ? new Set(T.chordPcs(bkc.root, bkc.q)) : null; const marks = [];
+      for (let s2 = 0; s2 < TUN.length; s2++) for (let f = 0; f <= nf; f++) { const pc = T.mod12(TUN[s2] + f); const iv = T.mod12(pc - tab.key); const inCh = cp && cp.has(pc); if (sc.contains(iv) || inCh) marks.push({ s: s2, f, color: inCh ? ivColor(T.mod12(pc - bkc.root)) : ivColor(iv), label: IV_LABEL[iv], small: cp ? !inCh : false }); }
+      bd.setMarks(marks); return bd.el;
+    };
     // 🎤 tocar con la guitarra directamente sobre uno o varios compases (con los acordes de fondo si quieres)
     const recBars = from => {
-      if (!G.Listen) return; let grid = st.dur === 16 || st.dur === 32 ? 16 : 8; let hear = false; const bk = tab.backing;
+      if (!G.Listen) return; /* precisión al grabar: cada nota toma la figura de lo que sonó */ let grid = 16; let hear = false; const bk = tab.backing;
       const o = { title: '🎤 Tocar la frase con la guitarra · desde el compás ' + (from + 1), sub: 'Suena un compás de claqueta y tocas. Las notas se escriben en esos compases (sustituyen lo que hubiera).',
         bpm: tab.bpm, beats: tab.beats, beatSec: b => 60 / b * (4 / tab.unit), bars: 1, barsOpts: [1, 2, 4, 8],
-        extra: () => h('div', { class: 'col' }, h('label', { class: 'lbl' }, 'Ajustar a'), seg(['Corcheas', 'Semicorcheas'], grid === 8 ? 0 : 1, i => grid = i ? 16 : 8),
+        extra: () => h('div', { class: 'col' }, h('label', { class: 'lbl' }, 'Ajustar a'), seg(['Negras', 'Corcheas', 'Semicorcheas'], [4, 8, 16].indexOf(grid), i => grid = [4, 8, 16][i]), h('small', { class: 'muted' }, 'La nota más corta que se escribe. Las notas largas y los silencios salen con su duración (negras, blancas…).'),
           bk && bk.chords && bk.chords.length ? toggle('Oír los acordes mientras toco (con auriculares)', hear, x => hear = x) : null),
         onT0: (t0, ctx) => { if (!hear) return; const tmp = JSON.parse(JSON.stringify(tab)); tmp.cols.forEach(c => c.notes = []); tmp.bpm = o.bpm; const bc = barColsOf(from); const wait = (t0 - ctx.currentTime - 0.15) * 1000; setTimeout(() => { player.start(tmp, bc ? bc[0] : 0, false, false); }, Math.max(0, wait)); },
-        melody: true,
+        melody: true, board: scaleBoard(from), boardTitle: 'Escala ' + T.disp(T.FLAT[tab.key]) + ' ' + (tab.scale || '').toLowerCase() + ' en el mástil',
         analyse: (x, sr, a) => { player.stop(true); return { ns: G.Listen.notes(x, sr, { mono: G.Listen.melodyMode !== 'poly' }), a }; },
         render: (res, box, close) => {
           const q = 60 / o.bpm; const cols = G.Listen.notesToCols(res.ns, q, 4 / grid, barLen(tab), res.a.bars); const nn = cols.filter(c => c.notes.length);
@@ -316,7 +325,11 @@
                 // repartir por compases y sustituir
                 const per = []; let cur = [], acc = 0; cols.forEach(c => { cur.push(c); acc += qLen(c); if (acc >= barLen(tab) - 1e-6) { per.push(cur); cur = []; acc = 0; } }); if (cur.length) per.push(fitBar(cur));
                 per.forEach((bc, k) => setBar(from + k, bc));
-                const fc = barColsOf(from); st.col = fc ? fc[0] : 0; close(); changed(); toast('Frase escrita en ' + per.length + (per.length > 1 ? ' compases' : ' compás')); } }, '✎ Escribir en ' + (res.a.bars > 1 ? 'esos compases' : 'este compás'))));
+                const fc = barColsOf(from); st.col = fc ? fc[0] : 0; close(); changed(); toast('Frase escrita en ' + per.length + (per.length > 1 ? ' compases' : ' compás')); } }, '✎ Escribir en ' + (res.a.bars > 1 ? 'esos compases' : 'este compás')),
+              h('button', { class: 'btn primary', onclick: () => {
+                snap(); tab.bpm = o.bpm;
+                const per = []; let cur = [], acc = 0; cols.forEach(c => { cur.push(c); acc += qLen(c); if (acc >= barLen(tab) - 1e-6) { per.push(cur); cur = []; acc = 0; } }); if (cur.length) per.push(fitBar(cur));
+                per.forEach((bc, k) => setBar(from + k, bc)); close(); changed(); setTimeout(() => recBars(from + per.length), 120); } }, '✎ Escribir y grabar el compás ' + (from + res.a.bars + 1) + ' →')));
         } };
       G.Listen.recDialog(o);
     };
@@ -396,7 +409,7 @@
         h('button', { class: 'btn sm', onclick: () => delNote() }, icon('trash'), 'Borrar'),
         h('button', { class: 'btn sm gold', onclick: () => progPicker((its, pr, stName) => { arpDlg(its.map(it => ({ root: it.rootPc, q: it.q, shape: Math.max(0, V.forChord(it.rootPc, it.q).findIndex(f => f.join() === it.frets.join())) }))); }) }, '🎸 Arpegiar una progresión'),
         h('button', { class: 'btn sm', onclick: () => arpDlg() }, 'Arpegiar acordes…'),
-        h('button', { class: 'btn sm primary', title: 'Toca una melodía, un lick o un arpegio con la guitarra y se escriben las notas', onclick: () => (tab.backing && tab.backing.chords && tab.backing.chords.length) ? recBars(curBarIdx()) : recNotes() }, '🎤 Grabar con la guitarra'),
+        h('button', { class: 'btn sm primary', title: 'Toca una melodía, un lick o un arpegio con la guitarra y se escriben las notas', onclick: e => G.UI.menuAt(e.currentTarget, [{ header: 'Grabar con la guitarra' }, { label: '🎤 Por compases: desde el compás ' + (curBarIdx() + 1) + ' (sustituye lo que haya)', run: () => recBars(curBarIdx()) }, { label: '🎤 Al final de la tablatura (compás nuevo)', run: () => recBars(bars(tab).filter(b => b.cols.some(ci => tab.cols[ci] && tab.cols[ci].notes.length)).length) }, { label: '🎤 Donde está el cursor (inserta las notas)', run: () => recNotes() }]) }, '🎤 Grabar con la guitarra'),
         h('button', { class: 'btn sm', onclick: e => toolsMenu(e) }, '⋯ Más'));
       const gridRow = h('div', { class: 'row' }, h('span', { class: 'lbl tl-l' }, 'Rejilla'),
         seg(['♩ Negras', '♪ Corcheas', '♬ Semicorch.', '𝅘𝅥𝅯 Fusas'], [4, 8, 16, 32].indexOf(st.dur) < 0 ? 1 : [4, 8, 16, 32].indexOf(st.dur), i => { st.dur = [4, 8, 16, 32][i]; syncTools(); }),
@@ -453,11 +466,11 @@
     const techTxt = t => { t = t || {}; const r = []; if (t.h) r.push('ligado'); if (t.sl) r.push('slide'); if (t.b) r.push('bend ' + (t.b === 0.5 ? '½' : t.b === 1 ? '1' : '1½')); if (t.br) r.push('bend y soltar'); if (t.v) r.push('vibrato'); return r.length ? ' (' + r.join(', ') + ')' : ''; };
     const recNotes = () => {
       if (!G.Listen) return;
-      let grid = st.dur === 16 || st.dur === 32 ? 16 : 8;
+      /* precisión al grabar: cada nota toma la figura de lo que sonó */ let grid = 16;
       const o = { title: '🎤 Grabar una melodía, un lick o un arpegio', sub: 'Toca al ritmo de la claqueta. Cada nota que suene se escribe en la tablatura (en la cuerda y traste más cómodos), donde está el cursor.',
         bpm: tab.bpm, beats: tab.beats, beatSec: b => 60 / b * (4 / tab.unit), bars: 2,
-        extra: () => h('div', { class: 'col' }, h('label', { class: 'lbl' }, 'Ajustar a'), seg(['Corcheas', 'Semicorcheas'], grid === 8 ? 0 : 1, i => grid = i ? 16 : 8)),
-        melody: true,
+        extra: () => h('div', { class: 'col' }, h('label', { class: 'lbl' }, 'Ajustar a'), seg(['Negras', 'Corcheas', 'Semicorcheas'], [4, 8, 16].indexOf(grid), i => grid = [4, 8, 16][i]), h('small', { class: 'muted' }, 'La nota más corta que se escribe. Las notas largas y los silencios salen con su duración (negras, blancas…).')),
+        melody: true, board: scaleBoard(curBarIdx()), boardTitle: 'Escala ' + T.disp(T.FLAT[tab.key]) + ' ' + (tab.scale || '').toLowerCase() + ' en el mástil',
         analyse: (x, sr, a) => ({ ns: G.Listen.notes(x, sr, { mono: G.Listen.melodyMode !== 'poly' }), a }),
         render: (res, box, close) => {
           const q = 60 / o.bpm; const cols = G.Listen.notesToCols(res.ns, q, 4 / grid, barLen(tab), res.a.bars);

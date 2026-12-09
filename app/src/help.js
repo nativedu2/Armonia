@@ -136,7 +136,7 @@
 <li><b>Teclado del PC:</b> números = traste (dos cifras seguidas para 10–24), flechas ↑↓ cuerda, ←→ columna.</li>
 <li><b>Avanzar al poner nota</b>: el cursor pasa solo a la siguiente columna; desactívalo para apilar notas (acordes).</li>
 <li><b>Ver escala</b>: las notas de la tonalidad y escala elegidas, en color y con su intervalo.</li>
-<li><b>Con el micrófono (opcional):</b> <b>🎤</b> te deja tocar la frase con tu guitarra y las notas se escriben solas. Ver «Tocar con la guitarra».</li>
+<li><b>Con el micrófono (opcional):</b> <b>🎤</b> te deja tocar la frase con tu guitarra y las notas se escriben solas: <b>por compases</b> (desde el compás del cursor, sustituyendo lo que haya; con «Escribir y grabar el compás siguiente» vas grabando ideas compás a compás), <b>al final</b> de la tablatura o <b>donde está el cursor</b>. En la ventana de grabación ves la <b>escala en el mástil</b> (y las notas del acorde de fondo). Ver «Tocar con la guitarra».</li>
 </ul>
 <h4>Guitarra o bajo</h4>
 <p><b>Instrumento</b> cambia la tablatura entre <b>Guitarra</b>, <b>Bajo 4</b> (Mi La Re Sol) y <b>Bajo 5</b> (Si Mi La Re Sol). Las cuerdas, el mástil, el sonido y las exportaciones se adaptan; las notas que ya tenías pasan a las cuerdas nuevas.</p>
@@ -523,7 +523,7 @@
 <li><b>PC keyboard:</b> numbers = fret (two digits in a row for 10–24), ↑↓ arrows string, ←→ column.</li>
 <li><b>Advance after adding a note</b>: the cursor moves to the next column by itself; turn it off to stack notes (chords).</li>
 <li><b>Show scale</b>: the notes of the chosen key and scale, in color and with their interval.</li>
-<li><b>With the microphone (optional):</b> <b>🎤</b> lets you play the phrase on your guitar and the notes are written for you. See «Playing with the guitar».</li>
+<li><b>With the microphone (optional):</b> <b>🎤</b> lets you play the phrase on your guitar and the notes are written for you: <b>by bars</b> (from the cursor's bar, replacing what is there; «Write and record the next bar» lets you record ideas bar by bar), <b>at the end</b> of the tablature or <b>at the cursor</b>. The recording window shows the <b>scale on the fretboard</b> (and the backing chord's notes). See «Playing with the guitar».</li>
 </ul>
 <h4>Guitar or bass</h4>
 <p><b>Instrument</b> switches the tablature between <b>Guitar</b>, <b>4-string bass</b> (E A D G) and <b>5-string bass</b> (B E A D G). The strings, the fretboard, playback and exports adapt; the notes you'd already written are moved to the new strings.</p>

@@ -1,5 +1,10 @@
 # Cambios
 
+## 8.0.2 — diciembre de 2026
+- **Ideas por estilo**: tonalidades mayores y menores; las progresiones del otro modo se muestran en la relativa.
+- **Estudio → Mis acordes y arpegios**: al grabar con la guitarra se respeta la forma pisada en pantalla y solo se escriben notas del acorde; el mástil muestra el nombre de cada nota.
+- **Tablatura**: se escribe en negras por defecto; grabar **por compases** (y encadenar compás a compás), al final o en el cursor; el mástil con la escala se ve en la ventana de grabación. Las duraciones, silencios, bends, ligados y slides tocados se escriben con su figura.
+
 ## 8.0.1 — diciembre de 2026
 - **Grabar frases con la guitarra**: nueva opción «Empieza a escribir». Con «En la primera nota que toques» no se escribe el silencio del principio aunque tardes en empezar. Con «Respetando los silencios» se sigue la claqueta, para anacrusas o entradas a contratiempo.
 - Cada nota dura en la rejilla lo que sonó en la guitarra; si la apagas antes, se escribe el silencio hasta la siguiente.

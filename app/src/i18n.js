@@ -77,7 +77,7 @@
 
   // ---------- DOM ----------
   const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'CODE', 'KBD']);
-  const ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
+  const ATTRS = ['title', 'placeholder', 'aria-label', 'alt', 'label'];
   const skipEl = el => { for (let e = el; e && e.nodeType === 1; e = e.parentNode) { if (SKIP.has(e.tagName) || e.isContentEditable || e.hasAttribute('data-noi18n')) return true; } return false; };
   function text(n) {
     const v = n.nodeValue; if (!v || v.length > 4000) return;

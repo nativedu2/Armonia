@@ -597,7 +597,7 @@
     const paintGrid = () => {
       grid.innerHTML = '';
       for (let s = 5; s >= 0; s--) {
-        const row = h('div', { style: { display: 'grid', gridTemplateColumns: `50px repeat(${steps}, 1fr)`, gap: '4px', marginBottom: '4px' } }, h('div', { class: 'small', style: { color: G.UI.IV_COLORS[(s * 2) % 12], fontWeight: 700, alignSelf: 'center' } }, 'EADGBe'[s] + (frets[s] < 0 ? ' ✕' : ' ' + frets[s])));
+        const row = h('div', { style: { display: 'grid', gridTemplateColumns: `50px repeat(${steps}, 1fr)`, gap: '4px', marginBottom: '4px' } }, h('div', { class: 'small', style: { color: G.UI.IV_COLORS[(s * 2) % 12], fontWeight: 700, alignSelf: 'center' } }, (s === 5 ? T.disp(T.FLAT[T.mod12(V.STD[s])]).toLowerCase() : T.disp(T.FLAT[T.mod12(V.STD[s])])) + (frets[s] < 0 ? ' ✕' : ' ' + frets[s])));
         for (let k = 0; k < steps; k++) {
           const on = cells[k] & (1 << s); const isCur = (rec && mode === 0 && k === cursor) || k === playStep;
           row.append(h('div', { style: { height: '30px', borderRadius: '8px', cursor: 'pointer', border: '1px solid ' + (isCur ? '#ff5a7a' : k % (steps / 4) === 0 ? 'rgba(160,180,255,.3)' : 'rgba(160,180,255,.1)'), background: on ? 'linear-gradient(160deg,#3ee6ff,#8b6cff)' : 'rgba(255,255,255,.03)', boxShadow: on ? '0 0 14px -4px #3ee6ff' : 'none' }, onmousedown: () => { undo.push(cells.slice()); cells[k] ^= 1 << s; if (cells[k] & (1 << s) && frets[s] >= 0) Audio.note(V.STD[s] + frets[s]); paintGrid(); } }));
@@ -608,7 +608,7 @@
     const refresh = () => {
       const n = nameChord(frets); nameEl.textContent = n ? n.symbol : '¿?'; sub.textContent = n ? T.Q.get(n.q).name + ' · ' + frets.map(x => x < 0 ? 'x' : x).join(' ') : 'Pisa al menos dos cuerdas';
       diag.innerHTML = ''; diag.append(chordDiagram(frets, { root: n ? n.root : null, w: 150, h: 172, labels: !!n }));
-      fb.setMarks(frets.map((f, s) => f >= 0 ? { s, f, color: n ? ivColor(V.STD[s] + f - n.root) : '#3ee6ff', label: n ? IV_LABEL[T.mod12(V.STD[s] + f - n.root)] : '' } : null).filter(Boolean));
+      fb.setMarks(frets.map((f, s) => f >= 0 ? { s, f, color: n ? ivColor(V.STD[s] + f - n.root) : '#3ee6ff', label: T.disp(T.FLAT[T.mod12(V.STD[s] + f)]) } : null).filter(Boolean)); // en el mástil, el nombre de cada nota
       paintGrid(); renderMine();
     };
     const recBtn = h('button', { class: 'btn primary', onclick: () => rec ? stopRec() : startRec() }, '● Grabar tocando el mástil');
@@ -625,16 +625,21 @@
           if (!res.ns.length) { box.append(h('div', { class: 'hint' }, 'No he oído notas sueltas. Toca nota a nota, más cerca del micrófono, y vuelve a probar.')); return; }
           const has = f => { const set = new Set(f.map((x, s2) => x >= 0 ? V.STD[s2] + x : -1)); return ms.filter(m => set.has(m)).length; };
           // forma: la que tienes pisada en pantalla si explica las notas; si no, la del acorde reconocido que más notas contiene
+          // la forma que tienes pisada en pantalla manda: solo se cambia si no explica ni la mitad de lo que has tocado
+          const hasPc = f => { const set = new Set(f.map((x, s2) => x >= 0 ? T.mod12(V.STD[s2] + x) : -1)); return ms.filter(m => set.has(T.mod12(m))).length; };
           let best = frets.slice(), bs = has(best);
           const c = res.ch[0];
-          if (c) V.forChord(c.root, c.q).forEach(f => { const sc = has(f); if (sc > bs) { bs = sc; best = f.slice(); } });
+          if (c && (frets.filter(f => f >= 0).length < 2 || hasPc(frets) < ms.length * 0.5)) V.forChord(c.root, c.q).forEach(f => { const sc = has(f); if (sc > bs) { bs = sc; best = f.slice(); } });
           // si aún faltan notas, añade cuerdas libres que suenen esas notas en trastes cercanos
           const n = steps; const stepSec = 4 * 60 / res.bpm / n; const cl = new Array(n).fill(0);
+          const cpcs = new Set(best.map((f, s2) => f >= 0 ? T.mod12(V.STD[s2] + f) : -1).filter(x => x >= 0)); if (c) T.chordPcs(c.root, c.q).forEach(x => cpcs.add(x));
           res.ns.forEach(nt => {
             const k = Math.round(nt.t / stepSec); if (k < 0 || k >= n) return;
-            let sBest = -1, d = 99; for (let s2 = 0; s2 < 6; s2++) if (best[s2] >= 0) { const dd = Math.abs(V.STD[s2] + best[s2] - nt.midi); if (dd < d) { d = dd; sBest = s2; } }
-            if (d > 0) { for (let s2 = 0; s2 < 6; s2++) { const f = nt.midi - V.STD[s2]; if (best[s2] < 0 && f >= 0 && f <= 15) { best[s2] = f; sBest = s2; d = 0; break; } } }
-            if (sBest >= 0 && d === 0) cl[k] |= 1 << sBest; // solo la nota exacta: un semitono de error no es una nota tuya
+            // 1) la cuerda pisada que da esa nota exacta; 2) si llegó en otra octava, la cuerda con esa misma nota;
+            // 3) una cuerda libre solo si la nota es del acorde y cae cerca de la forma; si no, no es una nota tuya y se descarta
+            let sBest = -1, d = 99; for (let s2 = 0; s2 < 6; s2++) if (best[s2] >= 0) { const m = V.STD[s2] + best[s2]; const dd = m === nt.midi ? 0 : T.mod12(m - nt.midi) === 0 ? Math.abs(m - nt.midi) : 99; if (dd < d) { d = dd; sBest = s2; } }
+            if (sBest < 0 && cpcs.has(T.mod12(nt.midi))) { const fr = best.filter(f => f > 0); const lo = fr.length ? Math.min(...fr) : 0; for (let s2 = 0; s2 < 6; s2++) { const f = nt.midi - V.STD[s2]; if (best[s2] < 0 && f >= 0 && f <= 15 && (f === 0 || Math.abs(f - lo) <= 4)) { best[s2] = f; sBest = s2; break; } } }
+            if (sBest >= 0) cl[k] |= 1 << sBest;
           });
           const nm = nameChord(best);
           const pat = cl.map(m => { const v = []; for (let s2 = 5; s2 >= 0; s2--) if (m & (1 << s2)) v.push(6 - s2); return v.length ? v.join('+') : '·'; }).join(' ');

@@ -84,12 +84,13 @@
       mods: 'El clásico: <b>último estribillo medio tono o un tono arriba</b> (el «truck driver»).' }
   ];
   const famOf = name => FAM.find(f => f.re.test(name));
+  const pMin = p => p.minor != null ? !!p.minor : isMinor(p.tokens.trim().split(/\s+/)); // menor según los datos o el primer grado
 
   // ───────── estadística del estilo ─────────
   function statsOf(style) {
     const cnt = {}, first = {}, last = {}, big = {}; let n = 0, sev = 0, bor = 0, minor = 0, bpmMin = 999, bpmMax = 0, len = 0;
     style.progs.forEach(p => {
-      const tk = p.tokens.trim().split(/\s+/); if (p.minor) minor++; bpmMin = Math.min(bpmMin, p.bpm); bpmMax = Math.max(bpmMax, p.bpm); len += tk.length;
+      const tk = p.tokens.trim().split(/\s+/); if (pMin(p)) minor++; bpmMin = Math.min(bpmMin, p.bpm); bpmMax = Math.max(bpmMax, p.bpm); len += tk.length;
       tk.forEach((t, i) => { cnt[t] = (cnt[t] || 0) + 1; n++; if (/7|9|11|13/.test(t)) sev++; if (/^[b♭#]/.test(t)) bor++; if (i) { const k = tk[i - 1] + '→' + t; big[k] = (big[k] || 0) + 1; } });
       first[tk[0]] = (first[tk[0]] || 0) + 1; last[tk[tk.length - 1]] = (last[tk[tk.length - 1]] || 0) + 1;
     });
@@ -207,10 +208,16 @@
     render(v) {
       const st = this.st; const styles = A.STYLES; const style = styles[Math.min(st.style, styles.length - 1)];
       const fam = famOf(style.name); const ss = statsOf(style);
-      const minorStyle = ss.minor > 0.5; const keys = minorStyle ? T.KEY_MINOR : T.KEY_MAJOR; const keyName = keys[st.key % 12];
+      const minorStyle = ss.minor > 0.5; if (st.min == null || st.minFor !== st.style) { st.min = minorStyle; st.minFor = st.style; }
+      const root = st.key % 12; const keyName = (st.min ? T.KEY_MINOR : T.KEY_MAJOR)[root];
+      // una progresión del otro modo se enseña en la tonalidad relativa (misma armadura)
+      const knFor = isMin => isMin === st.min ? keyName : isMin ? T.KEY_MINOR[(root + 9) % 12] : T.KEY_MAJOR[(root + 3) % 12];
+      const same = style.progs.filter(p => pMin(p) === st.min); const ssk = same.length >= 3 ? statsOf({ name: style.name, progs: same }) : ss;
       this.leave = () => player && player.stop();
       const sel = h('select', { class: 'sel', onchange: e => { st.style = +e.target.value; st.idea = null; App.refresh(); } }, styles.map((s, i) => h('option', { value: i, selected: i === st.style }, s.name)));
-      const keySel = h('select', { class: 'sel', onchange: e => { st.key = +e.target.value; App.refresh(); } }, keys.map((k, i) => h('option', { value: i, selected: i === st.key % 12 }, T.disp(k) + (minorStyle ? ' menor' : ' mayor'))));
+      const keySel = h('select', { class: 'sel', onchange: e => { const v2 = +e.target.value; st.key = v2 % 12; st.min = v2 >= 12; App.refresh(); } },
+        h('optgroup', { label: 'Mayores' }, T.KEY_MAJOR.map((k, i) => h('option', { value: i, selected: !st.min && i === root }, T.disp(k) + ' mayor'))),
+        h('optgroup', { label: 'Menores' }, T.KEY_MINOR.map((k, i) => h('option', { value: 12 + i, selected: st.min && i === root }, T.disp(k) + ' menor'))));
       v.append(h('div', { class: 'panel pad glow idea-head' },
         h('div', { class: 'row', style: { gap: '14px', flexWrap: 'wrap' } },
           h('div', { style: { flex: 1, minWidth: '260px' } }, h('div', { class: 'idea-name' }, style.name), h('div', { class: 'muted' }, style.desc || '')),
@@ -228,16 +235,16 @@
           h('ol', { class: 'idea-tips' }, fam.tips.map(t => h('li', { html: t })))),
         h('div', { class: 'panel pad' }, h('div', { class: 'ttl' }, '📊 Lo que dicen las canciones del estilo'),
           h('div', { class: 'lbl' }, 'Acordes más usados'),
-          h('div', { class: 'idea-bars' }, ss.cnt.slice(0, 8).map(([t, c]) => h('div', { class: 'ib' }, h('b', null, nameIn(t, keyName)), h('small', null, t), h('i', { style: { width: Math.round(100 * c / ss.cnt[0][1]) + '%' } }), h('span', null, Math.round(100 * c / ss.n) + ' %')))),
+          h('div', { class: 'idea-bars' }, ssk.cnt.slice(0, 8).map(([t, c]) => h('div', { class: 'ib' }, h('b', null, nameIn(t, keyName)), h('small', null, t), h('i', { style: { width: Math.round(100 * c / ssk.cnt[0][1]) + '%' } }), h('span', null, Math.round(100 * c / ssk.n) + ' %')))),
           h('div', { class: 'row', style: { gap: '22px', marginTop: '12px', flexWrap: 'wrap' } },
-            h('div', null, h('div', { class: 'lbl' }, 'Suelen empezar en'), h('div', { class: 'chips' }, ss.first.slice(0, 3).map(([t]) => h('span', { class: 'chip on' }, nameIn(t, keyName) + ' · ' + t)))),
-            h('div', null, h('div', { class: 'lbl' }, 'Y terminar en'), h('div', { class: 'chips' }, ss.last.slice(0, 3).map(([t]) => h('span', { class: 'chip' }, nameIn(t, keyName) + ' · ' + t))))),
+            h('div', null, h('div', { class: 'lbl' }, 'Suelen empezar en'), h('div', { class: 'chips' }, ssk.first.slice(0, 3).map(([t]) => h('span', { class: 'chip on' }, nameIn(t, keyName) + ' · ' + t)))),
+            h('div', null, h('div', { class: 'lbl' }, 'Y terminar en'), h('div', { class: 'chips' }, ssk.last.slice(0, 3).map(([t]) => h('span', { class: 'chip' }, nameIn(t, keyName) + ' · ' + t))))),
           h('div', { class: 'lbl', style: { marginTop: '12px' } }, 'Pasos de acorde más típicos'),
-          h('div', { class: 'chips' }, ss.big.slice(0, 6).map(([k]) => { const [a, b2] = k.split('→'); return h('span', { class: 'chip' }, nameIn(a, keyName) + ' → ' + nameIn(b2, keyName)); })))));
+          h('div', { class: 'chips' }, ssk.big.slice(0, 6).map(([k]) => { const [a, b2] = k.split('→'); return h('span', { class: 'chip' }, nameIn(a, keyName) + ' → ' + nameIn(b2, keyName)); })))));
       // progresiones modelo
-      const easy = style.progs.slice().sort((a, b) => (a.level || 1) - (b.level || 1)).slice(0, 6);
+      const lv = arr => arr.slice().sort((a, b) => (a.level || 1) - (b.level || 1)); const easy = lv(same).slice(0, 6).concat(lv(style.progs.filter(p => pMin(p) !== st.min))).slice(0, 6);
       const ex = h('div', { class: 'idea-ex' });
-      easy.forEach(p => { const tk = p.tokens.trim().split(/\s+/); const kn = (p.minor ? T.KEY_MINOR : T.KEY_MAJOR)[st.key % 12];
+      easy.forEach(p => { const tk = p.tokens.trim().split(/\s+/); const kn = knFor(pMin(p));
         ex.append(h('div', { class: 'ex-card' }, h('div', { class: 'ex-t' }, p.name), h('div', { class: 'ex-ch' }, tk.map(t => nameIn(t, kn)).join(' · ')), h('div', { class: 'small muted' }, p.tokens),
           h('div', { class: 'row', style: { gap: '6px', marginTop: '8px' } }, h('button', { class: 'btn sm idea-play', onclick: e => playTokens(tk, kn, style.name, e.currentTarget) }, icon('play'), 'Escuchar'), h('button', { class: 'btn sm', onclick: () => toComposer(tk, style.name, kn, p.name) }, icon('compose'), 'A Componer')))); });
       v.append(h('div', { class: 'panel pad' }, h('div', { class: 'ttl' }, '🎯 Progresiones modelo para empezar'), ex));
@@ -245,15 +252,15 @@
       const ideaBox = h('div', { class: 'idea-new' });
       const drawIdea = () => {
         ideaBox.innerHTML = ''; if (!st.idea) { ideaBox.append(h('div', { class: 'muted' }, 'Pulsa «Inventar» y Armonía creará una progresión nueva siguiendo cómo se mueven los acordes en las canciones de este estilo.')); return; }
-        const kn = (isMinor(st.idea) ? T.KEY_MINOR : T.KEY_MAJOR)[st.key % 12];
+        const kn = knFor(isMinor(st.idea));
         ideaBox.append(h('div', { class: 'idea-chords' }, st.idea.map((t, i) => h('div', { class: 'ic', style: { animationDelay: (i * 0.08) + 's' } }, h('b', null, nameIn(t, kn)), h('small', null, t)))),
           h('div', { class: 'row', style: { gap: '8px', marginTop: '12px' } }, h('button', { class: 'btn primary idea-play', onclick: e => playTokens(st.idea, kn, style.name, e.currentTarget) }, icon('play'), 'Escuchar'), h('button', { class: 'btn gold', onclick: () => toComposer(st.idea, style.name, kn, 'Idea ' + style.name) }, icon('compose'), 'Llevar a Componer')));
       };
       v.append(h('div', { class: 'panel pad glow' }, h('div', { class: 'row', style: { gap: '10px', marginBottom: '10px' } }, h('div', { class: 'ttl', style: { margin: 0, flex: 1 } }, '✨ Inventa una progresión de ' + style.name),
         seg(['4 acordes', '6', '8'], [4, 6, 8].indexOf(st.n || 4), i => { st.n = [4, 6, 8][i]; }),
-        h('button', { class: 'btn gold', onclick: () => { st.idea = invent(style, st.n || 4); drawIdea(); } }, icon('dice'), 'Inventar')), ideaBox));
+        h('button', { class: 'btn gold', onclick: () => { st.idea = invent(same.length >= 3 ? { name: style.name, progs: same } : style, st.n || 4); drawIdea(); } }, icon('dice'), 'Inventar')), ideaBox));
       drawIdea();
-      v.append(modsPanel(S.song ? keyOfSong() : (minorStyle ? T.KEY_MAJOR[(T.KEY_MINOR.length && st.key + 3) % 12] : keyName), fam));
+      v.append(modsPanel(S.song ? keyOfSong() : (st.min ? T.KEY_MAJOR[(root + 3) % 12] : keyName), fam));
     }
   };
   App.screens.ideas = ideas;

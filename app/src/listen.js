@@ -505,9 +505,10 @@
       const meter = h('div', { class: 'rec-meter' }, h('i')); const bpmLbl = h('b', null, String(o.bpm));
       const opts = h('div', { class: 'rec-opts' });
       const recBtn = h('button', { class: 'btn gold rec-btn' }, '● Grabar');
+      const board = o.board ? o.board() : null; // mástil con la escala, visible antes y mientras grabas
       const setup = () => {
         opts.innerHTML = '';
-        opts.append(
+        opts.append(...[
           h('div', { class: 'col' }, h('label', { class: 'lbl' }, 'Compases a grabar'), chips((o.barsOpts || [1, 2, 4, 8]).map(String), (o.barsOpts || [1, 2, 4, 8]).indexOf(bars), i => bars = (o.barsOpts || [1, 2, 4, 8])[i])),
           h('div', { class: 'col' }, h('label', { class: 'lbl' }, 'Tempo'), h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: () => { o.bpm = Math.max(40, o.bpm - 5); bpmLbl.textContent = o.bpm; } }, '−'), bpmLbl, h('span', { class: 'small muted' }, 'BPM'), h('button', { class: 'btn sm', onclick: () => { o.bpm = Math.min(220, o.bpm + 5); bpmLbl.textContent = o.bpm; } }, '+'))),
           o.melody ? h('div', { class: 'col' }, h('label', { class: 'lbl' }, 'Cómo vas a tocar'), seg(['Nota a nota (melodía, lick)', 'Dejando sonar (arpegio)'], G.Listen.melodyMode === 'poly' ? 1 : 0, i => { G.Listen.melodyMode = i ? 'poly' : 'mono'; try { localStorage.setItem('armonia.melMode', G.Listen.melodyMode); } catch (e) { /* */ } }), h('small', { class: 'muted' }, 'Nota a nota también reconoce ligados, slides, bends y vibrato.')) : null,
@@ -515,7 +516,7 @@
           o.strum ? h('div', { class: 'col' }, h('label', { class: 'lbl' }, 'Sentido del rasgueo'), seg(['Automático', 'Todo hacia abajo', 'Alterno (↓↑)'], ['auto', 'down', 'pend'].indexOf(G.Listen.dirMode || 'auto'), i => { G.Listen.dirMode = ['auto', 'down', 'pend'][i]; try { localStorage.setItem('armonia.dirMode', G.Listen.dirMode); } catch (e) { /* */ } })) : null,
           h('div', { class: 'col' }, h('label', { class: 'lbl' }, 'Filtro de ruido'), seg(['Suave', 'Normal', 'Fuerte'], G.Listen.filter, i => { G.Listen.filter = i; try { localStorage.setItem('armonia.micFilter', String(i)); } catch (e) { /* */ } }), h('small', { class: 'muted' }, 'Si salen notas que no has tocado, usa «Fuerte»; si faltan notas, «Suave».')),
           h('div', { class: 'col' }, toggle('Claqueta de entrada (1 compás)', countIn, x => countIn = x), toggle('Claqueta mientras toco (con auriculares)', G.Listen.clickDuring, x => G.Listen.clickDuring = x)),
-          o.extra ? o.extra() : null);
+          o.extra ? o.extra() : null].filter(Boolean));
       };
       const run = async () => {
         body.innerHTML = ''; recBtn.disabled = true; opts.style.display = 'none'; sig.stop = false;
@@ -544,7 +545,7 @@
         }
       };
       recBtn.onclick = run;
-      b.append(header(o.title, o.sub, () => { sig.stop = true; close(); }), opts, body, h('div', { class: 'foot' }, h('button', { class: 'btn', onclick: () => { sig.stop = true; close(); } }, 'Cerrar'), recBtn));
+      b.append(header(o.title, o.sub, () => { sig.stop = true; close(); }), board ? h('div', { class: 'rec-board' }, h('div', { class: 'lbl' }, o.boardTitle || 'Escala en el mástil'), board) : null, opts, body, h('div', { class: 'foot' }, h('button', { class: 'btn', onclick: () => { sig.stop = true; close(); } }, 'Cerrar'), recBtn));
       setup();
     }, { size: 'lg rec' });
   }
