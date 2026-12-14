@@ -445,13 +445,15 @@
   }
 
   // ───────── colocar notas en el mástil (posición cómoda) ─────────
-  function toFrets(midis, maxFret = 15) {
+  // pos: traste donde está la mano (0 = al aire, 3, 5, 7…); las notas se buscan en esa zona del mástil (4–5 trastes)
+  function toFrets(midis, maxFret = 15, pos = null) {
+    const away = p => pos == null || pos === 'auto' ? 0 : p.f === 0 ? (pos <= 2 ? 0 : 6) : p.f < pos ? (pos - p.f) * 1.6 : p.f > pos + 4 ? (p.f - pos - 4) * 1.6 : 0;
     const cand = m => { const c = []; for (let s = 0; s < 6; s++) { const f = m - TUN[s]; if (f >= 0 && f <= maxFret) c.push({ s, f }); } return c.length ? c : [{ s: 5, f: Math.max(0, m - 64) }]; };
     const C = midis.map(cand); if (!C.length) return [];
-    let cost = C[0].map(p => p.f * 0.15), back = [];
+    let cost = C[0].map(p => (pos == null || pos === 'auto' ? p.f * 0.15 : 0) + away(p)), back = [];
     for (let i = 1; i < C.length; i++) {
       const nc = [], bk = [];
-      C[i].forEach(p => { let b = 1e9, bi = 0; C[i - 1].forEach((q, j) => { const hand = (x) => x.f === 0 ? null : x.f; const hp = hand(p), hq = hand(q); const d = hp == null || hq == null ? 0.5 : Math.abs(hp - hq); const v = cost[j] + d + (d > 4 ? (d - 4) * 2 : 0) + p.f * 0.08 + (p.s === q.s && p.f !== q.f ? 0.3 : 0); if (v < b) { b = v; bi = j; } }); nc.push(b); bk.push(bi); });
+      C[i].forEach(p => { let b = 1e9, bi = 0; C[i - 1].forEach((q, j) => { const hand = (x) => x.f === 0 ? null : x.f; const hp = hand(p), hq = hand(q); const d = hp == null || hq == null ? 0.5 : Math.abs(hp - hq); const v = cost[j] + d + (d > 4 ? (d - 4) * 2 : 0) + (pos == null || pos === 'auto' ? p.f * 0.08 : 0) + away(p) + (p.s === q.s && p.f !== q.f ? 0.3 : 0); if (v < b) { b = v; bi = j; } }); nc.push(b); bk.push(bi); });
       cost = nc; back.push(bk);
     }
     let j = cost.indexOf(Math.min(...cost)); const out = [C[C.length - 1][j]];
@@ -508,6 +510,15 @@
     });
   }
 
+
+  // guarda la toma tal como llegó del micrófono (para revisar qué oyó Armonía)
+  function saveTake(x, sr, name) {
+    const n = x.length; const dv = new DataView(new ArrayBuffer(44 + n * 2)); const w = (o, t) => { for (let i = 0; i < t.length; i++) dv.setUint8(o + i, t.charCodeAt(i)); };
+    w(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) dv.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 32767, true);
+    G.UI.download(new Blob([dv], { type: 'audio/wav' }), (name || 'Toma-Armonia') + '.wav');
+  }
 
   // quita el silencio del principio: todo se adelanta para que la primera nota caiga en el tiempo 1
   function alignStart(ns) {
@@ -583,16 +594,17 @@
 
   // ───────── notas → columnas de tablatura cuantizadas ─────────
   // ns: [{t, midi}] (t en s desde el primer tiempo), q = s por negra, grid = negras por casilla, barQ = negras por compás
-  function notesToCols(ns, q, grid, barQ, totalBars) {
+  function notesToCols(ns, q, grid, barQ, totalBars, pos = null) {
     const slots = Math.round(totalBars * barQ / grid); const at = Array.from({ length: slots }, () => []);
     const tk = [], dk = []; ns.forEach(n => { const k = Math.round(n.t / q / grid); if (k >= 0 && k < slots && n.dur > 0) dk[k] = Math.max(dk[k] || 0, n.dur); if (k >= 0 && k < slots && !at[k].includes(n.midi)) { at[k].push(n.midi); if (n.tech && Object.keys(n.tech).length && (!tk[k] || n.midi >= tk[k].m)) tk[k] = { m: n.midi, t: n.tech }; } });
     // trastes: melodía por la nota más aguda de cada casilla
     const seq = [], ks = []; at.forEach((a, k) => { if (a.length) { seq.push(Math.max(...a)); ks.push(k); } });
-    const pos = toFrets(seq); let pi = 0;
+    const pos2 = pos == null ? (G.Listen ? G.Listen.position : null) : pos;
+    const ps = toFrets(seq, 15, pos2 == null || pos2 === 'auto' ? null : +pos2); let pi = 0;
     // ligados y slides se tocan en la misma cuerda que la nota anterior (si cabe en el mástil)
     // un bend o un vibrato no se puede hacer al aire: se busca la cuerda pisada más cercana a la posición anterior
-    for (let j = 0; j < pos.length; j++) { const tt = tk[ks[j]] && tk[ks[j]].t; if (!tt || !(tt.b || tt.br || tt.v) || pos[j].f > 0) continue; const ref = j ? pos[j - 1].f : 5; let best = null; for (let s2 = 0; s2 < 6; s2++) { const f = seq[j] - TUN[s2]; if (f < 1 || f > 20) continue; if (!best || Math.abs(f - ref) < Math.abs(best.f - ref)) best = { s: s2, f }; } if (best) pos[j] = best; }
-    for (let j = 1; j < pos.length; j++) { const tt = tk[ks[j]] && tk[ks[j]].t; if (!tt || !(tt.h || tt.sl)) continue; const pv = pos[j - 1]; const f = seq[j] - TUN[pv.s]; if (f >= 0 && f <= 22 && pv.s !== pos[j].s) pos[j] = { s: pv.s, f }; }
+    for (let j = 0; j < ps.length; j++) { const tt = tk[ks[j]] && tk[ks[j]].t; if (!tt || !(tt.b || tt.br || tt.v) || ps[j].f > 0) continue; const ref = j ? ps[j - 1].f : 5; let best = null; for (let s2 = 0; s2 < 6; s2++) { const f = seq[j] - TUN[s2]; if (f < 1 || f > 20) continue; if (!best || Math.abs(f - ref) < Math.abs(best.f - ref)) best = { s: s2, f }; } if (best) ps[j] = best; }
+    for (let j = 1; j < ps.length; j++) { const tt = tk[ks[j]] && tk[ks[j]].t; if (!tt || !(tt.h || tt.sl)) continue; const pv = ps[j - 1]; const f = seq[j] - TUN[pv.s]; if (f >= 0 && f <= 22 && pv.s !== ps[j].s) ps[j] = { s: pv.s, f }; }
     const DUR = [[4, 1, false], [3, 2, true], [2, 2, false], [1.5, 4, true], [1, 4, false], [0.75, 8, true], [0.5, 8, false], [0.375, 16, true], [0.25, 16, false], [0.125, 32, false]];
     const split = L => { const out = []; let r = L; while (r > 0.06) { const d = DUR.find(x => x[0] <= r + 1e-6) || DUR[DUR.length - 1]; out.push({ d: d[1], dot: d[2] }); r -= d[0]; } return out; };
     const cols = [];
@@ -603,7 +615,7 @@
       const parts = split(held * grid); const rests = held < span ? split((span - held) * grid) : [];
       let notes = [];
       if (at[k].length) {
-        const top = pos[pi++]; const used = new Set([top.s]); notes = [{ s: top.s, f: top.f, t: tk[k] ? Object.assign({}, tk[k].t) : {} }];
+        const top = ps[pi++]; const used = new Set([top.s]); notes = [{ s: top.s, f: top.f, t: tk[k] ? Object.assign({}, tk[k].t) : {} }];
         at[k].filter(m => m !== TUN[top.s] + top.f).sort((a, b) => b - a).forEach(m => { let best = null; for (let s = 0; s < 6; s++) { const f = m - TUN[s]; if (f < 0 || f > 20 || used.has(s)) continue; if (!best || Math.abs(f - top.f) < Math.abs(best.f - top.f)) best = { s, f }; } if (best) { used.add(best.s); notes.push({ s: best.s, f: best.f, t: {} }); } });
       }
       parts.forEach((p, i) => cols.push({ d: p.d, dot: p.dot, tri: false, notes: i === 0 ? notes : [] }));
@@ -613,5 +625,5 @@
     return cols;
   }
 
-  G.Listen = { alignStart, startMode: (() => { try { return localStorage.getItem('armonia.startMode') || 'first'; } catch (e) { return 'first'; } })(), melodyMono, melodyMode: (() => { try { return localStorage.getItem('armonia.melMode') || 'mono'; } catch (e) { return 'mono'; } })(), _sd: (...a) => strumDir(...a), _sn: (...a) => strumDirNotes(...a), recDialog, listenChord, notesToCols, fft, onsets, notes, chordOf, matchChord, progression, toFrets, record, strumDir, chroma, latency: 0.03, clickDuring: false, QUALS, dirMode: (() => { try { return localStorage.getItem('armonia.dirMode') || 'auto'; } catch (e) { return 'auto'; } })(), filter: (() => { try { const v = +localStorage.getItem('armonia.micFilter'); return v >= 0 && v <= 2 && localStorage.getItem('armonia.micFilter') != null ? v : 1; } catch (e) { return 1; } })() };
+  G.Listen = { position: (() => { try { const v = localStorage.getItem('armonia.pos'); return v == null || v === 'auto' ? 'auto' : +v; } catch (e) { return 'auto'; } })(), saveTake, alignStart, startMode: (() => { try { return localStorage.getItem('armonia.startMode') || 'first'; } catch (e) { return 'first'; } })(), melodyMono, melodyMode: (() => { try { return localStorage.getItem('armonia.melMode') || 'mono'; } catch (e) { return 'mono'; } })(), _sd: (...a) => strumDir(...a), _sn: (...a) => strumDirNotes(...a), recDialog, listenChord, notesToCols, fft, onsets, notes, chordOf, matchChord, progression, toFrets, record, strumDir, chroma, latency: 0.03, clickDuring: false, QUALS, dirMode: (() => { try { return localStorage.getItem('armonia.dirMode') || 'auto'; } catch (e) { return 'auto'; } })(), filter: (() => { try { const v = +localStorage.getItem('armonia.micFilter'); return v >= 0 && v <= 2 && localStorage.getItem('armonia.micFilter') != null ? v : 1; } catch (e) { return 1; } })() };
 })(window);

@@ -312,10 +312,11 @@
           bk && bk.chords && bk.chords.length ? toggle('Oír los acordes mientras toco (con auriculares)', hear, x => hear = x) : null),
         onT0: (t0, ctx) => { if (!hear) return; const tmp = JSON.parse(JSON.stringify(tab)); tmp.cols.forEach(c => c.notes = []); tmp.bpm = o.bpm; const bc = barColsOf(from); const wait = (t0 - ctx.currentTime - 0.15) * 1000; setTimeout(() => { player.start(tmp, bc ? bc[0] : 0, false, false); }, Math.max(0, wait)); },
         melody: true, board: scaleBoard(from), boardTitle: 'Escala ' + T.disp(T.FLAT[tab.key]) + ' ' + (tab.scale || '').toLowerCase() + ' en el mástil',
-        analyse: (x, sr, a) => { player.stop(true); return { ns: G.Listen.notes(x, sr, { mono: G.Listen.melodyMode !== 'poly' }), a }; },
-        render: (res, box, close) => {
+        analyse: (x, sr, a) => { player.stop(true); return { ns: G.Listen.notes(x, sr, { mono: G.Listen.melodyMode !== 'poly' }), a, x, sr }; },
+        render: (res, box0, close) => { const box = h('div'); box0.append(box); const redraw = () => { box.innerHTML = '';
           const q = 60 / o.bpm; const cols = G.Listen.notesToCols(res.ns, q, 4 / grid, barLen(tab), res.a.bars); const nn = cols.filter(c => c.notes.length);
-          if (!nn.length) { box.append(h('div', { class: 'hint' }, 'No he distinguido notas. Toca más cerca del micrófono, nota a nota.')); return; }
+          if (!nn.length) { box.append(h('div', { class: 'hint' }, 'No he distinguido notas. Toca más cerca del micrófono, nota a nota.'), takeRow(res)); return; }
+          box.append(posRow(redraw));
           const NM = m => T.disp(T.FLAT[T.mod12(m)]) + (Math.floor(m / 12) - 1);
           box.append(h('div', { class: 'hint' }, 'He oído ' + nn.length + ' notas en ' + res.a.bars + (res.a.bars > 1 ? ' compases:' : ' compás:')),
             h('div', { class: 'rec-notes' }, ...nn.map(c => h('span', { class: 'chip' }, c.notes.map(n => NM(TUN[n.s] + n.f) + ' · ' + SNAME[n.s] + ' ' + n.f + techTxt(n.t)).join(' + ')))),
@@ -329,8 +330,8 @@
               h('button', { class: 'btn primary', onclick: () => {
                 snap(); tab.bpm = o.bpm;
                 const per = []; let cur = [], acc = 0; cols.forEach(c => { cur.push(c); acc += qLen(c); if (acc >= barLen(tab) - 1e-6) { per.push(cur); cur = []; acc = 0; } }); if (cur.length) per.push(fitBar(cur));
-                per.forEach((bc, k) => setBar(from + k, bc)); close(); changed(); setTimeout(() => recBars(from + per.length), 120); } }, '✎ Escribir y grabar el compás ' + (from + res.a.bars + 1) + ' →')));
-        } };
+                per.forEach((bc, k) => setBar(from + k, bc)); close(); changed(); setTimeout(() => recBars(from + per.length), 120); } }, '✎ Escribir y grabar el compás ' + (from + res.a.bars + 1) + ' →')), takeRow(res));
+        }; redraw(); } };
       G.Listen.recDialog(o);
     };
     if (st.linkNow) { st.linkNow = false; setTimeout(() => linkSong(true), 0); }
@@ -463,6 +464,12 @@
     // arpegiar o rasguear una serie de acordes elegidos
     const progPicker = onPick => pickProg(tab.key, onPick);
     // 🎤 melodía / lick / arpegio tocado con la guitarra → notas en la tablatura
+    // dónde tienes la mano: el sonido no dice la cuerda, así que eliges la zona del mástil y las notas se colocan ahí
+    const posRow = redraw => { const P = ['auto', 0, 3, 5, 7, 9, 12]; const L = ['Automática', 'Al aire (0–4)', 'Traste 3', 'Traste 5', 'Traste 7', 'Traste 9', 'Traste 12'];
+      return h('div', { class: 'col', style: { marginBottom: '10px' } }, h('label', { class: 'lbl' }, '¿Dónde tocabas en el mástil?'),
+        seg(L, Math.max(0, P.indexOf(G.Listen.position)), i => { G.Listen.position = P[i]; try { localStorage.setItem('armonia.pos', String(P[i])); } catch (e) { /* */ } redraw(); }),
+        h('small', { class: 'muted' }, 'La misma nota está en varias cuerdas: elige la zona donde tenías la mano y verás tus trastes.')); };
+    const takeRow = res => res && res.x ? h('div', { class: 'row', style: { marginTop: '8px' } }, h('button', { class: 'btn sm ghost', onclick: () => G.Listen.saveTake(res.x, res.sr, 'Toma-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')) }, '💾 Guardar el audio de esta toma')) : '';
     const techTxt = t => { t = t || {}; const r = []; if (t.h) r.push('ligado'); if (t.sl) r.push('slide'); if (t.b) r.push('bend ' + (t.b === 0.5 ? '½' : t.b === 1 ? '1' : '1½')); if (t.br) r.push('bend y soltar'); if (t.v) r.push('vibrato'); return r.length ? ' (' + r.join(', ') + ')' : ''; };
     const recNotes = () => {
       if (!G.Listen) return;
@@ -471,11 +478,12 @@
         bpm: tab.bpm, beats: tab.beats, beatSec: b => 60 / b * (4 / tab.unit), bars: 2,
         extra: () => h('div', { class: 'col' }, h('label', { class: 'lbl' }, 'Ajustar a'), seg(['Negras', 'Corcheas', 'Semicorcheas'], [4, 8, 16].indexOf(grid), i => grid = [4, 8, 16][i]), h('small', { class: 'muted' }, 'La nota más corta que se escribe. Las notas largas y los silencios salen con su duración (negras, blancas…).')),
         melody: true, board: scaleBoard(curBarIdx()), boardTitle: 'Escala ' + T.disp(T.FLAT[tab.key]) + ' ' + (tab.scale || '').toLowerCase() + ' en el mástil',
-        analyse: (x, sr, a) => ({ ns: G.Listen.notes(x, sr, { mono: G.Listen.melodyMode !== 'poly' }), a }),
-        render: (res, box, close) => {
+        analyse: (x, sr, a) => ({ ns: G.Listen.notes(x, sr, { mono: G.Listen.melodyMode !== 'poly' }), a, x, sr }),
+        render: (res, box0, close) => { const box = h('div'); box0.append(box); const redraw = () => { box.innerHTML = '';
           const q = 60 / o.bpm; const cols = G.Listen.notesToCols(res.ns, q, 4 / grid, barLen(tab), res.a.bars);
           const nn = cols.filter(c => c.notes.length);
-          if (!nn.length) { box.append(h('div', { class: 'hint' }, 'No he distinguido notas. Toca más cerca del micrófono, nota a nota y dejando sonar cada una.')); return; }
+          if (!nn.length) { box.append(h('div', { class: 'hint' }, 'No he distinguido notas. Toca más cerca del micrófono, nota a nota y dejando sonar cada una.'), takeRow(res)); return; }
+          box.append(posRow(redraw));
           const NM = m => T.disp(T.FLAT[T.mod12(m)]) + (Math.floor(m / 12) - 1);
           box.append(h('div', { class: 'hint' }, 'He oído ' + nn.reduce((a, c) => a + c.notes.length, 0) + ' notas:'),
             h('div', { class: 'rec-notes' }, ...nn.map(c => h('span', { class: 'chip' }, c.notes.map(n => NM(TUN[n.s] + n.f) + ' · ' + SNAME[n.s] + ' ' + n.f + techTxt(n.t)).join(' + ')))),
@@ -485,8 +493,8 @@
                 snap(); tab.bpm = o.bpm;
                 const empty = tab.cols.length === 1 && !tab.cols[0].notes.length;
                 if (empty) tab.cols = cols.concat([mkCol(st.dur)]); else tab.cols.splice(st.col + 1, 0, ...cols);
-                st.col = empty ? 0 : st.col + 1; close(); changed(); toast('Notas escritas en la tablatura'); } }, '✎ Escribir en la tablatura')));
-        } };
+                st.col = empty ? 0 : st.col + 1; close(); changed(); toast('Notas escritas en la tablatura'); } }, '✎ Escribir en la tablatura')), takeRow(res));
+        }; redraw(); } };
       G.Listen.recDialog(o);
     };
     const arpDlg = (preset) => modal((b, close) => {

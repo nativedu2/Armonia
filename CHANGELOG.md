@@ -1,5 +1,9 @@
 # Cambios
 
+## 8.0.4 — diciembre de 2026
+- **Tus trastes en la tablatura**: tras grabar con la guitarra eliges dónde tenías la mano (al aire, traste 3, 5, 7, 9 o 12) y las notas se colocan en esa zona del mástil; se recuerda para la próxima toma.
+- **💾 Guardar el audio de la toma** (WAV) para revisar lo que oyó Armonía.
+
 ## 8.0.3 — diciembre de 2026
 - **Tomas de guitarra más fiables**: el seguidor de tono trabaja con más resolución, corrige errores de octava y de quinta (armónicos del ataque y de la cola), separa bien las notas repetidas y corrige las notas del modo «Dejando sonar» y de los arpegios. En pruebas con guitarra simulada (micro de móvil, sala y ruido): melodías del 86 % al 98 % de notas exactas; arpegios que se dejan sonar del 45 % al 89 %.
 
