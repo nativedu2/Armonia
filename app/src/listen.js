@@ -130,8 +130,18 @@
   function withTuning(x, sr, times, fn) { const old = REF; const c = estimateTuning(x, sr, times); REF = 440 * Math.pow(2, c / 1200); try { return fn(c); } finally { REF = old; } }
 
   // ───────── notas (melodía o arpegio, aunque las anteriores sigan sonando) ─────────
+  // notas «dejando sonar»: el análisis polifónico da el ataque de cada nota y, cuando en ese momento hay una sola
+  // altura clara, el seguidor de tono (más fiable en octava y semitono) corrige la nota
   function notes(x, sr, opts = {}) {
     if (opts.mono) return melodyMono(x, sr, opts);
+    const pn = notesPoly(x, sr, opts); if (opts.raw) return pn; let mn = [];
+    try { mn = melodyMono(x, sr, opts); } catch (e) { mn = []; }
+    if (!mn.length) return pn;
+    const used = new Set();
+    pn.forEach(n => { let bi = -1, bd = 0.07; mn.forEach((m, i) => { const d = Math.abs(m.t - n.t); if (d < bd && !used.has(i)) { bd = d; bi = i; } }); if (bi >= 0) { used.add(bi); n.midi = mn[bi].midi; } });
+    return pn;
+  }
+  function notesPoly(x, sr, opts = {}) {
     const on = onsets(x, sr, { minGap: opts.minGap || 0.06 });
     return withTuning(x, sr, on.map(o => o.t), () => notesAt(x, sr, opts, on));
   }
@@ -172,6 +182,7 @@
     for (let tau = 1; tau <= maxLag; tau++) { run += d[tau]; d[tau] = run > 0 ? d[tau] * tau / run : 1; }
     let tau = -1;
     for (let t = minLag; t <= maxLag; t++) if (d[t] < 0.15) { while (t + 1 <= maxLag && d[t + 1] < d[t]) t++; tau = t; break; }
+    if (tau < 0) for (let t = minLag + 1; t < maxLag; t++) if (d[t] < 0.35 && d[t] <= d[t - 1] && d[t] <= d[t + 1]) { tau = t; break; } // primer valle claro, no el mínimo global (que suele ser la octava de abajo)
     if (tau < 0) { let b = minLag; for (let t = minLag; t <= maxLag; t++) if (d[t] < d[b]) b = t; tau = b; }
     const ap = d[tau];
     if (tau > minLag && tau < maxLag) { const a = d[tau - 1], b = d[tau], c = d[tau + 1]; const den = a - 2 * b + c; if (den > 0) tau += (a - c) / (2 * den); }
@@ -179,7 +190,7 @@
   }
   function melodyMono(x0, sr, opts = {}) {
     // trabaja a ~11 kHz: suficiente para la guitarra (hasta ~1300 Hz) y 4 veces más rápido
-    const dec = sr > 30000 ? 4 : sr > 15000 ? 2 : 1; const fs = sr / dec;
+    const dec = sr > 30000 ? 2 : 1; const fs = sr / dec; // ~22 kHz: las notas agudas necesitan resolución en el periodo
     const n = Math.floor(x0.length / dec); const x = new Float32Array(n);
     for (let i = 0; i < n; i++) { let v = 0; for (let k = 0; k < dec; k++) v += x0[i * dec + k] || 0; x[i] = v / dec; }
     const hop = Math.round(fs * 0.0058), minLag = Math.floor(fs / 1350), maxLag = Math.ceil(fs / 72), W = Math.round(fs * 0.03);
@@ -200,6 +211,11 @@
     const tune = cx || cy ? Math.atan2(cy, cx) / (2 * Math.PI) * 100 : 0; const ref = 440 * Math.pow(2, tune / 1200);
     const lo = opts.lo || 40, hi = opts.hi || 88;
     F.forEach(f => { f.m = f.rms > gate && f.ap < apMax && f.f0 > 0 ? 69 + 12 * Math.log2(f.f0 / ref) : null; if (f.m != null && (f.m < lo - 0.5 || f.m > hi + 0.5)) f.m = null; });
+    // los errores de octava y de quinta (armónicos) se pliegan a la altura que domina alrededor: mediana de ±4 fotogramas con tono
+    { const raw = F.map(f => f.m); const R = 4; const SH = [12, -12, 19, -19, 24, -24, 7, -7];
+      for (let i = 0; i < F.length; i++) { if (raw[i] == null) continue; const w = []; for (let j = Math.max(0, i - R); j <= Math.min(F.length - 1, i + R); j++) if (raw[j] != null) w.push(raw[j]);
+        if (w.length < 5) continue; w.sort((a2, b2) => a2 - b2); const med = w[w.length >> 1]; const m = raw[i];
+        if (Math.abs(m - med) < 0.6) continue; for (const sh of SH) if (Math.abs(m - sh - med) < 0.6 && w.filter(v => Math.abs(v - med) < 0.6).length >= w.length * 0.6) { F[i].m = m - sh; break; } } }
     // quita saltos sueltos de octava (un fotograma aislado una octava arriba o abajo)
     for (let i = 1; i < F.length - 1; i++) { const a = F[i - 1].m, b = F[i].m, c = F[i + 1].m; if (a != null && b != null && c != null && Math.abs(a - c) < 0.6 && Math.abs(Math.abs(b - a) - 12) < 0.8) F[i].m = (a + c) / 2; }
     // ataques de púa (flujo espectral) para separar notas repetidas
@@ -209,25 +225,30 @@
     const seg = []; let cur = null;
     for (let i = 0; i < F.length; i++) {
       const f = F[i]; const r = f.m == null ? null : Math.round(f.m);
-      const newPick = cur && r != null && cur.r === r && isOn(f.t) && f.t - cur.t0 > 0.06 && i > 2 && f.rms > F[i - 3].rms * 1.3;
+      const newPick = cur && r != null && cur.r === r && f.t - cur.t0 > 0.06 && i > 6 && (() => { let lo = 1e9; for (let j = i - 6; j < i; j++) lo = Math.min(lo, F[j].rms); let hi = 0; for (let j = i; j < Math.min(F.length, i + 3); j++) hi = Math.max(hi, F[j].rms); return hi > lo * (isOn(f.t) ? 1.25 : 1.8) && f.rms > F[i - 1].rms * 1.08; })(); // misma nota otra vez: sube la energía
       if (cur && (r !== cur.r || newPick)) { cur.i1 = i - 1; seg.push(cur); cur = null; }
-      if (!cur && r != null) cur = { r, i0: i, t0: f.t };
+      if (!cur && r != null) cur = { r, i0: i, t0: f.t, repick: !!newPick };
     }
     if (cur) { cur.i1 = F.length - 1; seg.push(cur); }
     const len = sg => sg.i1 - sg.i0 + 1; const holdN = Math.round(0.045 * fs / hop);
+    // un tramo corto (< 100 ms) a una octava o quinta de su vecino largo es un armónico del ataque o de la cola: fuera
+    { const shortN = Math.round(0.1 * fs / hop); const rel = (a2, b2) => [12, 19, 24, 7].includes(Math.abs(a2 - b2));
+      for (let k = 0; k < seg.length; k++) { const sg = seg[k]; if (len(sg) >= shortN) continue; const nb = [seg[k - 1], seg[k + 1]].filter(q => q && (len(q) > len(sg) || len(sg) < shortN * 0.7) && Math.abs((q === seg[k - 1] ? sg.i0 - q.i1 : q.i0 - sg.i1)) <= 26);
+        if (nb.some(q => rel(q.r, sg.r))) sg.drop = true; }
+      for (let k = seg.length - 1; k >= 0; k--) if (seg[k].drop) seg.splice(k, 1); }
     seg.forEach(sg => {
       const ms = F.slice(sg.i0, sg.i1 + 1).map(f => f.m); const so = ms.slice().sort((a, b) => a - b); sg.range = so[Math.floor(so.length * 0.9)] - so[Math.floor(so.length * 0.1)];
       sg.mean = ms.reduce((a, b) => a + b, 0) / ms.length; sg.frac = ms.reduce((a, m) => a + Math.abs(m - Math.round(m)), 0) / ms.length;
       // ¿púa al empezar? la energía sube y hay un ataque en el flujo espectral
-      const eb = sg.i0 > 3 ? F[sg.i0 - 3].rms : 0, ea = Math.max(...F.slice(sg.i0, Math.min(F.length, sg.i0 + 6)).map(f => f.rms));
-      sg.pick = ea > eb * 1.35 && (eb === 0 || on.some(o => Math.abs(o - sg.t0) < 0.04));
+      let eb = sg.i0 > 0 ? 1e9 : 0; for (let j = Math.max(0, sg.i0 - 10); j < sg.i0; j++) eb = Math.min(eb, F[j].rms); const ea = Math.max(...F.slice(sg.i0, Math.min(F.length, sg.i0 + 6)).map(f => f.rms));
+      sg.pick = eb === 0 || (ea > eb * 1.35 && on.some(o => Math.abs(o - sg.t0) < 0.05)) || ea > eb * 2; // púa: la energía sube desde el valle anterior
       sg.hold = len(sg) >= holdN && sg.range < 0.75; // nota que se mantiene (no un paso de slide o de bend)
     });
     // grupos sin púa ni silencio: una nota pulsada y lo que hace después la mano izquierda
     const groups = []; let g = null;
     for (const sg of seg) {
       const gapT = g ? sg.t0 - F[g[g.length - 1].i1].t : 1;
-      if (!g || sg.pick || gapT > 0.05) { if (g) groups.push(g); g = [sg]; } else g.push(sg);
+      if (!g || sg.pick || sg.repick || gapT > 0.05) { if (g) groups.push(g); g = [sg]; } else g.push(sg);
     }
     if (g) groups.push(g);
     const out = [];

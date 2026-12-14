@@ -1,5 +1,8 @@
 # Cambios
 
+## 8.0.3 — diciembre de 2026
+- **Tomas de guitarra más fiables**: el seguidor de tono trabaja con más resolución, corrige errores de octava y de quinta (armónicos del ataque y de la cola), separa bien las notas repetidas y corrige las notas del modo «Dejando sonar» y de los arpegios. En pruebas con guitarra simulada (micro de móvil, sala y ruido): melodías del 86 % al 98 % de notas exactas; arpegios que se dejan sonar del 45 % al 89 %.
+
 ## 8.0.2 — diciembre de 2026
 - **Ideas por estilo**: tonalidades mayores y menores; las progresiones del otro modo se muestran en la relativa.
 - **Estudio → Mis acordes y arpegios**: al grabar con la guitarra se respeta la forma pisada en pantalla y solo se escriben notas del acorde; el mástil muestra el nombre de cada nota.
