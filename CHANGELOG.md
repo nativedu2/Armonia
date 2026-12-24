@@ -1,5 +1,12 @@
 # Cambios
 
+## 8.1.0 — diciembre de 2026
+- Editor de frases y licks rehecho **como Guitar Pro**: partitura y tablatura juntas, barra de figuras y técnicas, mástil abajo y teclado de trastes en tablet y móvil.
+- Atajos de teclado de Guitar Pro: números = traste, + acorta y − alarga la figura, . puntillo, / tresillo, R silencio, letras para las técnicas, Ctrl+←→ por compás.
+- Corregido: cada tecla actuaba dos o tres veces tras cambiar de pantalla (editor de frases y Componer); las cifras rápidas se unían en trastes de dos cifras; las figuras que no cabían descuadraban el compás.
+- Componer más sencillo: exportaciones en «Exportar ▾» y lo menos usado (fraseo, modular, repetir, bajo, batería, diagramas) en «⋯ Más opciones».
+- Ayuda y manual actualizados.
+
 ## 8.0.4 — diciembre de 2026
 - **Tus trastes en la tablatura**: tras grabar con la guitarra eliges dónde tenías la mano (al aire, traste 3, 5, 7, 9 o 12) y las notas se colocan en esa zona del mástil; se recuerda para la próxima toma.
 - **💾 Guardar el audio de la toma** (WAV) para revisar lo que oyó Armonía.

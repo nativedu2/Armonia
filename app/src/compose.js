@@ -272,14 +272,14 @@
           h('button', { class: 'btn sm icon', title: 'Rehacer (Ctrl+Y)', onclick: () => doRedo() }, icon('redo')),
           h('div', { style: { flex: 1 } }),
           h('button', { class: 'btn sm primary', onclick: () => shareDlg() }, icon('upload'), 'Compartir'),
-          h('button', { class: 'btn sm', onclick: () => exportSong('sheet') }, icon('prog'), 'Cancionero / PDF'),
-          h('button', { class: 'btn sm', onclick: () => exportSong('midi') }, icon('download'), 'MIDI'),
-          h('button', { class: 'btn sm', title: 'Cifrado, secciones y letra para Guitar Pro o MuseScore', onclick: () => { persist(); G.MusicXML && G.MusicXML.exportSong(song); } }, icon('download'), 'MusicXML'),
-          h('button', { class: 'btn sm', onclick: () => exportSong('wav') }, icon('wave'), 'WAV')));
+          // menos botones a la vista: las exportaciones van juntas en un menú
+          h('button', { class: 'btn sm', onclick: e => G.UI.menuAt(e.currentTarget, [{ header: 'Exportar' },
+            { label: '🖨 Cancionero / PDF', run: () => exportSong('sheet') }, { label: '⬇ MIDI', run: () => exportSong('midi') },
+            { label: '⬇ Guitar Pro / MusicXML', run: () => { persist(); G.MusicXML && G.MusicXML.exportSong(song); } }, { label: '⬇ WAV', run: () => exportSong('wav') }]) }, icon('download'), 'Exportar ▾')));
       const doUndo = () => { if (!undo.length) { toast('No hay nada que deshacer'); return; } redo.push(JSON.stringify(song)); Object.assign(song, JSON.parse(undo.pop())); persist(); App.refresh(); };
       const doRedo = () => { if (!redo.length) { toast('No hay nada que rehacer'); return; } undo.push(JSON.stringify(song)); Object.assign(song, JSON.parse(redo.pop())); persist(); App.refresh(); };
       const keyH = e => {
-        if (!v.isConnected) { document.removeEventListener('keydown', keyH); return; }
+        if (self._keyH !== keyH || S.screen !== 'componer') return; // un solo oyente aunque la pantalla se repinte
         if (e.target.matches('input, textarea, select')) return;
         if (e.ctrlKey && e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); }
         else if (e.ctrlKey && e.key.toLowerCase() === 'y') { e.preventDefault(); doRedo(); }
@@ -287,7 +287,7 @@
         else if (e.key === 'ArrowRight') { sel.bar = Math.min(secObj().bars.length - 1, sel.bar + 1); renderBars(); renderPalette(); }
         else if (e.key === 'ArrowLeft') { sel.bar = Math.max(0, sel.bar - 1); renderBars(); renderPalette(); }
       };
-      document.addEventListener('keydown', keyH);
+      if (self._keyH) document.removeEventListener('keydown', self._keyH); self._keyH = keyH; document.addEventListener('keydown', keyH);
 
       // ── línea de tiempo (estructura)
       const timeline = h('div', { class: 'tl' });
@@ -348,10 +348,18 @@
         secHead.append(h('span', { class: 'sec-dot', style: { background: typeColor(s.type), boxShadow: '0 0 14px ' + typeColor(s.type) } }), h('div', { class: 'big', style: { marginRight: '6px' } }, s.name),
           chips(['2', '4', '8', '12', '16'], ['2', '4', '8', '12', '16'].indexOf(String(s.bars.length)), i => { snap(); const n = [2, 4, 8, 12, 16][i]; while (s.bars.length < n) s.bars.push({ c: [], lyric: '' }); s.bars.length = n; sel.bar = Math.min(sel.bar, n - 1); changed(); }, 'mini'),
           h('span', { class: 'small muted' }, 'compases'),
-          seg(['×1', '×2', '×3', '×4'], (s.repeat || 1) - 1, i => { snap(); s.repeat = i + 1; changed(); }),
-          rb, lb, fill, mic, perCh, h('button', { class: 'btn sm', title: 'Cambiar de tono durante la canción (opcional)', onclick: () => { persist(); G.Ideas && G.Ideas.modsDialog(); } }, '🔀 Modular'), h('div', { style: { flex: 1 } }),
-          toggle('Bajo', s.bass, x => { s.bass = x; persist(); if (player.playing) apply(); }), toggle('Batería', s.drums, x => { s.drums = x; persist(); if (player.playing) apply(); }),
-          toggle('Diagramas', sel.diagrams, x => { sel.diagrams = x; renderBars(); }));
+          (s.repeat || 1) > 1 ? h('span', { class: 'chip on', title: 'Se repite (cámbialo en Más opciones)' }, '×' + s.repeat) : '',
+          rb, fill, mic, h('div', { style: { flex: 1 } }),
+          // lo menos usado, en «Más opciones» para que componer sea más sencillo
+          h('button', { class: 'btn sm', onclick: e => G.UI.menuAt(e.currentTarget, [{ header: 'Más opciones' },
+            { label: s.lick ? '♪ ' + s.lick : '♪ Elegir fraseo…', run: () => lb.click() },
+            { label: '✎ Frase o arpegio por acorde (en la tablatura)', run: () => perCh.click() },
+            { label: '🔀 Modular (cambiar de tono)', run: () => { persist(); G.Ideas && G.Ideas.modsDialog(); } },
+            { header: 'Repetir la sección' }, ...[1, 2, 3, 4].map(n => ({ label: '×' + n, on: (s.repeat || 1) === n, run: () => { snap(); s.repeat = n; changed(); } })),
+            { header: 'Sonido y vista' },
+            { label: 'Bajo', on: !!s.bass, run: () => { s.bass = !s.bass; persist(); if (player.playing) apply(); renderSecCtl(); } },
+            { label: 'Batería', on: !!s.drums, run: () => { s.drums = !s.drums; persist(); if (player.playing) apply(); renderSecCtl(); } },
+            { label: 'Diagramas en los compases', on: !!sel.diagrams, run: () => { sel.diagrams = !sel.diagrams; renderBars(); } }]) }, '⋯ Más opciones'));
       };
       // 🎤 tocar la progresión con la guitarra → acordes por compás + rasgueo
       const recProg = () => {

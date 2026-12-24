@@ -175,7 +175,13 @@
     const undo = this.undo || (this.undo = []), redo = this.redo || (this.redo = []);
     const snap = () => { undo.push(JSON.stringify(tab)); if (undo.length > 150) undo.shift(); redo.length = 0; };
     const persist = () => { tab.updated = Date.now(); const i = S.tabs.findIndex(x => x.id === tab.id); if (i >= 0) S.tabs[i] = JSON.parse(JSON.stringify(tab)); App.save(); };
-    const changed = () => { persist(); draw(); syncFb(); syncTools(); };
+    // ninguna figura puede pasar de la barra de compás (si no, los compases se descolocan): se ajusta a lo que cabe, como en Guitar Pro
+    const fitBars = () => { const L0 = barLen(tab); let acc = 0, any = false;
+      for (const c of tab.cols) { const rem = L0 - acc; let q = qLen(c);
+        if (q > rem + 1e-6) { let best = null; for (const d of [1, 2, 4, 8, 16, 32]) for (const dot of [false, true]) { const qq = (4 / d) * (dot ? 1.5 : 1) * (c.tri ? 2 / 3 : 1); if (qq <= rem + 1e-6 && (!best || qq > best[0])) best = [qq, d, dot]; } if (best) { c.d = best[1]; c.dot = best[2]; q = best[0]; any = true; } }
+        acc += q; if (acc >= L0 - 1e-6) acc = 0; }
+      return any; };
+    const changed = () => { if (fitBars()) toast('Esa figura no cabía en el compás: se ha ajustado a lo que queda'); persist(); draw(); syncFb(); syncTools(); };
     const cur = () => tab.cols[st.col];
     const noteAt = () => cur().notes.find(n => n.s === st.s);
     let playCol = -1;
@@ -194,33 +200,41 @@
     const pb = h('button', { class: 'play', title: 'Reproducir (espacio)', onclick: play }, icon('play'));
     const syncPlay = () => { pb.classList.toggle('on', player.playing); pb.innerHTML = ''; pb.append(icon(player.playing ? 'stop' : 'play')); };
     const meterIdx = METERS.findIndex(m => m[0] === tab.beats && m[1] === tab.unit);
-    const head = h('div', { class: 'panel pad glow' },
-      h('div', { class: 'row', style: { gap: '14px' } }, pb, h('div', { class: 'col', style: { gap: '3px' } }, name, h('span', { class: 'small muted' }, 'Se guarda sola · ' + tab.cols.length + ' columnas')),
-        h('div', { style: { flex: 1 } }),
-        h('div', { class: 'col', style: { gap: '4px' } }, h('label', { class: 'lbl' }, 'Instrumento'), seg(['Guitarra', 'Bajo 4', 'Bajo 5'], ['gtr', 'bass4', 'bass5'].indexOf(tab.inst || 'gtr'), i => {
-          const ni = ['gtr', 'bass4', 'bass5'][i]; if ((tab.inst || 'gtr') === ni) return; snap();
-          const oldT = curTun().slice(); tab.inst = ni; const nt = curTun();
-          // cada nota se recoloca en el nuevo instrumento conservando su altura (una octava abajo/arriba si hace falta)
-          tab.cols.forEach(c => { c.notes = c.notes.map(n => { let m = oldT[n.s] + n.f; const lo = nt[0], hi = nt[nt.length - 1] + 20; while (m < lo) m += 12; while (m > hi) m -= 12; let best = null; for (let k = 0; k < nt.length; k++) { const f = m - nt[k]; if (f >= 0 && f <= 20 && (!best || Math.abs(f - n.f) < Math.abs(best.f - n.f))) best = { s: k, f }; } return best ? Object.assign({}, n, best) : null; }).filter(Boolean); });
-          st.s = Math.min(st.s, nt.length - 1); App.save(); App.refresh(); })),
-        h('div', { class: 'col', style: { gap: '4px' } }, h('label', { class: 'lbl' }, 'Tonalidad y escala'), h('div', { class: 'row', style: { gap: '6px' } }, keySel, scSel)),
-        h('div', { class: 'col', style: { gap: '4px' } }, h('label', { class: 'lbl' }, 'Compás'), chips(METERS.map(m => m[0] + '/' + m[1]), Math.max(0, meterIdx), i => { snap(); tab.beats = METERS[i][0]; tab.unit = METERS[i][1]; changed(); }, 'mini')),
-        h('div', { class: 'col', style: { gap: '4px' } }, h('label', { class: 'lbl' }, 'Tempo'), bpmCtl(() => tab.bpm, b => { tab.bpm = b; persist(); })),
-        h('div', { class: 'col', style: { gap: '6px' } }, toggle('Bucle', st.loop, x => st.loop = x), toggle('Metrónomo', st.metro, x => st.metro = x))),
-      h('div', { class: 'row', style: { marginTop: '12px' } },
-        h('button', { class: 'btn sm', onclick: () => library() }, icon('music'), 'Mis frases'),
-        h('button', { class: 'btn sm', onclick: () => { App.stopAll(); S.tab = newTab(); S.tab.key = tab.key; S.tab.scale = tab.scale; st.col = 0; undo.length = 0; App.save(); App.refresh(); } }, icon('plus'), 'Nueva'),
-        h('button', { class: 'btn sm gold', onclick: () => saveTab() }, icon('save'), 'Guardar en Mis frases'),
-        h('button', { class: 'btn sm icon', title: 'Deshacer (Ctrl+Z)', onclick: () => doUndo() }, icon('undo')), h('button', { class: 'btn sm icon', title: 'Rehacer (Ctrl+Y)', onclick: () => doRedo() }, icon('redo')),
-        h('button', { class: 'btn sm' + (tab.backing && tab.backing.chords && tab.backing.chords.length ? ' on' : ''), onclick: () => backingDlg() }, icon('prog'), 'Acordes de fondo'),
-        h('div', { style: { flex: 1 } }),
-        h('button', { class: 'btn sm' + (tab.link ? ' on' : ''), title: 'Pasa todos los acordes de tu canción: un compás por acorde, para escribir o tocar una frase, un lick o un arpegio en cada uno', onclick: () => linkSong() }, '🎵 Sobre mi canción'),
-        tab.link ? h('button', { class: 'btn sm primary', title: 'Pone cada frase en su compás de la canción', onclick: () => saveToSong() }, icon('compose'), 'Guardar en la canción') : h('button', { class: 'btn sm primary', onclick: () => useInCompose() }, icon('compose'), 'Usar en Componer'),
-        h('button', { class: 'btn sm', onclick: () => shareTab() }, icon('upload'), 'Compartir'),
-        h('button', { class: 'btn sm', onclick: () => printTab() }, icon('prog'), 'PDF'),
-        h('button', { class: 'btn sm', onclick: () => G.UI.download(tabMidi(tab), safe() + '.mid') }, icon('download'), 'MIDI'),
-        h('button', { class: 'btn sm', title: 'Para Guitar Pro, MuseScore o TuxGuitar (pentagrama + tablatura)', onclick: () => G.MusicXML && G.MusicXML.exportTab(tab) }, icon('download'), 'Guitar Pro / MusicXML'),
-        h('button', { class: 'btn sm', onclick: async () => { toast('Renderizando…', 6000); const sr = 44100; const { ev, total } = tabEvents(tab, 0, tab.cols.length, Math.round(0.1 * sr), sr); G.UI.download(await G.ArmoniaExport.renderEvents(ev, Math.round((total + 2.5) * sr)), safe() + '.wav'); toast('WAV exportado'); } }, icon('wave'), 'WAV')));
+    // ── cabecera compacta, como la barra de Guitar Pro: lo de uso diario a la vista y el resto en «Archivo»
+    const instSel = h('select', { class: 'sel', title: 'Instrumento', onchange: e => {
+      const ni = e.target.value; if ((tab.inst || 'gtr') === ni) return; snap();
+      const oldT = curTun().slice(); tab.inst = ni; const nt = curTun();
+      // cada nota se recoloca en el nuevo instrumento conservando su altura (una octava abajo/arriba si hace falta)
+      tab.cols.forEach(c => { c.notes = c.notes.map(n => { let m = oldT[n.s] + n.f; const lo = nt[0], hi = nt[nt.length - 1] + 20; while (m < lo) m += 12; while (m > hi) m -= 12; let best = null; for (let k = 0; k < nt.length; k++) { const f = m - nt[k]; if (f >= 0 && f <= 20 && (!best || Math.abs(f - n.f) < Math.abs(best.f - n.f))) best = { s: k, f }; } return best ? Object.assign({}, n, best) : null; }).filter(Boolean); const seen = new Set(); c.notes = c.notes.filter(n => !seen.has(n.s) && seen.add(n.s)); });
+      st.s = Math.min(st.s, nt.length - 1); App.save(); App.refresh(); } }, h('option', { value: 'gtr' }, 'Guitarra'), h('option', { value: 'bass4' }, 'Bajo 4'), h('option', { value: 'bass5' }, 'Bajo 5'));
+    instSel.value = tab.inst || 'gtr';
+    const meterSel = h('select', { class: 'sel', title: 'Compás', onchange: e => { const m = METERS[+e.target.value]; snap(); tab.beats = m[0]; tab.unit = m[1]; changed(); } }, ...METERS.map((m, i) => h('option', { value: i }, m[0] + '/' + m[1])));
+    meterSel.value = Math.max(0, meterIdx);
+    const fileMenu = e => G.UI.menuAt(e.currentTarget, [{ header: 'Archivo' },
+      { label: '♫ Mis frases', run: () => library() },
+      { label: '＋ Nueva tablatura', run: () => { App.stopAll(); S.tab = newTab(); S.tab.key = tab.key; S.tab.scale = tab.scale; st.col = 0; undo.length = 0; App.save(); App.refresh(); } },
+      { label: '🎵 Sobre mi canción (un compás por acorde)', run: () => linkSong() },
+      tab.link ? { label: '✎ Guardar en la canción', run: () => saveToSong() } : { label: '✎ Usar en Componer', run: () => useInCompose() },
+      { header: 'Exportar y compartir' },
+      { label: '⇪ Compartir', run: () => shareTab() }, { label: '🖨 PDF', run: () => printTab() },
+      { label: '⬇ Guitar Pro / MusicXML', run: () => G.MusicXML && G.MusicXML.exportTab(tab) },
+      { label: '⬇ MIDI', run: () => G.UI.download(tabMidi(tab), safe() + '.mid') },
+      { label: '⬇ WAV', run: async () => { toast('Renderizando…', 6000); const sr = 44100; const { ev, total } = tabEvents(tab, 0, tab.cols.length, Math.round(0.1 * sr), sr); G.UI.download(await G.ArmoniaExport.renderEvents(ev, Math.round((total + 2.5) * sr)), safe() + '.wav'); toast('WAV exportado'); } }]);
+    const recMenu = e => G.UI.menuAt(e.currentTarget, [{ header: 'Grabar con la guitarra' }, { label: '🎤 Por compases: desde el compás ' + (curBarIdx() + 1) + ' (sustituye lo que haya)', run: () => recBars(curBarIdx()) }, { label: '🎤 Al final de la tablatura (compás nuevo)', run: () => recBars(bars(tab).filter(b => b.cols.some(ci => tab.cols[ci] && tab.cols[ci].notes.length)).length) }, { label: '🎤 Donde está el cursor (inserta las notas)', run: () => recNotes() }]);
+    const ico = (on, title, txt, fn) => h('button', { class: 'btn sm icon' + (on ? ' on' : ''), title, onclick: fn }, txt);
+    const loopB = ico(st.loop, 'Bucle', '↻', () => { st.loop = !st.loop; loopB.classList.toggle('on', st.loop); });
+    const metroB = ico(st.metro, 'Metrónomo', '♩̶', () => { st.metro = !st.metro; metroB.classList.toggle('on', st.metro); });
+    metroB.textContent = '⏱';
+    const head = h('div', { class: 'panel gp-head' },
+      pb, h('div', { class: 'col gp-name' }, name, h('span', { class: 'small muted' }, 'Se guarda sola · ' + bars(tab).length + ' compases')),
+      h('div', { class: 'gp-grp' }, bpmCtl(() => tab.bpm, b => { tab.bpm = b; persist(); }), loopB, metroB),
+      h('button', { class: 'btn sm gp-setbtn', onclick: e => e.currentTarget.parentNode.classList.toggle('open') }, '⚙ Tono y compás'),
+      h('div', { class: 'gp-grp gp-set' }, meterSel, keySel, scSel, instSel),
+      h('div', { class: 'gp-grp' }, h('button', { class: 'btn sm icon', title: 'Deshacer (Ctrl+Z)', onclick: () => doUndo() }, icon('undo')), h('button', { class: 'btn sm icon', title: 'Rehacer (Ctrl+Y)', onclick: () => doRedo() }, icon('redo')),
+        h('button', { class: 'btn sm gold', title: 'Guardar en Mis frases', onclick: () => saveTab() }, icon('save'), 'Guardar'),
+        h('button', { class: 'btn sm', onclick: fileMenu }, 'Archivo ▾')),
+      h('div', { class: 'gp-grp' }, h('button', { class: 'btn sm primary', title: 'Toca con tu guitarra y se escriben las notas', onclick: recMenu }, '🎤 Grabar'),
+        h('button', { class: 'btn sm' + (tab.backing && tab.backing.chords && tab.backing.chords.length ? ' on' : ''), onclick: () => backingDlg() }, icon('prog'), 'Acordes de fondo')));
     const backingDlg = () => modal((b, close) => {
       const bk = tab.backing = tab.backing || { on: true, chords: [], rhythm: (Rhythm.BASICS[1] || Rhythm.BASICS[0]).name, vol: 0.55, bass: true };
       let list = bk.chords.slice(); let per = bk.per || 1;
@@ -351,7 +365,7 @@
     const doRedo = () => { if (!redo.length) return toast('No hay nada que rehacer'); undo.push(JSON.stringify(tab)); Object.assign(tab, JSON.parse(redo.pop())); st.col = Math.min(st.col, tab.cols.length - 1); changed(); };
 
     // ── mástil con la escala
-    const fb = new Fretboard({ height: isMobile() ? 200 : 250, frets: isMobile() ? 12 : 17, lefty: S.lefty, live: true, onTap: (s, f) => putNote(s, f) });
+    const fb = new Fretboard({ height: isMobile() ? 150 : 170, frets: isMobile() ? 12 : 17, lefty: S.lefty, live: true, onTap: (s, f) => putNote(s, f) });
     const syncFb = (ci) => {
       const sc = scaleOf(tab); const marks = [];
       let cpcs = null; const bkc = tab.backing && tab.backing.chords && tab.backing.chords.length ? (() => { const bsx = bars(tab); const bi = bsx.findIndex(b => b.cols.includes(ci != null ? ci : st.col)); return bi >= 0 ? tab.backing.chords[bi % tab.backing.chords.length] : null; })() : null;
@@ -391,33 +405,41 @@
     const setDur = d => { st.dur = d; const c = cur(); snap(); c.d = d; changed(); };
 
     // ── barra de herramientas
-    const toolBox = h('div', { class: 'panel pad tab-tools' });
+    // ── barra de figuras y técnicas (fija a la izquierda en PC y tablet; tira deslizable en el móvil), como en Guitar Pro
+    const toolBox = h('div', { class: 'panel gp-pal' });
+    const padBox = h('div', { class: 'gp-pad' });
+    const NSV = (d, rest) => { // icono de figura dibujado (no depende de las fuentes del sistema)
+      const W = 22, H = 30; let g = '';
+      if (rest) g = d <= 2 ? `<rect x="6" y="${d === 1 ? 11 : 13}" width="10" height="4" fill="currentColor"/><line x1="3" y1="${d === 1 ? 11 : 17}" x2="19" y2="${d === 1 ? 11 : 17}" stroke="currentColor" stroke-width="1.4"/>` : d === 4 ? '<path d="M9 5 L14 11 L9 16 L14 22 Q8 20 10 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>' : `<circle cx="9" cy="12" r="2.6" fill="currentColor"/><path d="M9 14 Q13 14 15 10 L9 26" fill="none" stroke="currentColor" stroke-width="1.8"/>${d >= 16 ? '<circle cx="8" cy="18" r="2.4" fill="currentColor"/>' : ''}`;
+      else { const fill = d >= 4 ? 'currentColor' : 'none'; g = `<ellipse cx="9" cy="23" rx="5" ry="3.6" transform="rotate(-20 9 23)" fill="${fill}" stroke="currentColor" stroke-width="1.6"/>`;
+        if (d >= 2) g += '<line x1="13.6" y1="22" x2="13.6" y2="3" stroke="currentColor" stroke-width="1.6"/>';
+        const fl = d >= 32 ? 3 : d >= 16 ? 2 : d >= 8 ? 1 : 0; for (let k = 0; k < fl; k++) g += `<path d="M13.6 ${3 + k * 5} Q20 ${7 + k * 5} 18 ${13 + k * 5}" fill="none" stroke="currentColor" stroke-width="1.7"/>`; }
+      const el = document.createElement('span'); el.className = 'gp-ico'; el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${g}</svg>`; return el;
+    };
     const syncTools = () => {
-      toolBox.innerHTML = ''; const c = cur(); const n = noteAt(); const t = n ? n.t || {} : {};
-      const durRow = h('div', { class: 'row' }, h('span', { class: 'lbl tl-l' }, 'Figura'),
-        ...DURS.map(([d, sym, nm]) => h('button', { class: 'btn sm dur' + (c.d === d ? ' on' : ''), title: nm, onclick: () => setDur(d) }, h('span', { class: 'dsym' }, sym), h('small', null, nm))),
-        h('button', { class: 'btn sm' + (c.dot ? ' on' : ''), title: 'Puntillo (.)', onclick: () => { snap(); c.dot = !c.dot; changed(); } }, '• Puntillo'),
-        h('button', { class: 'btn sm' + (c.tri ? ' on' : ''), title: 'Tresillo (3)', onclick: () => { snap(); c.tri = !c.tri; changed(); } }, '³ Tresillo'),
-        h('button', { class: 'btn sm', title: 'Silencio (R)', onclick: () => { snap(); c.notes = []; st.col++; ensureCol(st.col); changed(); } }, '𝄽 Silencio'));
-      const techRow = h('div', { class: 'row' }, h('span', { class: 'lbl tl-l' }, 'Técnica'),
-        ...TECHS.map(([k, lbl, tip]) => { const on = k === 'b05' ? t.b === 0.5 : k === 'b1' ? t.b === 1 : k === 'b15' ? t.b === 1.5 : k === 'b2' ? t.b === 2 : !!t[k]; return h('button', { class: 'btn sm tech' + (on ? ' on' : ''), title: tip, onclick: () => setTech(k) }, lbl); }),
-        h('button', { class: 'btn sm tech' + (c.strum === 'D' ? ' on' : ''), title: 'Rasguear esta columna hacia abajo', onclick: () => { snap(); c.strum = c.strum === 'D' ? null : 'D'; changed(); playColumn(st.col); } }, 'Rasgueo ↓'),
-        h('button', { class: 'btn sm tech' + (c.strum === 'U' ? ' on' : ''), title: 'Rasguear esta columna hacia arriba', onclick: () => { snap(); c.strum = c.strum === 'U' ? null : 'U'; changed(); playColumn(st.col); } }, 'Rasgueo ↑'));
-      const pad = h('div', { class: 'fretpad' }, h('span', { class: 'lbl tl-l' }, 'Traste en ' + SNAME[st.s]), ...Array.from({ length: 25 }, (_, f) => h('button', { class: 'btn sm fp' + (n && n.f === f ? ' on' : ''), onclick: () => putNote(st.s, f) }, String(f))));
-      const strRow = h('div', { class: 'row' }, h('span', { class: 'lbl tl-l' }, 'Cuerda'), seg(Array.from({ length: TUN.length }, (_, i) => (TUN.length - i) + 'ª ' + SNAME[i]), Math.min(st.s, TUN.length - 1), i => { st.s = i; draw(); syncTools(); }),
-        toggle('Avanzar al poner nota', st.adv, x => st.adv = x), toggle('Ver escala', st.showScale, x => { st.showScale = x; syncFb(); }),
-        h('button', { class: 'btn sm', onclick: () => { snap(); tab.cols.splice(st.col, 0, mkCol(st.dur)); changed(); } }, '+ Columna'),
-        h('button', { class: 'btn sm', onclick: () => delNote() }, icon('trash'), 'Borrar'),
-        h('button', { class: 'btn sm gold', onclick: () => progPicker((its, pr, stName) => { arpDlg(its.map(it => ({ root: it.rootPc, q: it.q, shape: Math.max(0, V.forChord(it.rootPc, it.q).findIndex(f => f.join() === it.frets.join())) }))); }) }, '🎸 Arpegiar una progresión'),
-        h('button', { class: 'btn sm', onclick: () => arpDlg() }, 'Arpegiar acordes…'),
-        h('button', { class: 'btn sm primary', title: 'Toca una melodía, un lick o un arpegio con la guitarra y se escriben las notas', onclick: e => G.UI.menuAt(e.currentTarget, [{ header: 'Grabar con la guitarra' }, { label: '🎤 Por compases: desde el compás ' + (curBarIdx() + 1) + ' (sustituye lo que haya)', run: () => recBars(curBarIdx()) }, { label: '🎤 Al final de la tablatura (compás nuevo)', run: () => recBars(bars(tab).filter(b => b.cols.some(ci => tab.cols[ci] && tab.cols[ci].notes.length)).length) }, { label: '🎤 Donde está el cursor (inserta las notas)', run: () => recNotes() }]) }, '🎤 Grabar con la guitarra'),
-        h('button', { class: 'btn sm', onclick: e => toolsMenu(e) }, '⋯ Más'));
-      const gridRow = h('div', { class: 'row' }, h('span', { class: 'lbl tl-l' }, 'Rejilla'),
-        seg(['♩ Negras', '♪ Corcheas', '♬ Semicorch.', '𝅘𝅥𝅯 Fusas'], [4, 8, 16, 32].indexOf(st.dur) < 0 ? 1 : [4, 8, 16, 32].indexOf(st.dur), i => { st.dur = [4, 8, 16, 32][i]; syncTools(); }),
-        toggle('Tresillos', st.tri, x => { st.tri = x; }),
-        h('span', { class: 'lbl', style: { marginLeft: '10px' } }, 'Tamaño'), seg(['S', 'M', 'L', 'XL'], [0.75, 1, 1.3, 1.7].indexOf(st.zoom), i => { st.zoom = [0.75, 1, 1.3, 1.7][i]; draw(); }),
-        h('span', { class: 'small muted' }, 'La rejilla es la figura con la que se escriben las notas nuevas.'));
-      toolBox.append(gridRow, durRow, techRow, strRow, pad);
+      toolBox.innerHTML = ''; padBox.innerHTML = ''; const c = cur(); const n = noteAt(); const t = n ? n.t || {} : {};
+      const grp = (title, ...els) => h('div', { class: 'gp-g' }, h('div', { class: 'gp-gt' }, title), h('div', { class: 'gp-gb' }, ...els));
+      const B = (on, title, content, fn, cls) => h('button', { class: 'gp-b' + (on ? ' on' : '') + (cls ? ' ' + cls : ''), title, onclick: fn }, content);
+      const durs = DURS.map(([d, , nm]) => B(c.d === d && c.notes.length, nm + ' (+ acorta, − alarga)', NSV(d), () => setDur(d)));
+      const restB = B(!c.notes.length, 'Silencio (R)', NSV(c.d, true), () => { snap(); c.notes = []; st.col++; ensureCol(st.col); changed(); });
+      const dotB = B(c.dot, 'Puntillo (.)', h('b', null, '•'), () => { snap(); c.dot = !c.dot; changed(); });
+      const triB = B(c.tri, 'Tresillo (/)', h('b', null, '³'), () => { snap(); c.tri = !c.tri; st.tri = c.tri; changed(); });
+      const tOn = k => k === 'b05' ? t.b === 0.5 : k === 'b1' ? t.b === 1 : k === 'b15' ? t.b === 1.5 : k === 'b2' ? t.b === 2 : !!t[k];
+      const SHORT = { h: 'H/P', sl: '⟋', b05: '↑½', b1: '↑1', b15: '↑1½', b2: '↑2', br: '↑↓', pb: 'PB', pr: 'PR', v: '∿', pm: 'P.M.', x: '✕', harm: '◇', tap: 'T', lr: 'l.r.', acc: '>', gh: '( )' };
+      const KEY = { h: 'H', sl: 'S', b1: 'B', v: 'V', pm: 'P', x: 'X', harm: '<', tap: 'T', lr: 'L', acc: 'A', gh: 'O' };
+      const techs = TECHS.map(([k, lbl, tip]) => B(tOn(k), lbl + ' · ' + tip + (KEY[k] ? ' (' + KEY[k] + ')' : ''), SHORT[k] || lbl, () => setTech(k), 'tech'));
+      const strD = B(c.strum === 'D', 'Rasguear esta columna hacia abajo', '↓', () => { snap(); c.strum = c.strum === 'D' ? null : 'D'; changed(); playColumn(st.col); }, 'tech');
+      const strU = B(c.strum === 'U', 'Rasguear esta columna hacia arriba', '↑', () => { snap(); c.strum = c.strum === 'U' ? null : 'U'; changed(); playColumn(st.col); }, 'tech');
+      toolBox.append(
+        grp('Figura', ...durs, dotB, triB, restB),
+        grp('Técnica', ...techs, strD, strU),
+        grp('Editar', B(false, 'Insertar un tiempo (Insert)', '＋', () => { snap(); tab.cols.splice(st.col, 0, mkCol(st.dur)); changed(); }), B(false, 'Borrar nota (Supr)', icon('trash'), () => delNote()),
+          B(st.adv, 'Avanzar solo al tocar el mástil', '⇥', () => { st.adv = !st.adv; syncTools(); }), B(st.staff !== false, 'Ver pentagrama', '𝄚', () => { st.staff = st.staff === false; draw(); syncTools(); }),
+          B(st.showScale, 'Ver la escala en el mástil', '◉', () => { st.showScale = !st.showScale; syncFb(); syncTools(); }), B(false, 'Más herramientas: arpegiar, fraseos, armonizar, transponer…', '⋯', e => toolsMenu(e))));
+      // trastes y cuerda en pantalla (en táctil no hay teclado)
+      padBox.append(h('div', { class: 'row', style: { gap: '6px' } }, h('span', { class: 'lbl' }, 'Cuerda'), seg(Array.from({ length: TUN.length }, (_, i) => (TUN.length - i) + 'ª ' + SNAME[i]), Math.min(st.s, TUN.length - 1), i => { st.s = i; draw(); syncFb(); syncTools(); })),
+        h('div', { class: 'fretpad' }, h('span', { class: 'lbl' }, 'Traste'), ...Array.from({ length: 25 }, (_, f) => h('button', { class: 'btn sm fp' + (n && n.f === f ? ' on' : ''), onclick: () => putNote(st.s, f, true) }, String(f)))),
+        h('div', { class: 'small muted gp-keys' }, 'Teclado como en Guitar Pro: números = traste · ←→ tiempo · ↑↓ cuerda · Ctrl+←→ compás · + acorta y − alarga la figura · . puntillo · / tresillo · R silencio · H S B V P X L T A O = técnicas · Insert / Supr · Espacio = ▶'));
     };
     const toolsMenu = e => menu(e.clientX, e.clientY, [{ header: 'Herramientas' },
       { label: '🎸 Arpegiar o rasguear acordes…', run: () => arpDlg() }, { label: '♪ Insertar fraseo de la biblioteca…', run: () => insLick() },
@@ -608,9 +630,28 @@
     let layout = [], bkLayout = [];
     const COLW = c => Math.max(isMobile() ? 24 : 28, { 1: 92, 2: 66, 4: 48, 8: 36, 16: 30, 32: 27 }[c.d] * (c.dot ? 1.15 : 1)) * (drawZoom || st.zoom);
     let drawZoom = 0;
+    // ── pentagrama (como en Guitar Pro: partitura arriba y tablatura abajo). La guitarra se escribe una octava más alta de lo que suena.
+    const keySig = () => { const minor = /menor|e[óo]lic|d[óo]ric|frigi|locri|blues/i.test(tab.scale || ''); const M = T.mod12(tab.key + (minor ? 3 : 0)); return { 0: 0, 7: 1, 2: 2, 9: 3, 4: 4, 11: 5, 6: 6, 1: -5, 8: -4, 3: -3, 10: -2, 5: -1 }[M]; };
+    const SH_L = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6], SH_A = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0], FL_L = [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6], FL_A = [0, -1, 0, -1, 0, 0, -1, 0, -1, 0, -1, 0];
+    const spell = (midi, ks) => { const w = midi + 12, pc = T.mod12(w), oct = Math.floor(w / 12) - 1; const L = ks >= 0 ? SH_L : FL_L, A = ks >= 0 ? SH_A : FL_A; return { step: oct * 7 + L[pc], letter: L[pc], acc: A[pc] }; };
+    const ksAcc = ks => { const a = [0, 0, 0, 0, 0, 0, 0]; const SO = [3, 0, 4, 1, 5, 2, 6], FO = [6, 2, 5, 1, 4, 0, 3]; for (let i = 0; i < Math.abs(ks); i++) a[ks > 0 ? SO[i] : FO[i]] = ks > 0 ? 1 : -1; return a; };
+    const drawClef = (c, x, yG, LS) => { // clave de sol dibujada (no depende de fuentes)
+      c.save(); c.strokeStyle = '#dfe4ff'; c.lineWidth = 1.7; c.lineCap = 'round'; const u = LS;
+      c.beginPath(); c.moveTo(x + 6, yG + 3.4 * u); c.bezierCurveTo(x + 9, yG + 3.9 * u, x + 3, yG + 4.6 * u, x + 1.5, yG + 3.7 * u);
+      c.moveTo(x + 6.5, yG + 3.4 * u); c.lineTo(x + 7.5, yG - 4.6 * u); c.bezierCurveTo(x + 8, yG - 5.6 * u, x + 12, yG - 5.2 * u, x + 10.5, yG - 3.6 * u);
+      c.bezierCurveTo(x + 9, yG - 1.8 * u, x - 0.5, yG - 0.2 * u, x + 0.5, yG + 1.3 * u); c.bezierCurveTo(x + 1.5, yG + 2.6 * u, x + 11, yG + 2.4 * u, x + 11, yG + 0.6 * u);
+      c.bezierCurveTo(x + 11, yG - 0.6 * u, x + 6, yG - 1 * u, x + 4.5, yG + 0.2 * u); c.stroke(); c.restore(); };
+    const accGlyph = (c, a, x, y) => { c.fillStyle = '#dfe4ff'; c.font = '700 15px ' + getComputedStyle(document.body).fontFamily; c.textAlign = 'center'; c.fillText(a > 0 ? '♯' : a < 0 ? '♭' : '♮', x, y + 5); };
+    const restGlyph = (c, d, x, yTop, LS) => { c.save(); c.fillStyle = c.strokeStyle = 'rgba(223,228,255,.85)'; c.lineWidth = 2;
+      if (d === 1) c.fillRect(x - 5, yTop + LS, 10, LS / 2); else if (d === 2) c.fillRect(x - 5, yTop + 2 * LS - LS / 2, 10, LS / 2);
+      else if (d === 4) { c.beginPath(); c.moveTo(x - 2, yTop + 0.6 * LS); c.lineTo(x + 3, yTop + 1.5 * LS); c.lineTo(x - 2, yTop + 2.3 * LS); c.lineTo(x + 3, yTop + 3.1 * LS); c.quadraticCurveTo(x - 4, yTop + 2.9 * LS, x, yTop + 3.9 * LS); c.stroke(); }
+      else { const fl = d >= 32 ? 3 : d >= 16 ? 2 : 1; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x + 4, yTop + 1.2 * LS); c.lineTo(x - 1, yTop + (2.6 + fl * 0.5) * LS); c.stroke(); for (let k = 0; k < fl; k++) { c.beginPath(); c.arc(x - 2 - k * 1.5, yTop + (1.4 + k) * LS, 1.9, 0, 7); c.fill(); c.beginPath(); c.moveTo(x - 2 - k * 1.5, yTop + (1.4 + k) * LS); c.quadraticCurveTo(x + 1, yTop + (1.8 + k) * LS, x + 4 - k, yTop + (1.2 + k) * LS); c.stroke(); } }
+      c.restore(); };
     function draw(target, width, print) {
       const cv2 = target || cv; const W = width || wrap.clientWidth - 24; if (W <= 0) return;
-      const d = target ? 2 : devicePixelRatio || 1; const DIAG = print ? 62 : 0; const BK = tab.backing && tab.backing.chords && tab.backing.chords.length ? 66 : 0; const TOP = 56 + DIAG, GAP = 17, RH = TOP + GAP * 5 + 70 + BK; const X0 = 36;
+      const d = target ? 2 : devicePixelRatio || 1; const DIAG = print ? 62 : 0; const BK = tab.backing && tab.backing.chords && tab.backing.chords.length ? 66 : 0;
+      const STAFF = st.staff !== false, LS = 7, NOT = STAFF ? 122 : 0, KS = keySig(), KSA = ksAcc(KS);
+      const TOP = 56 + DIAG + NOT, GAP = 17, RH = TOP + GAP * 5 + (STAFF ? 34 : 70) + BK; const X0 = 36 + (STAFF ? 30 + Math.abs(KS) * 7 : 0);
       const bs = bars(tab); const rows = [[]]; let x = X0;
       for (const b of bs) { const bw = b.cols.reduce((a, ci) => a + COLW(tab.cols[ci]), 0) + 18; if (x + bw > W && rows[rows.length - 1].length) { rows.push([]); x = X0; } rows[rows.length - 1].push({ b, x, w: bw }); x += bw; }
       const H = rows.length * RH + 10;
@@ -624,9 +665,28 @@
         const xEnd = row.length ? row[row.length - 1].x + row[row.length - 1].w : X0;
         c.strokeStyle = 'rgba(200,210,255,.28)'; c.lineWidth = 1;
         for (let s = 0; s < NS; s++) { c.beginPath(); c.moveTo(X0 - 6, sy(s)); c.lineTo(xEnd, sy(s)); c.stroke(); }
+        const sTop = ri * RH + DIAG + 36, sBot = sTop + 4 * LS; const stepY = st2 => sBot - (st2 - 30) * LS / 2;
+        if (STAFF) {
+          c.strokeStyle = 'rgba(223,228,255,.55)'; c.lineWidth = 1; for (let k = 0; k < 5; k++) { c.beginPath(); c.moveTo(6, sTop + k * LS); c.lineTo(xEnd, sTop + k * LS); c.stroke(); }
+          c.beginPath(); c.moveTo(6, sTop); c.lineTo(6, sBot); c.stroke();
+          drawClef(c, 10, sBot - LS, LS);
+          const KSP = KS > 0 ? [38, 35, 39, 36, 33, 37, 34] : [34, 37, 33, 36, 32, 35, 31]; for (let k = 0; k < Math.abs(KS); k++) accGlyph(c, KS, 34 + k * 7, stepY(KSP[k]));
+          if (ri === 0) { c.fillStyle = '#eef1ff'; c.font = '800 13px Outfit'; c.textAlign = 'center'; const tx = X0 - 8; c.fillText(String(tab.beats), tx, sTop + 2 * LS - 2); c.fillText(String(tab.unit), tx, sBot - 1); }
+        }
         if (ri === 0) { c.fillStyle = LBL; c.font = '800 15px Outfit'; c.textAlign = 'left'; c.fillText(tab.beats + '/' + tab.unit, X0 - 32, y0 - 24); }
         for (const { b, x: bx, w } of row) {
           const bi = bs.indexOf(b);
+          // pentagrama: barra de compás, alteraciones del compás y grupos de corcheas unidas por barra (como en Guitar Pro)
+          const accMem = {}, grpOf = {}, stemInfo = {};
+          if (STAFF) {
+            c.strokeStyle = 'rgba(223,228,255,.55)'; c.lineWidth = 1; c.beginPath(); c.moveTo(bx + w, sTop); c.lineTo(bx + w, sBot); c.stroke();
+            let gcur = []; const flush = () => { if (gcur.length > 1) gcur.forEach(ci => grpOf[ci] = gcur); gcur = []; };
+            b.cols.forEach(ci => { const col = tab.cols[ci]; const ok = col.notes.length && col.d >= 8; const beat = Math.floor(qPos(ci) / beatQ() + 1e-6);
+              if (ok && gcur.length && Math.floor(qPos(gcur[gcur.length - 1]) / beatQ() + 1e-6) === beat && !!tab.cols[gcur[0]].tri === !!col.tri) gcur.push(ci); else { flush(); if (ok) gcur.push(ci); } }); flush();
+          }
+          const headsOf = col => col.notes.map(n => spell(midiOf(n), KS)).sort((p1, p2) => p1.step - p2.step);
+          const dirOf = ci => { const g = grpOf[ci] || [ci]; const all = g.flatMap(k => headsOf(tab.cols[k]).map(x => x.step)); return all.length ? all.reduce((a2, b2) => a2 + b2, 0) / all.length < 34 : true; };
+          const beamY = (ci, up) => { const g = grpOf[ci] || [ci]; const ys = g.map(k => { const hs = headsOf(tab.cols[k]); return up ? stepY(hs[hs.length - 1].step) - 3.5 * LS : stepY(hs[0].step) + 3.5 * LS; }); return up ? Math.min(...ys, sTop + 2 * LS) : Math.max(...ys, sTop + 2 * LS); };
           c.strokeStyle = 'rgba(200,210,255,.55)'; c.beginPath(); c.moveTo(bx + w, sy(NS - 1)); c.lineTo(bx + w, sy(0)); c.stroke();
           c.fillStyle = 'rgba(180,190,230,.5)'; c.font = '600 10px Outfit'; c.textAlign = 'left'; c.fillText(String(bi + 1), bx + 2, sy(NS - 1) - 8);
           if (b.open && !print) { c.fillStyle = 'rgba(255,200,87,.06)'; c.fillRect(bx, sy(NS - 1) - 4, w, GAP * (NS - 1) + 8); }
@@ -644,6 +704,34 @@
             if (target) { /* sin cursor al imprimir */ } else if (isPlay) { c.fillStyle = 'rgba(255,200,87,.18)'; c.fillRect(cx, y0 - 40, cw, RH - 24); }
             if (isCur && !target) { c.fillStyle = 'rgba(62,230,255,.12)'; c.fillRect(cx + 1, sy(NS - 1) - GAP / 2, cw - 2, GAP * NS); c.strokeStyle = '#3ee6ff'; c.lineWidth = 1.5; c.strokeRect(mx - 11, sy(st.s) - 8.5, 22, 17); }
             if (col.chord && !print) { c.fillStyle = '#ffc857'; c.font = '700 12px Outfit'; c.textAlign = 'left'; c.fillText(col.chord, cx + 2, y0 - 26); }
+            if (STAFF) { // notas en el pentagrama
+              if (layout.length && !target) { const L2 = layout[layout.length - 1]; if (L2.ci === ci) L2.ys0 = sTop - 4 * LS; }
+              const hs = headsOf(col);
+              if (!hs.length) restGlyph(c, col.d, mx, sTop, LS);
+              else {
+                const up = dirOf(ci); const hx = mx; c.strokeStyle = 'rgba(223,228,255,.7)'; c.lineWidth = 1;
+                const lo = hs[0].step, hi = hs[hs.length - 1].step;
+                for (let st2 = 28; st2 >= lo; st2 -= 2) { c.beginPath(); c.moveTo(hx - 8, stepY(st2)); c.lineTo(hx + 8, stepY(st2)); c.stroke(); }
+                for (let st2 = 40; st2 <= hi; st2 += 2) { c.beginPath(); c.moveTo(hx - 8, stepY(st2)); c.lineTo(hx + 8, stepY(st2)); c.stroke(); }
+                const colr = isPlay ? '#ffc857' : isCur ? '#3ee6ff' : '#eef1ff';
+                hs.forEach((hd, k) => {
+                  const y = stepY(hd.step); const shift = k > 0 && hd.step - hs[k - 1].step === 1 && !hs[k - 1].sh ? (hd.sh = 1, up ? 9 : -9) : 0;
+                  const eff = accMem[hd.step] != null ? accMem[hd.step] : KSA[hd.letter];
+                  if (eff !== hd.acc) { accGlyph(c, hd.acc, hx - 12 - (shift < 0 ? 9 : 0), y); accMem[hd.step] = hd.acc; }
+                  c.save(); c.translate(hx + shift, y); c.rotate(-0.35); c.beginPath(); c.ellipse(0, 0, 4.6, 3.3, 0, 0, 7);
+                  if (col.d >= 4) { c.fillStyle = colr; c.fill(); } else { c.strokeStyle = colr; c.lineWidth = 1.6; c.stroke(); } c.restore();
+                  if (col.dot) { c.fillStyle = colr; c.beginPath(); c.arc(hx + 9 + Math.max(0, shift), y - ((hd.step % 2 === 0) ? LS / 2 : 0), 1.6, 0, 7); c.fill(); }
+                });
+                if (col.d >= 2) {
+                  const sx = up ? hx + 4.3 : hx - 4.3; const yEnd = grpOf[ci] ? beamY(ci, up) : (up ? stepY(hi) - 3.5 * LS : stepY(lo) + 3.5 * LS);
+                  c.strokeStyle = colr; c.lineWidth = 1.3; c.beginPath(); c.moveTo(sx, up ? stepY(lo) : stepY(hi)); c.lineTo(sx, yEnd); c.stroke();
+                  const flags = col.d >= 32 ? 3 : col.d >= 16 ? 2 : col.d >= 8 ? 1 : 0;
+                  stemInfo[ci] = { x: sx, y: yEnd, up, flags };
+                  if (flags && !grpOf[ci]) for (let k = 0; k < flags; k++) { const yy = yEnd + (up ? k * 5 : -k * 5); c.beginPath(); c.moveTo(sx, yy); c.quadraticCurveTo(sx + 9, yy + (up ? 6 : -6), sx + 6, yy + (up ? 14 : -14)); c.stroke(); }
+                }
+              }
+              if (col.tri && (!grpOf[ci] || grpOf[ci][0] === ci)) { c.fillStyle = 'rgba(223,228,255,.8)'; c.font = '700 10px Outfit'; c.textAlign = 'center'; c.fillText('3', mx, sTop - 3.2 * LS); }
+            }
             // técnicas encima de la tablatura
             let above = y0 - 12;
             const notes = [...col.notes].sort((a, b2) => b2.s - a.s);
@@ -675,7 +763,8 @@
               }
             }
             if (!col.notes.length) { c.fillStyle = 'rgba(200,210,255,.35)'; c.font = '700 14px Outfit'; c.fillText(col.d <= 2 ? '▬' : col.d === 4 ? '𝄽' : col.d === 8 ? '𝄾' : '𝄿', mx, sy(2) + 5); }
-            // ritmo debajo
+            // ritmo debajo (solo sin pentagrama: con pentagrama el ritmo se lee arriba, como en Guitar Pro)
+            if (!STAFF) {
             const ry = sy(0) + 16; c.strokeStyle = col.notes.length ? '#c9d0f0' : 'rgba(200,210,255,.35)'; c.fillStyle = c.strokeStyle; c.lineWidth = 1.3;
             if (col.d >= 2) { c.beginPath(); c.moveTo(mx, ry); c.lineTo(mx, ry + 26); c.stroke(); }
             const flags = col.d >= 32 ? 3 : col.d >= 16 ? 2 : col.d >= 8 ? 1 : 0;
@@ -689,8 +778,14 @@
             if (col.d === 1 || col.d === 2) { c.beginPath(); c.arc(mx, ry + 30, 3, 0, 7); col.d === 1 ? c.stroke() : c.stroke(); }
             if (col.dot) { c.beginPath(); c.arc(mx + 6, ry + 24, 1.8, 0, 7); c.fill(); }
             if (col.tri) { c.font = '700 9px Outfit'; c.fillText('3', mx, ry + 40); }
+            }
             cx += cw;
           });
+          // barras de las corcheas en el pentagrama
+          if (STAFF) { const done = new Set(); b.cols.forEach(ci => { const g = grpOf[ci]; if (!g || done.has(g)) return; done.add(g);
+            const pts = g.map(k => stemInfo[k]).filter(Boolean); if (pts.length < 2) return; c.fillStyle = '#eef1ff';
+            for (let lv = 0; lv < 3; lv++) for (let k = 0; k < pts.length; k++) { const p1 = pts[k], p2 = pts[k + 1]; if (p1.flags <= lv) continue; const yy = p1.up ? p1.y + lv * 5 : p1.y - lv * 5 - 3;
+              if (p2 && p2.flags > lv) c.fillRect(p1.x, yy, p2.x - p1.x + 1, 3); else if (!(k > 0 && pts[k - 1].flags > lv)) c.fillRect(k + 1 < pts.length ? p1.x : p1.x - 7, yy, 7, 3); } }); }
         }
       });
     }
@@ -708,33 +803,43 @@
             { label: 'Vaciar el compás', run: () => { snap(); setBar(bh.bi, emptyBarCols()); changed(); } },
             { label: '▶ Escuchar', run: () => soundChord(V.forChord(ch.root, ch.q)[ch.shape || 0]) }, { label: 'Otra forma (digitación)', run: () => { snap(); ch.shape = ((ch.shape || 0) + 1) % V.forChord(ch.root, ch.q).length; changed(); } }] },
           nc => { snap(); ch.root = nc.root; ch.q = nc.q; ch.shape = 0; changed(); soundChord(V.forChord(nc.root, nc.q)[0]); }); return; }
-      const hit = layout.find(Lx => x >= Lx.x0 && x < Lx.x1 && y >= Lx.y0 - 30 && y <= Lx.y1 + 40); if (!hit) return;
-      st.col = hit.ci; let s = 0, bd = 1e9; for (let k = 0; k < TUN.length; k++) { const dd = Math.abs(hit.sy(k) - y); if (dd < bd) { bd = dd; s = k; } } st.s = s;
+      const hit = layout.find(Lx => x >= Lx.x0 && x < Lx.x1 && y >= (Lx.ys0 != null ? Lx.ys0 : Lx.y0 - 30) && y <= Lx.y1 + 40); if (!hit) return;
+      st.col = hit.ci; if (y >= hit.y0 - 30) { let s = 0, bd = 1e9; for (let k = 0; k < TUN.length; k++) { const dd = Math.abs(hit.sy(k) - y); if (dd < bd) { bd = dd; s = k; } } st.s = s; }
       draw(); syncFb(); syncTools(); cv.focus();
       const n = noteAt(); if (n) Audio.note(midiOf(n), 0, 0.8);
     });
     // teclado
-    let digitT = 0, digitBuf = '';
+    let digitT = 0, digitBuf = '', digitCol = -1, digitS = -1;
     const keyH = e => {
-      if (!v.isConnected) { document.removeEventListener('keydown', keyH); return; }
+      // un solo oyente del teclado: antes cada vez que se repintaba la pantalla se añadía otro y una tecla actuaba dos o tres veces
+      if (self._keyH !== keyH || S.screen !== 'tablatura' || st.mode !== 0) return;
       if (e.target.matches('input, textarea, select') || document.querySelector('.scrim')) return;
       const k = e.key;
       if (e.ctrlKey && k.toLowerCase() === 'z') { e.preventDefault(); return doUndo(); }
       if (e.ctrlKey && k.toLowerCase() === 'y') { e.preventDefault(); return doRedo(); }
       if (e.ctrlKey && k.toLowerCase() === 'c') { e.preventDefault(); return copyCol(); }
       if (e.ctrlKey && k.toLowerCase() === 'v') { e.preventDefault(); return pasteCol(); }
-      if (/^[0-9]$/.test(k)) { e.preventDefault(); const now = performance.now(); if (now - digitT < 700 && digitBuf.length === 1 && +(digitBuf + k) <= 24) { digitBuf += k; undo.pop(); const c = cur(); if (st.adv && !noteAt()) { st.col = Math.max(0, st.col - 1); } putNote(st.s, +digitBuf); } else { digitBuf = k; putNote(st.s, +k); } digitT = now; return; }
-      const map = { ArrowUp: () => { st.s = Math.min(5, st.s + 1); }, ArrowDown: () => { st.s = Math.max(0, st.s - 1); }, ArrowRight: () => { st.col++; ensureCol(st.col); }, ArrowLeft: () => { st.col = Math.max(0, st.col - 1); } };
+      // como en Guitar Pro: el número escribe el traste en el tiempo actual (dos cifras seguidas = traste 10–24) y → pasa al siguiente.
+      // Con el teclado el cursor no avanza solo: así nunca se juntan ni se descolocan notas tecleadas deprisa.
+      if (/^[0-9]$/.test(k) && !e.ctrlKey && !e.altKey) { e.preventDefault(); const now = performance.now();
+        if (now - digitT < 900 && digitBuf.length === 1 && digitCol === st.col && digitS === st.s && +(digitBuf + k) <= 24) { digitBuf += k; undo.pop(); putNote(st.s, +digitBuf, true); }
+        else { digitBuf = k; putNote(st.s, +k, true); }
+        digitT = now; digitCol = st.col; digitS = st.s; return; }
+      if (e.ctrlKey && (k === 'ArrowRight' || k === 'ArrowLeft')) { e.preventDefault(); const bs2 = bars(tab); const bi2 = Math.max(0, bs2.findIndex(b2 => b2.cols.includes(st.col))); const nb = bi2 + (k === 'ArrowRight' ? 1 : -1);
+        if (nb >= bs2.length) { st.col = tab.cols.length; ensureCol(st.col); } else if (nb >= 0) st.col = bs2[nb].cols[0]; draw(); syncFb(); syncTools(); return; }
+      if (k === 'Home' || k === 'End') { e.preventDefault(); st.col = k === 'Home' ? 0 : tab.cols.length - 1; draw(); syncFb(); syncTools(); return; }
+      const map = { ArrowUp: () => { st.s = Math.min(TUN.length - 1, st.s + 1); }, ArrowDown: () => { st.s = Math.max(0, st.s - 1); }, ArrowRight: () => { st.col++; ensureCol(st.col); }, ArrowLeft: () => { st.col = Math.max(0, st.col - 1); } };
       if (map[k]) { e.preventDefault(); map[k](); draw(); syncFb(); syncTools(); return; }
       if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); return delNote(); }
-      const techKeys = { h: 'h', p: 'h', s: 'sl', '/': 'sl', b: 'b1', v: 'v', m: 'pm', x: 'x', '<': 'harm', t: 'tap', l: 'lr', '>': 'acc', g: 'gh' };
+      const techKeys = { h: 'h', s: 'sl', b: 'b1', v: 'v', p: 'pm', m: 'pm', x: 'x', '<': 'harm', t: 'tap', l: 'lr', '>': 'acc', a: 'acc', g: 'gh', o: 'gh' };
       if (techKeys[k.toLowerCase()] && !e.ctrlKey && !e.altKey) { e.preventDefault(); return setTech(techKeys[k.toLowerCase()]); }
-      if (k === '.') { e.preventDefault(); snap(); cur().dot = !cur().dot; return changed(); }
+      if (k === '.' || k === '%') { e.preventDefault(); snap(); cur().dot = !cur().dot; return changed(); }
+      if (k === '/') { e.preventDefault(); snap(); cur().tri = !cur().tri; st.tri = cur().tri; return changed(); } // tresillo, como en Guitar Pro
       if (k === 'r' || k === 'R') { e.preventDefault(); snap(); cur().notes = []; st.col++; ensureCol(st.col); return changed(); }
-      if (k === '+' || k === '-') { e.preventDefault(); const i = DURS.findIndex(x => x[0] === cur().d); const ni = Math.max(0, Math.min(DURS.length - 1, i + (k === '+' ? -1 : 1))); return setDur(DURS[ni][0]); }
+      if (k === '+' || k === '-') { e.preventDefault(); const i = DURS.findIndex(x => x[0] === cur().d); const ni = Math.max(0, Math.min(DURS.length - 1, i + (k === '+' ? 1 : -1))); return setDur(DURS[ni][0]); }
       if (k === 'Insert') { e.preventDefault(); snap(); tab.cols.splice(st.col, 0, mkCol(st.dur)); return changed(); }
     };
-    document.addEventListener('keydown', keyH);
+    if (self._keyH) document.removeEventListener('keydown', self._keyH); self._keyH = keyH; document.addEventListener('keydown', keyH);
     new ResizeObserver(() => draw()).observe(wrap);
 
     // ── biblioteca, guardar, compartir, Componer
@@ -803,10 +908,12 @@
       App.go('componer'); toast('«' + tab.name + '» añadida a tu canción como sección «Solo» (' + bs.length + ' compases)');
     };
 
-    const tipT = G.Help && G.Help.howto('frases', 'Cómo escribir una frase o un lick', ['Pulsa <b>Acordes de fondo</b> y elige una progresión de la app: los acordes irán debajo y sonarán de acompañamiento.', '<b>Toca un traste en el mástil</b> para escribir la nota (las notas del acorde se ven iluminadas). Elige la figura en <b>Rejilla</b>.', 'Selecciona una nota y añade <b>técnicas</b> (bend, ligado, slide, vibrato…). Pulsa <b>▶</b> para oírla.'], 'tablatura');
-    v.append(h('div', { class: 'stack' }, tipT, head,
-      h('div', { class: 'panel', style: { padding: '12px' } }, h('div', { class: 'ttl' }, 'Mástil · toca un traste para escribir la nota en la cuerda elegida · la escala se ve en color'), fb.el),
-      toolBox, h('div', null, h('div', { class: 'row', style: { marginBottom: '8px' } }, h('div', { class: 'ttl', style: { margin: 0, flex: 1 } }, 'Tablatura'), h('span', { class: 'small muted' }, 'Clic en la tablatura para elegir columna y cuerda · teclas: números = traste, flechas, h s b v m x t l g, . puntillo, r silencio, + − figura')), wrap)));
+    const tipT = G.Help && G.Help.howto('frases', 'Cómo escribir una frase o un lick', ['Pulsa <b>Acordes de fondo</b> y elige una progresión de la app: los acordes irán debajo y sonarán de acompañamiento.', '<b>Toca un traste en el mástil</b> para escribir la nota (las notas del acorde se ven iluminadas). Elige la figura en la barra de la izquierda (o con + y −).', 'Selecciona una nota y añade <b>técnicas</b> (bend, ligado, slide, vibrato…). Pulsa <b>▶</b> para oírla.'], 'tablatura');
+    // como en Guitar Pro: barra arriba, figuras y técnicas a un lado, la partitura con su tablatura en el centro y el mástil abajo
+    wrap.className = 'panel tab-sheet-wrap gp-score';
+    v.append(h('div', { class: 'stack gp' }, tipT, head,
+      h('div', { class: 'gp-main' }, toolBox, wrap),
+      h('div', { class: 'panel gp-bottom' }, fb.el, padBox)));
     syncTools(); syncFb(); syncPlay(); requestAnimationFrame(() => draw());
     self.leave = () => player.stop();
   }

@@ -127,14 +127,22 @@
 </ul>`],
 
     ['tablatura', 'Tablatura: frases y licks', `
-<p>La sección <b>Tablatura</b> tiene tres editores: <b>✎ Frases y licks</b>, <b>🎸 Arpegios</b> y <b>⇅ Rasgueos</b>. Este capítulo explica el primero: escribir <b>arpegios, frases, licks, melodías y armonías</b> en tablatura, viendo arriba el mástil con la escala.</p>
-<h4>Escribir notas</h4>
+<p>La sección <b>Tablatura</b> tiene tres editores: <b>✎ Frases y licks</b>, <b>🎸 Arpegios</b> y <b>⇅ Rasgueos</b>. Este capítulo explica el primero: escribir <b>arpegios, frases, licks, melodías y armonías</b>. Funciona <b>como Guitar Pro</b>: partitura y tablatura juntas en el centro, la barra de figuras y técnicas a la izquierda (arriba en el móvil) y el mástil abajo.</p>
+<h4>La pantalla (como Guitar Pro)</h4>
 <ul>
-<li><b>En el mástil:</b> toca un traste y la nota se escribe en esa cuerda, en la columna del cursor.</li>
-<li><b>En la tablatura:</b> toca una columna y una cuerda para colocar el cursor (recuadro azul).</li>
-<li><b>Teclado de trastes</b> (0–24): escribe el traste en la cuerda elegida.</li>
-<li><b>Teclado del PC:</b> números = traste (dos cifras seguidas para 10–24), flechas ↑↓ cuerda, ←→ columna.</li>
-<li><b>Avanzar al poner nota</b>: el cursor pasa solo a la siguiente columna; desactívalo para apilar notas (acordes).</li>
+<li><b>Arriba:</b> ▶, nombre, tempo, compás, tonalidad, escala e instrumento (en el móvil, en <b>⚙ Tono y compás</b>), deshacer, Guardar, <b>Archivo ▾</b> (mis frases, nueva, exportar PDF, MusicXML, MIDI, WAV, compartir) y <b>🎤 Grabar ▾</b>.</li>
+<li><b>Barra de herramientas:</b> <b>Figura</b> (redonda… semifusa, puntillo, tresillo, silencio), <b>Técnica</b> (ligado, slide, bend, vibrato, palm mute, muteada, armónico, tapping, acento, nota fantasma, rasgueo) y <b>Editar</b> (insertar, borrar, avanzar solo, ver/ocultar partitura 𝄚, ver escala).</li>
+<li><b>Centro:</b> pentagrama con clave, armadura, figuras, plicas y barras, y debajo la tablatura. Toca una nota en cualquiera de los dos para poner el cursor.</li>
+<li><b>Abajo:</b> el mástil (toca un traste para escribir la nota) y, en tablet y móvil, el teclado de trastes 0–24.</li>
+</ul>
+<h4>Escribir con el teclado (atajos de Guitar Pro)</h4>
+<ul>
+<li><b>Números</b>: traste en la cuerda del cursor (dos cifras seguidas para 10–24). El cursor no avanza solo: pulsa <b>→</b> para pasar al siguiente tiempo.</li>
+<li><b>← →</b> tiempo · <b>↑ ↓</b> cuerda · <b>Ctrl+← →</b> compás · <b>Inicio / Fin</b>.</li>
+<li><b>+</b> acorta la figura y <b>−</b> la alarga · <b>.</b> puntillo · <b>/</b> tresillo · <b>R</b> silencio.</li>
+<li>Técnicas: <b>H</b> ligado, <b>S</b> slide, <b>B</b> bend, <b>V</b> vibrato, <b>P</b> palm mute, <b>X</b> muteada, <b>L</b> ligadura, <b>T</b> tapping, <b>A</b> acento, <b>O</b> nota fantasma, <b>&lt;</b> armónico.</li>
+<li><b>Insert</b> añade un tiempo · <b>Supr</b> borra · <b>Espacio</b> reproduce · <b>Ctrl+Z / Ctrl+Y</b> deshacer y rehacer.</li>
+<li>Si una figura no cabe en el compás, Armonía la ajusta sola para que el compás siempre cuadre.</li>
 <li><b>Ver escala</b>: las notas de la tonalidad y escala elegidas, en color y con su intervalo.</li>
 <li><b>Con el micrófono (opcional):</b> <b>🎤</b> te deja tocar la frase con tu guitarra y las notas se escriben solas: <b>por compases</b> (desde el compás del cursor, sustituyendo lo que haya; con «Escribir y grabar el compás siguiente» vas grabando ideas compás a compás), <b>al final</b> de la tablatura o <b>donde está el cursor</b>. En la ventana de grabación ves la <b>escala en el mástil</b> (y las notas del acorde de fondo). Ver «Tocar con la guitarra».</li>
 </ul>
@@ -516,14 +524,22 @@
 <li><kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo · <kbd>Del</kbd> clear bar · arrows: change bar.</li>
 </ul>`],
   ['tablatura', 'Tablature: phrases and licks', `
-<p>The <b>Tablature</b> section has three editors: <b>✎ Phrases and licks</b>, <b>🎸 Arpeggios</b> and <b>⇅ Strums</b>. This chapter explains the first one: writing <b>arpeggios, phrases, licks, melodies and harmonies</b> in tablature, with the fretboard and the scale shown above.</p>
-<h4>Writing notes</h4>
+<p>The <b>Tablature</b> section has three editors: <b>✎ Phrases and licks</b>, <b>🎸 Arpeggios</b> and <b>⇅ Strums</b>. This chapter explains the first one: writing <b>arpeggios, phrases, licks, melodies and harmonies</b>. It works <b>like Guitar Pro</b>: notation and tablature together in the middle, the note-value and technique bar on the left (on top on phones) and the fretboard at the bottom.</p>
+<h4>The screen (like Guitar Pro)</h4>
 <ul>
-<li><b>On the fretboard:</b> tap a fret and the note is written on that string, in the cursor's column.</li>
-<li><b>On the tablature:</b> tap a column and a string to place the cursor (blue box).</li>
-<li><b>Fret keypad</b> (0–24): writes the fret on the chosen string.</li>
-<li><b>PC keyboard:</b> numbers = fret (two digits in a row for 10–24), ↑↓ arrows string, ←→ column.</li>
-<li><b>Advance after adding a note</b>: the cursor moves to the next column by itself; turn it off to stack notes (chords).</li>
+<li><b>Top:</b> ▶, name, tempo, time signature, key, scale and instrument (on phones, under <b>⚙ Key and meter</b>), undo, Save, <b>File ▾</b> (my phrases, new, export PDF, MusicXML, MIDI, WAV, share) and <b>🎤 Record ▾</b>.</li>
+<li><b>Toolbar:</b> <b>Note value</b> (whole… 32nd, dot, triplet, rest), <b>Technique</b> (hammer/pull, slide, bend, vibrato, palm mute, dead note, harmonic, tapping, accent, ghost note, strum) and <b>Edit</b> (insert, delete, auto-advance, show/hide notation 𝄚, show scale).</li>
+<li><b>Middle:</b> staff with clef, key signature, note values, stems and beams, with the tablature below. Tap a note in either to place the cursor.</li>
+<li><b>Bottom:</b> the fretboard (tap a fret to write the note) and, on tablets and phones, the 0–24 fret keypad.</li>
+</ul>
+<h4>Typing on the keyboard (Guitar Pro shortcuts)</h4>
+<ul>
+<li><b>Numbers</b>: fret on the cursor's string (two digits in a row for 10–24). The cursor does not move by itself: press <b>→</b> for the next beat.</li>
+<li><b>← →</b> beat · <b>↑ ↓</b> string · <b>Ctrl+← →</b> bar · <b>Home / End</b>.</li>
+<li><b>+</b> shortens the note and <b>−</b> lengthens it · <b>.</b> dot · <b>/</b> triplet · <b>R</b> rest.</li>
+<li>Techniques: <b>H</b> hammer-on/pull-off, <b>S</b> slide, <b>B</b> bend, <b>V</b> vibrato, <b>P</b> palm mute, <b>X</b> dead note, <b>L</b> tie, <b>T</b> tapping, <b>A</b> accent, <b>O</b> ghost note, <b>&lt;</b> harmonic.</li>
+<li><b>Insert</b> adds a beat · <b>Delete</b> removes · <b>Space</b> plays · <b>Ctrl+Z / Ctrl+Y</b> undo and redo.</li>
+<li>If a note value does not fit in the bar, Armonía adjusts it so the bar always adds up.</li>
 <li><b>Show scale</b>: the notes of the chosen key and scale, in color and with their interval.</li>
 <li><b>With the microphone (optional):</b> <b>🎤</b> lets you play the phrase on your guitar and the notes are written for you: <b>by bars</b> (from the cursor's bar, replacing what is there; «Write and record the next bar» lets you record ideas bar by bar), <b>at the end</b> of the tablature or <b>at the cursor</b>. The recording window shows the <b>scale on the fretboard</b> (and the backing chord's notes). See «Playing with the guitar».</li>
 </ul>

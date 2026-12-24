@@ -547,3 +547,54 @@ button, .chip, .seg button, a, select, input { touch-action: manipulation; -webk
 
 .rec-meter.low i { background: #ffb347; } .rec-meter.hot i { background: #ff5a6e; }
 .hint.warn { color: #ffcf7a; border-left: 3px solid #ffb347; padding-left: 10px; margin-bottom: 10px; }
+
+/* ───────── Tablatura estilo Guitar Pro (8.1) ───────── */
+.gp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 14px; }
+.gp-head .play { width: 52px; height: 52px; }
+.gp-name { gap: 2px; min-width: 150px; }
+.gp-name .inp { width: 210px !important; }
+.gp-grp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.gp-grp .sel { padding: 7px 10px; }
+.gp-main { display: grid; grid-template-columns: 196px minmax(0, 1fr); gap: 12px; align-items: start; }
+.gp-pal { padding: 10px 8px; display: flex; flex-direction: column; gap: 12px; position: sticky; top: 8px; max-height: calc(100vh - 140px); overflow: auto; }
+.gp-gt { font: 700 10px var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px 2px; }
+.gp-gb { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.gp-b { height: 33px; min-width: 30px; padding: 0 2px; border-radius: 9px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--text);
+  font: 700 12px var(--font); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background .15s, border-color .15s, transform .1s; }
+.gp-b:hover { border-color: var(--line-2); background: rgba(255,255,255,.08); }
+.gp-b:active { transform: scale(.94); }
+.gp-b.on { background: linear-gradient(135deg, rgba(62,230,255,.28), rgba(155,108,255,.28)); border-color: var(--cyan); color: #fff; box-shadow: 0 0 12px rgba(62,230,255,.25); }
+.gp-b.tech { font-size: 11px; }
+.gp-b svg { display: block; }
+.gp-b .ico, .gp-b svg.ic { width: 16px; height: 16px; }
+.gp-ico { display: flex; color: inherit; }
+.gp-score { max-height: calc(100vh - 470px); min-height: 300px; overflow: auto; padding: 10px; }
+.gp-bottom { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.gp-pad { display: flex; flex-direction: column; gap: 8px; }
+.gp-keys { opacity: .8; }
+@media (hover: hover) and (pointer: fine) { .gp-pad > .row, .gp-pad > .fretpad { display: none; } }
+@media (pointer: coarse) { .gp-keys { display: none; } }
+@media (max-width: 1180px) { .gp-main { grid-template-columns: 160px minmax(0, 1fr); } .gp-gb { grid-template-columns: repeat(4, 1fr); } .gp-score { max-height: calc(100vh - 420px); } }
+@media (max-width: 760px) {
+  .gp-main { grid-template-columns: minmax(0, 1fr); }
+  .gp-pal { flex-direction: row; position: static; max-height: none; overflow-x: auto; overflow-y: hidden; padding: 8px; gap: 14px; -webkit-overflow-scrolling: touch; }
+  .gp-g { flex: none; }
+  .gp-gb { grid-template-columns: none; grid-auto-flow: column; grid-template-rows: repeat(2, 36px); }
+  .gp-score { max-height: 52vh; min-height: 220px; }
+  .gp-name .inp { width: 150px !important; }
+  .gp-head { gap: 8px; }
+}
+@media (max-width: 760px) {
+  .gp-head { padding: 8px 10px; }
+  .gp-head .play { width: 44px; height: 44px; }
+  .gp-name .small { display: none; }
+  .gp-name .inp { font-size: 16px !important; width: 170px !important; }
+  .gp-grp { gap: 5px; }
+  .gp-grp .sel { padding: 5px 7px; font-size: 13px; max-width: 150px; }
+  .gp-grp .btn.sm { padding: 6px 9px; font-size: 12.5px; }
+  .gp-head .bpm { padding: 2px 4px; }
+  .gp-head .bpm b { font-size: 18px; }
+  .gp-head .bpm .btn { width: 30px; height: 30px; }
+}
+.gp-setbtn { display: none; }
+@media (max-width: 760px) { .gp-setbtn { display: inline-flex; } .gp-head .gp-set { display: none; width: 100%; } .gp-head.open .gp-set { display: flex; } }
