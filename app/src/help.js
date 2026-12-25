@@ -85,6 +85,8 @@
 <li>Con <b>Oír la melodía guía</b>, al reproducir la canción una voz sencilla canta la melodía (las vocales de la letra) sobre tu música.</li>
 <li>Para una voz real con IA: exporta <b>Voz con letra (MusicXML)</b> y la <b>Música sin voz (WAV)</b>, ábrelos en <b>OpenUtau</b> (gratis) o <b>Synthesizer V</b>, elige una voz que cante en español y exporta la voz en WAV.</li>
 <li>Pulsa <b>Cargar la voz cantada</b>: se guarda con la canción y suena a tiempo con tu música (también al escuchar solo una sección). Puedes ajustar su volumen y adelantarla o atrasarla en milisegundos.</li>
+<li><b>En el PC, voz con IA en segundo plano:</b> en 🎤 Voz pulsa <b>Instalar la voz con IA (gratis)</b> una vez: se abre un instalador que descarga Python, el motor DiffSinger y la voz CHiAKi (2–3 GB) y la prepara para tu tarjeta gráfica (NVIDIA con CUDA; otras con DirectML). Al terminar oirás una prueba cantada. Después, <b>Cantar mi canción con IA</b> hace que la voz cante tu letra con tu melodía sobre tu música, y queda guardada en la canción. Crédito: «Vocal: CHiAKi (DiffSinger)».</li>
+<li>En el móvil y la tablet no hace falta instalar nada: abre la canción compartida (.armonia) y la voz cantada suena con ▶.</li>
 <li>Si una palabra se parte mal en sílabas, sepárala con guiones en la letra: <i>a-mor</i>.</li>
 </ul>
 <h4>Datos de la canción (arriba)</h4>
@@ -490,6 +492,8 @@
 <li>With <b>Hear the guide melody</b>, a simple voice sings the melody (the vowels of the lyrics) over your music when you play the song.</li>
 <li>For a real AI voice: export <b>Voice with lyrics (MusicXML)</b> and the <b>Music without voice (WAV)</b>, open them in <b>OpenUtau</b> (free) or <b>Synthesizer V</b>, choose a voice and export the voice as WAV.</li>
 <li>Press <b>Load the sung voice</b>: it is saved with the song and plays in time with your music (also when playing one section). You can set its volume and nudge it earlier or later in milliseconds.</li>
+<li><b>On the PC, AI voice in the background:</b> in 🎤 Voice press <b>Install the AI voice (free)</b> once: an installer downloads Python, the DiffSinger engine and the CHiAKi voice (2–3 GB) and sets it up for your graphics card (NVIDIA with CUDA; others with DirectML). At the end you will hear a sung test. Then <b>Sing my song with AI</b> makes the voice sing your lyrics with your melody over your music, saved in the song. Credit: “Vocal: CHiAKi (DiffSinger)”.</li>
+<li>On phones and tablets nothing needs installing: open the shared song (.armonia) and the sung voice plays with ▶.</li>
 <li>If a word is split wrongly into syllables, split it with hyphens in the lyrics: <i>to-night</i>.</li>
 </ul>
 <h4>Song details (top)</h4>

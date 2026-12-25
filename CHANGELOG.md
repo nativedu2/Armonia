@@ -1,5 +1,12 @@
 # Cambios
 
+## 8.3.0 — diciembre de 2026
+- **Voz con IA en el PC, gratis y en segundo plano**: botón «🎤 Cantar mi canción con IA» en Componer → 🎤 Voz. La voz CHiAKi (DiffSinger) canta tu letra con tu melodía sobre tu música y queda guardada en la canción.
+  - Autoinstalador `instalar-ia.bat` (también desde el botón «Instalar la voz con IA»): Python privado, ONNX Runtime para la GPU (NVIDIA CUDA; si no, DirectML; si no, CPU), la voz CHiAKi desde su web oficial y una prueba cantada. Registro en Descargas.
+  - Motor `ia/armonia_voz.py`: sigue el renderizador DiffSinger de OpenUtau (fonemas con el G2P español de OpenUtau, duraciones, tono, varianza, acústico, vocoder) y sirve en 127.0.0.1:8777; Armonía lo arranca solo.
+- Móvil y tablet: abren la canción compartida con su voz y la tocan.
+- Actualización ligera para Windows (`Armonia-VER-Actualizacion-Windows.zip`).
+
 ## 8.2.0 — diciembre de 2026
 - **🎤 Voz que canta tu letra** (Componer → 🎤 Voz):
   - Pega la letra entera y Armonía la coloca sola sobre tu música: cada estrofa en una sección cantada (o la indicada con [Verso], [Estribillo], [Puente]), cada verso repartido por los compases según sus sílabas; los estribillos que falten repiten la letra.

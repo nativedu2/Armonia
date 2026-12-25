@@ -642,7 +642,7 @@
         const redraw = () => { close(); voiceDlg(); };
         const refresh = () => { persist(); if (player.playing) apply(); };
         const sec = (n, t) => h('h4', { style: { margin: '16px 0 6px' } }, n + ' · ' + t);
-        b.append(header('🎤 Voz que canta tu letra', 'Armonía inventa una melodía para tu letra con tus acordes. La exportas a un programa de voz con IA (OpenUtau es gratis; Synthesizer V es de pago) para que la cante, y luego cargas aquí la voz cantada: suena a tiempo con tu canción.', close));
+        b.append(header('🎤 Voz que canta tu letra', window.armoniaIA ? 'Armonía inventa una melodía para tu letra con tus acordes y una voz con IA la canta en tu PC, gratis y en segundo plano. La voz queda guardada en la canción y viaja con ella al compartirla.' : 'Armonía inventa una melodía para tu letra con tus acordes. La exportas a un programa de voz con IA (OpenUtau es gratis; Synthesizer V es de pago) para que la cante, y luego cargas aquí la voz cantada: suena a tiempo con tu canción.', close));
         // pegar la letra entera: Armonía la reparte por las secciones y los compases de tu música
         const pasteBox = () => {
           const ta = h('textarea', { class: 'inp', placeholder: 'Pega aquí toda la letra.\nDeja una línea en blanco entre estrofas.\nSi quieres, pon encima [Verso], [Estribillo] o [Puente].', style: { minHeight: '170px', width: '100%' } });
@@ -677,7 +677,54 @@
         // 2 · exportar
         const xml = () => { G.UI.download(new Blob([G.Voice.musicXml(song)], { type: 'application/vnd.recordare.musicxml+xml' }), safeName() + ' - voz.musicxml'); toast('Voz con letra exportada (MusicXML)'); };
         const mid = () => { G.UI.download(G.Voice.midi(song), safeName() + ' - voz.mid'); toast('Voz con letra exportada (MIDI)'); };
-        b.append(sec('2', 'Llévala al programa de voz'),
+        // 2 · en el PC: la voz con IA canta sola en segundo plano (DiffSinger + CHiAKi, instalado con instalar-ia.bat)
+        if (window.armoniaIA) {
+          const iaBox = h('div', { class: 'col', style: { gap: '8px' } });
+          b.append(sec('2', 'Que la cante una voz con IA'), iaBox);
+          let iaPoll = 0;
+          const iaRender = async () => {
+            iaBox.innerHTML = '';
+            let st = { instalada: false };
+            try { st = await window.armoniaIA.estado(); } catch (e) { /* */ }
+            if (!st.instalada) {
+              iaBox.append(h('div', { class: 'hint' }, 'La voz con IA es gratis y canta en tu PC (usa tu tarjeta gráfica). Se instala una vez: descarga Python, el motor DiffSinger y la voz CHiAKi, unos 2–3 GB.'),
+                h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
+                  h('button', { class: 'btn gold', onclick: async () => { const ok = await window.armoniaIA.instalar(); toast(ok ? 'Se ha abierto el instalador: déjalo terminar (al final oirás una prueba cantada)' : 'No encuentro el instalador de la IA en esta Armonía', 7000); clearInterval(iaPoll); iaPoll = setInterval(async () => { const s2 = await window.armoniaIA.estado().catch(() => ({})); if (s2.instalada) { clearInterval(iaPoll); window.armoniaIA.arrancar(); setTimeout(iaRender, 2500); } }, 5000); } }, '⬇ Instalar la voz con IA (gratis)')));
+              return;
+            }
+            await window.armoniaIA.arrancar();
+            let info = null;
+            for (let k = 0; k < 20 && !(info && (info.listo || info.error)); k++) {
+              try { info = await (await fetch(window.armoniaIA.url + '/estado')).json(); } catch (e) { info = null; }
+              if (!(info && (info.listo || info.error))) { if (k === 0) iaBox.append(h('div', { class: 'small muted' }, 'Arrancando la voz con IA…')); await new Promise(r => setTimeout(r, 1500)); }
+            }
+            iaBox.innerHTML = '';
+            if (!info || info.error) {
+              iaBox.append(h('div', { class: 'hint' }, 'La voz con IA no arranca' + (info && info.error ? ': ' + info.error : '.') + ' Vuelve a ejecutar el instalador; el registro queda en Descargas (armonia-ia-instalacion.txt).'),
+                h('div', { class: 'row', style: { gap: '8px' } }, h('button', { class: 'btn sm', onclick: () => window.armoniaIA.instalar() }, 'Reinstalar la IA'), h('button', { class: 'btn sm', onclick: () => window.armoniaIA.carpeta() }, 'Abrir su carpeta')));
+              return;
+            }
+            const bar = h('div', { style: { height: '8px', borderRadius: '6px', background: 'rgba(255,255,255,.08)', overflow: 'hidden', display: 'none' } }, h('div', { style: { height: '100%', width: '0%', background: 'var(--grad, linear-gradient(90deg,#3ee6ff,#ff4fd8))', transition: 'width .4s' } }));
+            const msg = h('small', { class: 'muted' }, (info.voz || 'CHiAKi') + ' · ' + (info.gpu || 'CPU'));
+            const go = h('button', { class: 'btn gold', onclick: async () => {
+              const notes = G.Voice.vocalNotes(song); if (!notes.length) return toast('No hay letra con melodía que cantar');
+              go.disabled = true; bar.style.display = ''; msg.textContent = 'Preparando…';
+              const tick = setInterval(async () => { try { const e = await (await fetch(window.armoniaIA.url + '/estado')).json(); bar.firstChild.style.width = Math.round((e.progreso || 0) * 100) + '%'; msg.textContent = e.mensaje || ''; } catch (x) { /* */ } }, 700);
+              try {
+                const r = await fetch(window.armoniaIA.url + '/cantar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: song.title, notes }) });
+                if (!r.ok) { let m = 'error ' + r.status; try { m = (await r.json()).error || m; } catch (x) { /* */ } throw new Error(m); }
+                const raw = await r.arrayBuffer(); await Audio.init(); const buf = await Audio.ctx.decodeAudioData(raw.slice(0));
+                await G.Voice.saveTake(song.id, raw); v.take = { name: 'Voz IA · ' + (info.voz || 'CHiAKi'), dur: Math.round(buf.duration), ia: true }; v.takeOn = true; vBuf = null; refresh();
+                toast('¡Tu canción ya tiene voz! Pulsa ▶ para oírla', 6000); clearInterval(tick); redraw(); return;
+              } catch (e) { toast('La IA no pudo cantar: ' + e.message, 7000); msg.textContent = 'Error: ' + e.message; }
+              clearInterval(tick); go.disabled = false;
+            } }, '🎤 Cantar mi canción con IA');
+            iaBox.append(h('div', { class: 'row', style: { gap: '10px', flexWrap: 'wrap', alignItems: 'center' } }, go, msg), bar,
+              h('small', { class: 'muted' }, 'Canta tu letra con la melodía de arriba. Si cambias la letra o la melodía, vuelve a pulsar. Crédito de la voz: «Vocal: CHiAKi (DiffSinger)» · ', h('a', { href: 'https://chiaki.ch/character/chiaki#chiaki-terms', target: '_blank' }, 'condiciones de uso')));
+          };
+          iaRender();
+        }
+        b.append(window.armoniaIA ? h('h4', { style: { margin: '16px 0 6px' } }, 'O llévala a un programa de voz') : sec('2', 'Llévala al programa de voz'),
           h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
             h('button', { class: 'btn gold', onclick: xml }, icon('download'), 'Voz con letra (MusicXML)'),
             h('button', { class: 'btn', onclick: mid }, icon('download'), 'Voz con letra (MIDI)'),

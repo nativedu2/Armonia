@@ -428,5 +428,21 @@
     await saveTake(songId, u.buffer);
   }
 
-  G.Voice = { takeForShare, takeFromShare, placeLyrics, syllables, syllableText, lang, melody, timeline, guideEvents, musicXml, midi, hasLyrics, saveTake, removeTake, takeBuffer, playTake, stopTakes, meterOf };
+  // notas para la IA: tiempo real (ms) de toda la canción, cada palabra en su primera nota y '+' en las siguientes
+  function vocalNotes(song) {
+    const mel = melody(song); const { bars } = timeline(song); const out = [];
+    let cur = null;
+    for (const b of bars) {
+      const unit = b.dur / b.U;
+      for (const x of mel.get(b.si + ':' + b.bi) || []) {
+        const n = { t: Math.round((b.t + x.p * unit) * 1000), d: Math.round(x.l * unit * 1000), m: x.m, w: '+' };
+        if (!cur || x.wp === 'begin' || x.wp === 'single') { cur = n; n.w = x.y; } else cur.w += x.y;
+        if (x.wp === 'end' || x.wp === 'single') cur = null;
+        out.push(n);
+      }
+    }
+    return out;
+  }
+
+  G.Voice = { vocalNotes, takeForShare, takeFromShare, placeLyrics, syllables, syllableText, lang, melody, timeline, guideEvents, musicXml, midi, hasLyrics, saveTake, removeTake, takeBuffer, playTake, stopTakes, meterOf };
 })(window);
