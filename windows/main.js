@@ -8,6 +8,7 @@ const { pathToFileURL } = require('url');
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 app.setAppUserModelId('com.acordes.armonia.windows');
+process.on('uncaughtException', e => { try { console.error(e); } catch (x) { /* */ } });
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let win;
@@ -47,18 +48,24 @@ function iaStart() {
     // la versión del motor que trae esta Armonía (por si se actualizó la app)
     for (const f of ['armonia_voz.py', 'g2p-es.zip']) { const a = path.join(IA_SRC, f); if (fs.existsSync(a)) fs.copyFileSync(a, path.join(IA_DIR, f)); }
   } catch (e) { /* sigue con la que hay */ }
-  iaProc = spawn(IA_PY, [IA_SCRIPT], { cwd: IA_DIR, windowsHide: true, stdio: 'ignore' });
+  try { iaProc = spawn(IA_PY, [IA_SCRIPT], { cwd: IA_DIR, windowsHide: true, stdio: 'ignore' }); } catch (e) { iaProc = null; return false; }
   iaProc.on('exit', () => { iaProc = null; });
   iaProc.on('error', () => { iaProc = null; });
   return true;
 }
 ipcMain.handle('ia:estado', () => ({ instalada: iaInstalled(), corriendo: !!iaProc, carpeta: IA_DIR }));
 ipcMain.handle('ia:arrancar', () => iaStart());
-ipcMain.handle('ia:instalar', () => {
+ipcMain.handle('ia:instalar', async () => {
   const bat = path.join(IA_SRC, 'instalar-ia.bat');
   if (!fs.existsSync(bat)) return false;
-  spawn('cmd.exe', ['/c', 'start', '"Armonía IA"', 'cmd.exe', '/k', '"' + bat + '"'], { cwd: IA_SRC, detached: true, stdio: 'ignore', windowsVerbatimArguments: true }).unref();
-  return true;
+  // abrir el .bat como si se le hiciera doble clic (Windows lo ejecuta en su propia ventana)
+  try { const err = await shell.openPath(bat); if (!err) return true; } catch (e) { /* probar de otra forma */ }
+  // otra forma: la consola de Windows por su ruta completa (sin depender del PATH)
+  const cmd = process.env.ComSpec || path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'cmd.exe');
+  try {
+    const p = spawn(cmd, ['/c', 'start', '""', '"' + bat + '"'], { cwd: IA_SRC, detached: true, stdio: 'ignore', windowsVerbatimArguments: true });
+    p.on('error', () => {}); p.unref(); return true;
+  } catch (e) { return false; }
 });
 ipcMain.handle('ia:carpeta', () => { if (fs.existsSync(IA_DIR)) shell.openPath(IA_DIR); return IA_DIR; });
 app.on('will-quit', () => { if (iaProc) { try { iaProc.kill(); } catch (e) { /* */ } } });

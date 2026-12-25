@@ -1,8 +1,10 @@
 @echo off
 rem Armonia - instala la voz con IA (Python + DiffSinger + voz CHiAKi) en %LOCALAPPDATA%\Armonia\ia
 rem Todo es gratuito. Se puede volver a ejecutar: salta lo que ya este hecho.
-chcp 65001 >nul
 setlocal EnableExtensions
+if not defined SystemRoot set "SystemRoot=C:\Windows"
+set "PATH=%SystemRoot%\System32;%SystemRoot%;%SystemRoot%\System32\WindowsPowerShell\v1.0;%SystemRoot%\System32\Wbem;%PATH%"
+chcp 65001 >nul
 title Armonia - instalando la voz con IA
 set "SRC=%~dp0"
 set "IA=%LOCALAPPDATA%\Armonia\ia"

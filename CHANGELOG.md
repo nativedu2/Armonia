@@ -1,5 +1,9 @@
 # Cambios
 
+## 8.3.1 — diciembre de 2026
+- Corregido: el botón «Instalar la voz con IA» daba «spawn cmd.exe ENOENT» en algunos PC. Ahora abre el instalador como un doble clic y nunca muestra errores del proceso principal.
+- El instalador fija las rutas de Windows por sí mismo (curl, tar, PowerShell).
+
 ## 8.3.0 — diciembre de 2026
 - **Voz con IA en el PC, gratis y en segundo plano**: botón «🎤 Cantar mi canción con IA» en Componer → 🎤 Voz. La voz CHiAKi (DiffSinger) canta tu letra con tu melodía sobre tu música y queda guardada en la canción.
   - Autoinstalador `instalar-ia.bat` (también desde el botón «Instalar la voz con IA»): Python privado, ONNX Runtime para la GPU (NVIDIA CUDA; si no, DirectML; si no, CPU), la voz CHiAKi desde su web oficial y una prueba cantada. Registro en Descargas.
