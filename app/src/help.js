@@ -78,6 +78,15 @@
 
     ['componer', 'Componer canciones', `
 <p>Una canción es una serie de <b>secciones</b> (Intro, Verso, Pre-estribillo, Estribillo, Puente, Solo, Interludio, Outro). Cada sección tiene sus <b>compases</b>, y en cada compás pones uno o dos acordes y la letra.</p>
+<h4>🎤 Voz que canta tu letra</h4>
+<ul>
+<li>Pulsa <b>🎤 Voz</b> y <b>pega la letra entera</b>: Armonía la coloca sola sobre tu música, cada estrofa en una sección cantada (o en la que pongas encima: [Verso], [Estribillo], [Puente]) y cada verso repartido por los compases según sus sílabas. Los estribillos que falten repiten la letra del estribillo. También puedes escribirla en la casilla «letra…» de cada compás.</li>
+<li>Armonía <b>inventa una melodía</b> para tu letra con tus acordes, tu tonalidad y tu tempo: separa las sílabas, pone la acentuada en el pulso y termina cada frase en una nota larga. <b>🎲</b> da otra melodía (para toda la canción o solo una sección). Elige voz de mujer o de hombre.</li>
+<li>Con <b>Oír la melodía guía</b>, al reproducir la canción una voz sencilla canta la melodía (las vocales de la letra) sobre tu música.</li>
+<li>Para una voz real con IA: exporta <b>Voz con letra (MusicXML)</b> y la <b>Música sin voz (WAV)</b>, ábrelos en <b>OpenUtau</b> (gratis) o <b>Synthesizer V</b>, elige una voz que cante en español y exporta la voz en WAV.</li>
+<li>Pulsa <b>Cargar la voz cantada</b>: se guarda con la canción y suena a tiempo con tu música (también al escuchar solo una sección). Puedes ajustar su volumen y adelantarla o atrasarla en milisegundos.</li>
+<li>Si una palabra se parte mal en sílabas, sepárala con guiones en la letra: <i>a-mor</i>.</li>
+</ul>
 <h4>Datos de la canción (arriba)</h4>
 <ul>
 <li>Título (escríbelo encima), <b>tonalidad</b> con − / + para transportar medio tono, <b>modo</b> (mayor, menor u otros), <b>estilo</b> y <b>tempo</b>.</li>
@@ -474,6 +483,15 @@
 <p>Everything saves automatically: songs, tablatures, strums, progressions and your own rhythms. You don't need to press «save» except to give something a name or add it to your libraries.</p>`],
   ['componer', 'Composing songs', `
 <p>A song is a series of <b>sections</b> (Intro, Verse, Pre-chorus, Chorus, Bridge, Solo, Interlude, Outro). Each section has its <b>bars</b>, and in each bar you put one or two chords and the lyrics.</p>
+<h4>🎤 A voice that sings your lyrics</h4>
+<ul>
+<li>Press <b>🎤 Voice</b> and <b>paste all the lyrics</b>: Armonía places them over your music by itself, each verse in a sung section (or the one you name above it: [Verse], [Chorus], [Bridge]) and each line spread over the bars by its syllables. Missing choruses repeat the chorus lyrics. You can also type them in the “lyrics…” box of each bar.</li>
+<li>Armonía <b>invents a melody</b> for your lyrics over your chords, key and tempo: it splits syllables, puts the stressed one on the beat and ends each phrase on a long note. <b>🎲</b> gives another melody (whole song or one section). Choose a female or male voice.</li>
+<li>With <b>Hear the guide melody</b>, a simple voice sings the melody (the vowels of the lyrics) over your music when you play the song.</li>
+<li>For a real AI voice: export <b>Voice with lyrics (MusicXML)</b> and the <b>Music without voice (WAV)</b>, open them in <b>OpenUtau</b> (free) or <b>Synthesizer V</b>, choose a voice and export the voice as WAV.</li>
+<li>Press <b>Load the sung voice</b>: it is saved with the song and plays in time with your music (also when playing one section). You can set its volume and nudge it earlier or later in milliseconds.</li>
+<li>If a word is split wrongly into syllables, split it with hyphens in the lyrics: <i>to-night</i>.</li>
+</ul>
 <h4>Song details (top)</h4>
 <ul>
 <li>Title (type over it), <b>key</b> with − / + to transpose a half step, <b>mode</b> (major, minor or others), <b>style</b> and <b>tempo</b>.</li>

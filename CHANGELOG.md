@@ -1,5 +1,14 @@
 # Cambios
 
+## 8.2.0 — diciembre de 2026
+- **🎤 Voz que canta tu letra** (Componer → 🎤 Voz):
+  - Pega la letra entera y Armonía la coloca sola sobre tu música: cada estrofa en una sección cantada (o la indicada con [Verso], [Estribillo], [Puente]), cada verso repartido por los compases según sus sílabas; los estribillos que falten repiten la letra.
+  - Melodía inventada con tus acordes, tonalidad y tempo: sílabas en español con su acento en el pulso, sinalefa, frases que terminan en nota larga; 🎲 otra melodía por canción o sección; voz de mujer u hombre.
+  - Voz guía dentro de la app que canta las vocales de la melodía sobre tu canción.
+  - Exporta la voz con letra (MusicXML y MIDI) y la música sin voz (WAV) para OpenUtau o Synthesizer V.
+  - Carga la voz cantada (WAV/MP3): se guarda con la canción y suena a tiempo, con volumen y ajuste en ms.
+  - Al compartir la canción (.armonia) viaja con su voz: el móvil y la tablet la abren y la tocan.
+
 ## 8.1.0 — diciembre de 2026
 - Editor de frases y licks rehecho **como Guitar Pro**: partitura y tablatura juntas, barra de figuras y técnicas, mástil abajo y teclado de trastes en tablet y móvil.
 - Atajos de teclado de Guitar Pro: números = traste, + acorta y − alarga la figura, . puntillo, / tresillo, R silencio, letras para las técnicas, Ctrl+←→ por compás.

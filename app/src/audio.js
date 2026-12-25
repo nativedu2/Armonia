@@ -23,7 +23,7 @@
         case 'bank': this.banks[m.i] = { midis: m.midis, data: m.data }; break;
         case 'instr': this.instr = m.v; break;
         case 'vol': this.master = m.v; break;
-        case 'stop': this.voices.length = 0; this.lastMel = null; break;
+        case 'stop': this.voices.length = 0; this.lastMel = null; this.lastVoc = null; break;
         case 'ev': for (const e of m.list) this.add(e); break;
       }
     }
@@ -48,6 +48,13 @@
         const i = e.i; const v = { pos:0, step: REF/SR, baseStep:REF/SR, end:1e12, hold:-1, played:0, mod:false, start:e.f, data:this.drum(i) };
         v.gain = (i===0?1.25:i===1?0.75:i===2?0.32:0.55)*e.g; v.pan = i===2?0.25:i===3?-0.1:0;
         this.push(v); return;
+      }
+      if (e.k === 'voc'){
+        if (e.midi < 30 || e.midi > 96) return;
+        const v = { pos:0, step:REF/SR, baseStep:REF/SR, end: Math.round(SR*(e.d>0?e.d:1)), hold:-1, played:0, gain:e.g*0.8, pan:-0.08, mod:true, bendFrom:0, bendTo:0, bendStart:0, bendLen:0, vibDepth:0.22, vibRate:5.3, start:e.f, data:this.vocTone(e.midi, e.vow||0) };
+        const lv = this.lastVoc;
+        if (lv && lv.start < e.f && e.f - lv.start < lv.end + SR*0.12){ const c = (e.f-lv.start)+Math.round(SR*0.02); if (c < lv.end) lv.end = c; const d = Math.max(-4, Math.min(4, lv.midi - e.midi)); if (d) { v.bendFrom = d*0.7; v.bendTo = 0; v.bendLen = Math.round(SR*0.07); } }
+        v.midi = e.midi; this.lastVoc = v; this.push(v); return;
       }
       if (e.midi < 20 || e.midi > (e.k==='bass'?80:110) || e.g <= 0) return;
       const v = this.voice(e.midi, e.k === 'bass');
@@ -83,6 +90,25 @@
       }
       if (v.vibDepth > 0) f += Math.min(1, i/(this.SR/4))*v.vibDepth*Math.sin(2*Math.PI*v.vibRate*i/this.SR);
       return f;
+    }
+    // voz guía: una vocal (a e i o u) sintetizada con sus formantes, para oír la melodía de la letra
+    vocTone(midi, vow){
+      const key = midi*8+vow; this.vt = this.vt || []; if (this.vt[key]) return this.vt[key];
+      const SR = REF; const hz = 440*Math.pow(2,(midi-69)/12); const F = [[800,1200,2500],[480,1850,2550],[300,2250,3000],[500,900,2450],[330,780,2350]][vow] || [800,1200,2500];
+      const BW = [90,110,160], AMP = [1,0.55,0.22]; const N = 2048; const tab = new Float32Array(N);
+      for (let k=1; k*hz < 5200; k++){
+        const f = k*hz; let a = 0; for (let j=0;j<3;j++){ const x = (f-F[j])/(BW[j]*0.5); a += AMP[j]/(1+x*x); }
+        a *= Math.pow(k, -0.35) * (k===1 ? 0.6 : 1); const ph = k*0.7;
+        for (let i=0;i<N;i++) tab[i] += a*Math.sin(2*Math.PI*k*i/N + ph);
+      }
+      let mx = 1e-4; for (let i=0;i<N;i++) mx = Math.max(mx, Math.abs(tab[i]));
+      const len = Math.floor(4*SR); const out = new Float32Array(len); const inc = hz*N/SR; let ph = 0, br = 0;
+      for (let i=0;i<len;i++){
+        const p = ph|0, fr = ph-p; const x = tab[p]*(1-fr)+tab[(p+1)%N]*fr; ph += inc; if (ph >= N) ph -= N;
+        br += ((this.rnd.next()*2-1)-br)*0.25; const env = Math.min(1, i/(SR*0.05));
+        out[i] = (x/mx*0.75 + br*0.035)*env*(1+0.04*Math.sin(2*Math.PI*0.7*i/SR));
+      }
+      this.vt[key] = out; return out;
     }
     ksTone(midi){
       if (this.ks[midi]) return this.ks[midi];
@@ -312,6 +338,8 @@
         const step = s;
         this.at(f, () => this.cb.onStep && this.cb.onStep(i, step, r));
       }
+      if (this.cb.extra) { const x = this.cb.extra(i, t0, sr); if (x && x.length) ev.push(...x); }
+      if (i === 0 && this.cb.onTop) this.cb.onTop(t0 / sr);
       Audio.send(ev);
       for (const n of notes) this.at(n.f, () => Audio.emit({ type: 'note', midi: n.midi, kind: n.kind, str: n.str, at: performance.now() }));
       this.at(t0, () => this.cb.onChord && this.cb.onChord(i));
@@ -324,7 +352,7 @@
 
   // ───────────── Render offline (WAV) y MIDI ─────────────
   function buildEvents(items, rhythm, bpm, repeats, opts) {
-    const sr = 44100; const ev = []; let f = Math.round(0.1 * sr); let lastMel = -1; const midiEv = [];
+    const sr = 44100; const ev = []; let f = Math.round((opts.lead != null ? opts.lead : 0.1) * sr); let lastMel = -1; const midiEv = [];
     for (let rep = 0; rep < repeats; rep++) for (let i = 0; i < items.length; i++) {
       const item = items[i], next = items[(i + 1) % items.length]; const r = item.rhythm || rhythm;
       const barSec = P.barSec(r, bpm); const d = barSec / r.steps; const mid = V.midis(item.frets);

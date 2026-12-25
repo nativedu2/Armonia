@@ -151,8 +151,10 @@
     if (obj && obj.type === 'song' && obj.song && Array.isArray(obj.song.sections)) {
       for (const r of obj.rhythms || []) if (r && r.name && !Rhythm.find(r.name)) G.Shared.saveUserRhythm(Rhythm.fromJSON(r));
       const song = obj.song; song.id = uid(); S.songs = S.songs || [];
+      if (song.voice && song.voice.take && !obj.voiceAudio) delete song.voice.take;
       S.songs.unshift(JSON.parse(JSON.stringify(song))); S.song = song; App.save();
       compose.sel.sec = 0; compose.sel.bar = 0;
+      if (obj.voiceAudio) { G.Voice.takeFromShare(song.id, obj.voiceAudio).then(() => { App.go('componer'); toast('Canción abierta con su voz cantada: pulsa ▶ para oírla', 5000); }).catch(() => { delete song.voice.take; App.save(); App.go('componer'); toast('Canción abierta (no se pudo guardar la voz en este dispositivo)'); }); return true; }
       App.go('componer'); toast('Canción abierta: «' + song.title + '»'); return true;
     }
     if (obj && (obj.userRhythms || obj.userProgs)) { App.importObject && App.importObject(obj); return true; }
@@ -211,10 +213,18 @@
       const kn = () => keyName(song);
       const secObj = () => song.sections[sel.sec];
       let seqMap = [];
+      // voz: melodía guía con la letra y la voz cantada cargada (OpenUtau / Synthesizer V)
+      let vMel = null, vBuf = null;
+      const VC = () => song.voice || (song.voice = { range: 'f', seed: 1, guide: true, takeOn: true, gain: 1, adj: 0 });
+      const takeOn = () => !!(song.voice && song.voice.take && song.voice.takeOn);
+      const guideOn = () => !!(song.voice && song.voice.guide && !takeOn());
+      const secSpan = si => { const tl = G.Voice.timeline(song).bars.filter(b => b.si === si && b.rep === 0); return tl.length ? [tl[0].t, tl.reduce((a, b) => a + b.dur, 0)] : [0, 0]; };
       const player = this.player = App.player({
+        extra: (i, t0, sr) => (vMel && guideOn() ? G.Voice.guideEvents(song, vMel, seqMap[i], null, t0, sr) : null),
+        onTop: when => { if (!vBuf || !takeOn()) return; const v = song.voice; const [o, d] = sel.onlySec ? secSpan(sel.sec) : [0, null]; G.Voice.playTake(vBuf, Audio.ctx, when, o + (v.adj || 0) / 1000, d, v.gain == null ? 1 : v.gain); },
         onChord: i => { const m = seqMap[i]; if (!m) return; playing = m; highlightPlay(); followTab(m); },
         onStep: (i, st) => { if (curRow && curRow.idx >= 0) curRow.tv.cur = { bar: curRow.idx, step: st }; },
-        onStop: () => { playing = null; highlightPlay(); syncPlay(); if (curRow) curRow.tv.cur = { bar: -1, step: -1 }; curRow = null; }
+        onStop: () => { G.Voice.stopTakes(); playing = null; highlightPlay(); syncPlay(); if (curRow) curRow.tv.cur = { bar: -1, step: -1 }; curRow = null; }
       });
       let playing = null;
       const apply = () => {
@@ -222,10 +232,12 @@
         seqMap = map; const its = applySectionMix(items, map, song);
         player.setItems(its); player.setBpm(song.bpm); player.loop = sel.onlySec || sel.loop; player.bass = true; player.drums = true;
         player.setScale(T.pcOf(kn()), T.diatonicMap(T.scaleForMode(song.mode)));
+        vMel = song.voice && G.Voice.hasLyrics(song) ? G.Voice.melody(song) : null;
         return its.length;
       };
       const play = only => {
-        Audio.init().then(() => {
+        Audio.init().then(async () => {
+          if (!player.playing && takeOn()) vBuf = await G.Voice.takeBuffer(song.id, Audio.ctx).catch(() => null);
           if (player.playing) { player.stop(); syncPlay(); return; }
           sel.onlySec = !!only;
           if (!song.sections.some(s => s.bars.some(b => b.c.length))) { toast('Pon algún acorde en los compases (arrástralo desde la paleta)'); return; }
@@ -271,6 +283,7 @@
           h('button', { class: 'btn sm icon', title: 'Deshacer (Ctrl+Z)', onclick: () => doUndo() }, icon('undo')),
           h('button', { class: 'btn sm icon', title: 'Rehacer (Ctrl+Y)', onclick: () => doRedo() }, icon('redo')),
           h('div', { style: { flex: 1 } }),
+          h('button', { class: 'btn sm', title: 'Una voz de IA que canta tu letra con tu música', onclick: () => voiceDlg() }, '🎤 Voz'),
           h('button', { class: 'btn sm primary', onclick: () => shareDlg() }, icon('upload'), 'Compartir'),
           // menos botones a la vista: las exportaciones van juntas en un menú
           h('button', { class: 'btn sm', onclick: e => G.UI.menuAt(e.currentTarget, [{ header: 'Exportar' },
@@ -590,7 +603,9 @@
         const safe = (song.title.replace(/[\\/:*?"<>|]/g, '').trim() || 'cancion');
         b.append(header('Compartir «' + song.title + '»', 'Se envía todo: estructura, acordes, letra, tonalidad, tempo, estilo, ritmos y fraseos de cada sección (y tus ritmos propios si los usa).', close),
           h('div', { class: 'tiles' },
-            h('div', { class: 'tile', onclick: async () => { close(); const blob = new Blob([JSON.stringify(packSong(song), null, 1)], { type: 'application/json' }); await shareFile(safe + '.armonia', 'application/json', blob, 'Te paso mi canción «' + song.title + '». Ábrela en Armonía → Componer → Mis canciones → Abrir compartida.'); } },
+            h('div', { class: 'tile', onclick: async () => { close(); const pk = packSong(song);
+              if (song.voice && song.voice.take) { try { toast('Preparando la canción con su voz…', 8000); await Audio.init(); pk.voiceAudio = await G.Voice.takeForShare(song.id, Audio.ctx); } catch (e) { /* sin voz */ } }
+              const blob = new Blob([JSON.stringify(pk, null, 1)], { type: 'application/json' }); await shareFile(safe + '.armonia', 'application/json', blob, 'Te paso mi canción «' + song.title + '». Ábrela en Armonía → Componer → Mis canciones → Abrir compartida.'); } },
               icon('upload'), h('h3', null, 'Enviar la canción'), h('p', null, 'Archivo .armonia para WhatsApp, correo, Telegram, Drive… Quien lo reciba la abre igual que tú la ves.')),
             h('div', { class: 'tile', onclick: async () => { close(); const code = await toCode(packSong(song)); await copyText('🎵 ' + song.title + ' (Armonía)\n' + code); toast('Código copiado: pégalo en un mensaje o correo', 3600); } },
               icon('check'), h('h3', null, 'Copiar código'), h('p', null, 'Un texto que puedes pegar en cualquier chat o correo. Se abre con «Abrir compartida → Pegar código».')),
@@ -620,6 +635,81 @@
         b.append(list);
       });
 
+      // ── voz que canta la letra: melodía inventada → programa de voz (OpenUtau / Synthesizer V) → voz cantada de vuelta
+      const safeName = () => song.title.replace(/[^\wáéíóúñÁÉÍÓÚÑ -]/g, '').trim() || 'cancion';
+      const voiceDlg = () => modal((b, close) => {
+        const v = VC(); persist();
+        const redraw = () => { close(); voiceDlg(); };
+        const refresh = () => { persist(); if (player.playing) apply(); };
+        const sec = (n, t) => h('h4', { style: { margin: '16px 0 6px' } }, n + ' · ' + t);
+        b.append(header('🎤 Voz que canta tu letra', 'Armonía inventa una melodía para tu letra con tus acordes. La exportas a un programa de voz con IA (OpenUtau es gratis; Synthesizer V es de pago) para que la cante, y luego cargas aquí la voz cantada: suena a tiempo con tu canción.', close));
+        // pegar la letra entera: Armonía la reparte por las secciones y los compases de tu música
+        const pasteBox = () => {
+          const ta = h('textarea', { class: 'inp', placeholder: 'Pega aquí toda la letra.\nDeja una línea en blanco entre estrofas.\nSi quieres, pon encima [Verso], [Estribillo] o [Puente].', style: { minHeight: '170px', width: '100%' } });
+          const go = () => {
+            if (!ta.value.trim()) return toast('Pega primero la letra');
+            const had = G.Voice.hasLyrics(song);
+            const doIt = () => { snap(); const r = G.Voice.placeLyrics(song, ta.value); changed(); renderBars(); toast(r.placed + ' estrofas colocadas en tu canción' + (r.left ? ' · ' + r.left + ' no cabían (añade más secciones)' : ''), 6000); redraw(); };
+            if (had) confirmBox('Colocar la letra', 'Se sustituirá la letra de las secciones donde caigan las estrofas.', 'Colocar', doIt); else doIt();
+          };
+          return h('div', { class: 'col', style: { gap: '8px' } }, ta, h('div', { class: 'row', style: { gap: '8px' } }, h('button', { class: 'btn gold', onclick: go }, '📋 Colocar la letra sobre mi música')),
+            h('small', { class: 'muted' }, 'Cada estrofa va a una sección cantada, en orden (Intro, Solo, Interludio y Outro se saltan), y cada verso se reparte por los compases según sus sílabas. Luego puedes retocar la letra en cada compás.'));
+        };
+        if (!G.Voice.hasLyrics(song)) {
+          b.append(h('h4', { style: { margin: '12px 0 6px' } }, 'Pega la letra de tu canción'), pasteBox(),
+            h('div', { class: 'hint', style: { marginTop: '10px' } }, 'También puedes escribirla tú en la casilla «letra…» de cada compás.'), h('div', { class: 'foot' }, h('button', { class: 'btn', onclick: close }, 'Cerrar')));
+          return;
+        }
+        // 1 · melodía
+        const list = h('div', { class: 'list' });
+        song.sections.forEach(x => {
+          const ly = x.bars.map(z => z.lyric || '').filter(z => z.trim()); if (!ly.length) return;
+          list.append(h('div', { class: 'li' }, h('div', { style: { flex: 1, minWidth: 0 } }, h('b', null, x.name), h('div', { class: 'small muted', style: { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, G.Voice.syllableText(ly.join(' / ')))),
+            h('button', { class: 'btn sm', title: 'Otra melodía para esta sección', onclick: () => { x.vocSeed = (x.vocSeed || 0) + 1; refresh(); toast('Otra melodía para «' + x.name + '»'); } }, '🎲')));
+        });
+        b.append(sec('1', 'La melodía'),
+          h('div', { class: 'row', style: { gap: '10px', flexWrap: 'wrap' } }, seg(['Voz de mujer', 'Voz de hombre'], v.range === 'm' ? 1 : 0, i => { v.range = i ? 'm' : 'f'; refresh(); }),
+            h('button', { class: 'btn sm', onclick: e => { const det = b.querySelector('.paste-again'); if (det) det.remove(); else e.currentTarget.closest('.row').after(h('div', { class: 'paste-again', style: { margin: '8px 0' } }, pasteBox())); } }, '📋 Pegar la letra'),
+            h('button', { class: 'btn sm', onclick: () => { v.seed = (v.seed || 1) + 1; song.sections.forEach(x => delete x.vocSeed); refresh(); toast('Melodía nueva para toda la canción'); } }, '🎲 Otra melodía'),
+            h('button', { class: 'btn sm primary', onclick: () => { if (!player.playing) { v.guide = v.guide || !takeOn(); } play(false); } }, icon('play'), 'Escuchar')),
+          toggle('Oír la melodía guía al reproducir (canta las vocales de la letra)', !!v.guide, x => { v.guide = x; refresh(); }),
+          list, h('small', { class: 'muted' }, 'La sílaba en MAYÚSCULAS es la acentuada y cae en el pulso. Si alguna palabra se parte mal, sepárala tú con guiones en la letra: a-mor.'));
+        // 2 · exportar
+        const xml = () => { G.UI.download(new Blob([G.Voice.musicXml(song)], { type: 'application/vnd.recordare.musicxml+xml' }), safeName() + ' - voz.musicxml'); toast('Voz con letra exportada (MusicXML)'); };
+        const mid = () => { G.UI.download(G.Voice.midi(song), safeName() + ' - voz.mid'); toast('Voz con letra exportada (MIDI)'); };
+        b.append(sec('2', 'Llévala al programa de voz'),
+          h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
+            h('button', { class: 'btn gold', onclick: xml }, icon('download'), 'Voz con letra (MusicXML)'),
+            h('button', { class: 'btn', onclick: mid }, icon('download'), 'Voz con letra (MIDI)'),
+            h('button', { class: 'btn', onclick: () => exportSong('wav0') }, icon('wave'), 'Música sin voz (WAV)')),
+          h('ol', { class: 'small', style: { margin: '8px 0 0', paddingLeft: '20px', lineHeight: 1.5 } },
+            h('li', null, 'Instala ', h('b', null, 'OpenUtau'), ' (gratis, en el PC) y una voz que cante en español. También vale ', h('b', null, 'Synthesizer V'), '.'),
+            h('li', null, 'Abre el archivo ', h('b', null, '.musicxml'), ' (Archivo → Abrir) y elige la voz para la pista.'),
+            h('li', null, 'Si quieres oír cómo queda, importa también la ', h('b', null, 'música sin voz'), ' (Archivo → Importar audio). Empieza a la vez que la voz.'),
+            h('li', null, 'Exporta solo la pista de voz como WAV y cárgala aquí abajo.')));
+        // 3 · voz cantada
+        const file = h('input', { type: 'file', accept: 'audio/*,.wav,.mp3,.ogg,.flac,.m4a', style: { display: 'none' } });
+        file.onchange = async () => {
+          const f = file.files[0]; if (!f) return; toast('Cargando la voz…');
+          try {
+            await Audio.init(); const raw = await f.arrayBuffer(); const buf = await Audio.ctx.decodeAudioData(raw.slice(0));
+            await G.Voice.saveTake(song.id, raw); v.take = { name: f.name, dur: Math.round(buf.duration) }; v.takeOn = true; vBuf = null; refresh();
+            toast('Voz cargada: suena con la canción (' + Math.round(buf.duration) + ' s)'); redraw();
+          } catch (e) { toast('No se pudo leer ese audio. Usa un WAV o MP3.', 5000); }
+        };
+        const box3 = h('div', { class: 'col', style: { gap: '8px' } });
+        if (v.take) {
+          box3.append(h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, h('span', { class: 'badge' }, '🎤 ' + v.take.name + ' · ' + v.take.dur + ' s'),
+              h('button', { class: 'btn sm primary', onclick: () => play(false) }, icon('play'), 'Escuchar con la voz'),
+              h('button', { class: 'btn sm', onclick: () => file.click() }, 'Cambiar'),
+              h('button', { class: 'btn sm danger', onclick: async () => { await G.Voice.removeTake(song.id).catch(() => {}); delete v.take; vBuf = null; refresh(); redraw(); } }, 'Quitar')),
+            toggle('Sonar la voz cantada con la canción', v.takeOn !== false, x => { v.takeOn = x; refresh(); }),
+            h('label', { class: 'lbl' }, 'Volumen de la voz'), G.UI.range(0, 150, Math.round((v.gain == null ? 1 : v.gain) * 100), 5, x => { v.gain = x / 100; persist(); }),
+            h('label', { class: 'lbl' }, 'Ajustar a tiempo (si la voz va adelantada o atrasada)'), (() => { const lab = h('small', { class: 'muted' }, (v.adj || 0) + ' ms'); return h('div', { class: 'row', style: { gap: '8px' } }, G.UI.range(-600, 600, v.adj || 0, 10, x => { v.adj = x; lab.textContent = x + ' ms'; persist(); }), lab); })());
+        } else box3.append(h('button', { class: 'btn primary', onclick: () => file.click() }, icon('upload'), 'Cargar la voz cantada (WAV o MP3)'));
+        b.append(sec('3', 'Tu canción con voz'), box3, file, h('div', { class: 'foot' }, h('button', { class: 'btn gold', onclick: close }, 'Listo')));
+      });
+
       // ── exportar
       const exportSong = async kind => {
         const { items, map } = buildItems(song, null); const its = applySectionMix(items, map, song);
@@ -627,6 +717,7 @@
         const opts = { bass: true, drums: true, scaleRoot: T.pcOf(kn()), scaleSemis: T.diatonicMap(T.scaleForMode(song.mode)) };
         const safe = song.title.replace(/[^\wáéíóúñÁÉÍÓÚÑ -]/g, '').trim() || 'cancion';
         if (kind === 'midi') { G.UI.download(G.ArmoniaExport.midiFile(its, Rhythm.POP, song.bpm, 1, opts), safe + '.mid'); toast('MIDI exportado (guitarra, bajo, melodía y batería por separado)'); }
+        else if (kind === 'wav0') { toast('Renderizando la música sin voz…', 15000); const blob = await G.ArmoniaExport.renderWav(its, Rhythm.POP, song.bpm, 1, { ...opts, lead: 0 }); G.UI.download(blob, safe + ' - musica sin voz.wav'); toast('Música sin voz exportada: empieza justo en el compás 1, igual que la voz'); }
         else if (kind === 'wav') { toast('Renderizando la canción…', 15000); const blob = await G.ArmoniaExport.renderWav(its, Rhythm.POP, song.bpm, 1, opts); G.UI.download(blob, safe + '.wav'); toast('WAV exportado'); }
         else printSheet();
       };
