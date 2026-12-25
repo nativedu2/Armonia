@@ -713,11 +713,17 @@
               try {
                 const r = await fetch(window.armoniaIA.url + '/cantar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: song.title, notes }) });
                 if (!r.ok) { let m = 'error ' + r.status; try { m = (await r.json()).error || m; } catch (x) { /* */ } throw new Error(m); }
-                let raw = await r.arrayBuffer(); let tname = 'Voz IA · ' + (info.voz || 'CHiAKi');
+                let raw = await r.arrayBuffer(); let tname = 'Voz IA · ' + (info.voz || 'CHiAKi'); let warnClon = '';
                 // con tu voz: el clon (Seed-VC) cambia el timbre de la voz cantada por el tuyo
                 if (v.clone) {
                   const ref = await G.Voice.myVoiceRaw();
-                  if (ref) {
+                  let clonOk = false, why = '';
+                  const stc = await window.armoniaIA.estado().catch(() => ({}));
+                  if (!stc.clon) why = 'el clon de voz no está instalado (pulsa «Instalar el clon de voz»)';
+                  else if (!ref) why = 'aún no has grabado tu voz';
+                  else { try { const e = await (await fetch(window.armoniaIA.urlClon + '/estado')).json(); clonOk = !e.error; if (e.error) why = e.error; } catch (x) { why = 'el clon de voz no responde'; } }
+                  if (!clonOk) { warnClon = 'No se ha usado tu voz: ' + why + '. Ha cantado CHiAKi.'; toast(warnClon, 9000); tname += ' (sin tu voz)'; }
+                  if (clonOk && ref) {
                     clearInterval(tick); bar.firstChild.style.width = '100%'; msg.textContent = 'Poniendo tu voz… (puede tardar un par de minutos)';
                     const tick2 = setInterval(async () => { try { const e = await (await fetch(window.armoniaIA.urlClon + '/estado')).json(); if (e.mensaje) msg.textContent = e.mensaje === 'Lista' ? 'Poniendo tu voz…' : e.mensaje; } catch (x) { /* */ } }, 1500);
                     try {
@@ -729,7 +735,7 @@
                 }
                 await Audio.init(); const buf = await Audio.ctx.decodeAudioData(raw.slice(0));
                 await G.Voice.saveTake(song.id, raw); v.take = { name: tname, dur: Math.round(buf.duration), ia: true }; v.takeOn = true; vBuf = null; refresh();
-                toast('¡Tu canción ya tiene voz! Pulsa ▶ para oírla', 6000); clearInterval(tick); redraw(); return;
+                toast(warnClon || '¡Tu canción ya tiene voz! Pulsa ▶ para oírla', warnClon ? 10000 : 6000); clearInterval(tick); redraw(); return;
               } catch (e) { toast('La IA no pudo cantar: ' + e.message, 7000); msg.textContent = 'Error: ' + e.message; }
               clearInterval(tick); go.disabled = false;
             } }, '🎤 Cantar mi canción con IA');
@@ -749,10 +755,21 @@
               let meta = {}; try { meta = JSON.parse(localStorage.getItem('armonia.miVoz') || '{}'); } catch (e) { /* */ }
               const stLine = h('small', { class: 'muted' }, ref ? 'Tu voz grabada: ' + Math.round(meta.dur || 0) + ' s' : 'Aún no has grabado tu voz.');
               let recH = null;
+              // entrada de audio: la Focusrite u otra interfaz, o el micro del equipo
+              const micSel = h('select', { class: 'inp', style: { maxWidth: '320px' }, onchange: () => localStorage.setItem('armonia.micId', micSel.value) }, h('option', { value: 'default' }, 'Entrada predeterminada de Windows'));
+              G.Voice.micDevices().then(list => {
+                const saved = localStorage.getItem('armonia.micId');
+                list.forEach(d => { if (d.deviceId === 'default') return; micSel.append(h('option', { value: d.deviceId }, d.label || 'Entrada de audio')); });
+                const foc = list.find(d => /focusrite|scarlett|clarett|vocaster/i.test(d.label || ''));
+                micSel.value = saved && [...micSel.options].some(o => o.value === saved) ? saved : (foc ? foc.deviceId : 'default');
+              });
+              const cleanT = toggle('Quitar ruido (déjalo apagado con la Focusrite)', localStorage.getItem('armonia.micClean') === '1', x => localStorage.setItem('armonia.micClean', x ? '1' : '0'));
+              const lvl = h('div', { style: { height: '10px', borderRadius: '6px', background: 'rgba(255,255,255,.08)', overflow: 'hidden', flex: '1', minWidth: '140px', display: 'none' } }, h('div', { style: { height: '100%', width: '0%', background: 'linear-gradient(90deg,#3ee68a,#f5d14a 70%,#ff4f4f)', transition: 'width .08s' } }));
               const recBtn = h('button', { class: 'btn primary', onclick: async () => {
                 if (recH) { recH.stop(); return; }
-                await Audio.init();
-                recH = G.Voice.recordVoice(Audio.ctx, 30, sec => { recBtn.textContent = '■ Parar (' + Math.floor(sec) + ' s)'; });
+                await Audio.init(); lvl.style.display = '';
+                recH = G.Voice.recordVoice(Audio.ctx, 30, sec => { recBtn.textContent = '■ Parar (' + Math.floor(sec) + ' s)'; },
+                  { deviceId: micSel.value, clean: localStorage.getItem('armonia.micClean') === '1', onLevel: pk => { lvl.firstChild.style.width = Math.min(100, Math.round(pk * 110)) + '%'; } });
                 recBtn.textContent = '■ Parar (0 s)';
                 try {
                   const r = await recH.done; recH = null;
@@ -771,7 +788,7 @@
               const row = h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', alignItems: 'center' } }, recBtn,
                 ref ? h('button', { class: 'btn sm', onclick: async () => { await Audio.init(); const b2 = await Audio.ctx.decodeAudioData(ref.slice(0)); const src = Audio.ctx.createBufferSource(); src.buffer = b2; src.connect(Audio.ctx.destination); src.start(); } }, icon('play'), 'Oír mi voz') : '',
                 h('button', { class: 'btn sm', onclick: () => file.click() }, '📂 Cargar un audio'), file, stLine);
-              clonBox.append(row);
+              clonBox.append(h('div', { class: 'row', style: { gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, h('small', { class: 'muted' }, 'Entrada:'), micSel, lvl), cleanT, row);
               if (ref) {
                 const octs = [null, -12, 0, 12]; const oi = Math.max(0, octs.indexOf(v.cloneOct == null ? null : v.cloneOct));
                 clonBox.append(toggle('Cantar con mi voz (al pulsar «Cantar mi canción con IA»)', !!v.clone, x => { v.clone = x; persist(); }),

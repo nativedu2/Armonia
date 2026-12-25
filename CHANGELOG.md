@@ -1,5 +1,10 @@
 # Cambios
 
+## 8.4.1 — diciembre de 2026
+- Clon de voz: el instalador añade las librerías que Seed-VC usa sin declararlas (flatten-dict, julius, ffmpy, rich, argbind…) y comprueba que todo carga antes de bajar los modelos. Antes fallaba con «No module named 'flatten_dict'» y la canción seguía con la voz de CHiAKi.
+- Grabar tu voz eligiendo la entrada (Focusrite u otra interfaz), con medidor de nivel, sin filtros por defecto y usando el canal que lleva la voz.
+- Si «Cantar con mi voz» está activado pero el clon no está listo, Armonía lo dice claramente.
+
 ## 8.4.0 — diciembre de 2026
 - **Tu voz clonada (PC)**: grabas de 10 a 30 s con el micro y la canción la canta tu propia voz. CHiAKi canta la letra y la melodía y el clon (Seed-VC, modo voz cantada a 44,1 kHz) le pone tu timbre; la octava se ajusta sola o la eliges.
   - `ia/instalar-clon.bat`: Python propio, PyTorch 2.8 con CUDA 12.8 (RTX serie 50), Seed-VC 0.4.3 y sus modelos. Registro en Descargas.

@@ -455,18 +455,39 @@
   const toB64 = buf => { const u = new Uint8Array(buf); let bin = ''; for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(bin); };
   const MYVOICE = '__mi_voz__';
   // graba del micro (para con stop() o al llegar a maxSec); devuelve {wav: ArrayBuffer, dur}
-  function recordVoice(ctx, maxSec, onTick) {
-    let stopFn = null;
+  // entradas de audio del equipo (la Focusrite, el micro del portátil…)
+  async function micDevices() {
+    try {
+      let list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+      if (list.length && !list.some(d => d.label)) { const st = await navigator.mediaDevices.getUserMedia({ audio: true }); st.getTracks().forEach(t => t.stop()); list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'); }
+      return list.filter(d => d.deviceId !== 'communications');
+    } catch (e) { return []; }
+  }
+  // opts: { deviceId, clean (filtros de ruido), onLevel(0..1) }
+  function recordVoice(ctx, maxSec, onTick, opts) {
+    opts = opts || {}; let stopFn = null;
     const done = new Promise(async (res, rej) => {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } });
+        const audio = { echoCancellation: false, noiseSuppression: !!opts.clean, autoGainControl: !!opts.clean, channelCount: { ideal: 2 }, sampleRate: { ideal: 48000 } };
+        if (opts.deviceId && opts.deviceId !== 'default') audio.deviceId = { exact: opts.deviceId };
+        const stream = await navigator.mediaDevices.getUserMedia({ audio });
+        // medidor de nivel en directo
+        let meter = null;
+        try { if (ctx.state !== 'running') await ctx.resume(); } catch (e) { /* */ }
+        if (opts.onLevel) {
+          const srcN = ctx.createMediaStreamSource(stream); const an = ctx.createAnalyser(); an.fftSize = 1024; srcN.connect(an); const buf = new Float32Array(an.fftSize);
+          meter = setInterval(() => { an.getFloatTimeDomainData(buf); let pk = 0; for (const x of buf) pk = Math.max(pk, Math.abs(x)); opts.onLevel(pk); }, 80);
+        }
         const rec = new MediaRecorder(stream); const chunks = []; const t0 = Date.now();
         rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
         rec.onstop = async () => {
-          clearInterval(tick); stream.getTracks().forEach(t => t.stop());
+          clearInterval(tick); if (meter) clearInterval(meter); stream.getTracks().forEach(t => t.stop());
           try {
             const raw = await new Blob(chunks).arrayBuffer(); const ab = await ctx.decodeAudioData(raw);
-            const mono = new Float32Array(ab.length); for (let c = 0; c < ab.numberOfChannels; c++) { const d = ab.getChannelData(c); for (let i = 0; i < d.length; i++) mono[i] += d[i] / ab.numberOfChannels; }
+            // interfaces como la Focusrite meten el micro solo en un canal: usar el canal que tiene la voz
+            let best = 0, bestE = -1;
+            for (let c = 0; c < ab.numberOfChannels; c++) { const d = ab.getChannelData(c); let e = 0; for (let i = 0; i < d.length; i += 4) e += d[i] * d[i]; if (e > bestE) { bestE = e; best = c; } }
+            const mono = new Float32Array(ab.getChannelData(best));
             // quitar silencio del principio y del final
             let a = 0, b = mono.length - 1; const th = 0.02;
             while (a < b && Math.abs(mono[a]) < th) a++; while (b > a && Math.abs(mono[b]) < th) b--;
@@ -507,5 +528,5 @@
     return new Blob([dv.buffer], { type: 'audio/wav' });
   }
 
-  G.Voice = { mixSong, encodeWav, toB64, recordVoice, saveMyVoice, myVoiceRaw, removeMyVoice, vocalNotes, takeForShare, takeFromShare, placeLyrics, syllables, syllableText, lang, melody, timeline, guideEvents, musicXml, midi, hasLyrics, saveTake, removeTake, takeBuffer, playTake, stopTakes, meterOf };
+  G.Voice = { micDevices, mixSong, encodeWav, toB64, recordVoice, saveMyVoice, myVoiceRaw, removeMyVoice, vocalNotes, takeForShare, takeFromShare, placeLyrics, syllables, syllableText, lang, melody, timeline, guideEvents, musicXml, midi, hasLyrics, saveTake, removeTake, takeBuffer, playTake, stopTakes, meterOf };
 })(window);

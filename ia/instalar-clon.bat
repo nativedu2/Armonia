@@ -53,6 +53,10 @@ echo       OK
 echo [3/5] Librerias del clon de voz...
 "%PY%" -m pip install --no-warn-script-location "numpy==1.26.4" "scipy>=1.10" "librosa==0.10.2.post1" "soundfile>=0.12.1" "pydub>=0.25.1" "huggingface-hub>=0.28.1,<1.0" "einops>=0.7" "munch>=4.0.0" "transformers==4.47.1" "accelerate>=0.33,<1.5" "PyYAML>=6.0" tqdm matplotlib onnxruntime >> "%LOGF%" 2>&1 || (call :fallo "No se pudieron instalar las librerias." & goto :fin)
 "%PY%" -m pip install --no-warn-script-location --no-deps "seed-vc==0.4.3" >> "%LOGF%" 2>&1 || (call :fallo "No se pudo instalar Seed-VC." & goto :fin)
+rem librerias que Seed-VC usa (sus audiotools) pero no declara
+"%PY%" -m pip install --no-warn-script-location flatten-dict julius ffmpy importlib-resources rich tensorboard randomname argbind pyloudnorm markdown2 >> "%LOGF%" 2>&1 || (call :fallo "No se pudieron instalar las librerias extra de Seed-VC." & goto :fin)
+copy /y "%SRC%clon\comprobar_clon.py" "%CL%\" >nul
+"%PY%" "%CL%\comprobar_clon.py" >> "%LOGF%" 2>&1 || (call :fallo "Falta alguna libreria de Seed-VC (mira el registro)." & goto :fin)
 echo       OK
 
 echo [4/5] Motor del clon...
