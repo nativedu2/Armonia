@@ -40,7 +40,19 @@ const IA_DIR = path.join(process.env.LOCALAPPDATA || app.getPath('userData'), 'A
 const IA_PY = path.join(IA_DIR, 'python', 'python.exe');
 const IA_SCRIPT = path.join(IA_DIR, 'armonia_voz.py');
 const IA_SRC = path.join(process.resourcesPath || __dirname, 'ia');
-let iaProc = null;
+let iaProc = null, clonProc = null;
+const CLON_DIR = path.join(IA_DIR, 'clon');
+const CLON_PY = path.join(CLON_DIR, 'python', 'python.exe');
+const CLON_SCRIPT = path.join(CLON_DIR, 'armonia_clon.py');
+const clonInstalled = () => fs.existsSync(CLON_PY) && fs.existsSync(CLON_SCRIPT) && fs.existsSync(path.join(CLON_DIR, 'instalado.txt'));
+const pyEnv = () => Object.assign({}, process.env, { PYTHONNOUSERSITE: '1', PYTHONIOENCODING: 'utf-8' });
+function clonStart() {
+  if (clonProc || !clonInstalled()) return !!clonProc;
+  try { const a = path.join(IA_SRC, 'clon', 'armonia_clon.py'); if (fs.existsSync(a)) fs.copyFileSync(a, CLON_SCRIPT); } catch (e) { /* */ }
+  try { clonProc = spawn(CLON_PY, [CLON_SCRIPT], { cwd: CLON_DIR, windowsHide: true, stdio: 'ignore', env: pyEnv() }); } catch (e) { clonProc = null; return false; }
+  clonProc.on('exit', () => { clonProc = null; }); clonProc.on('error', () => { clonProc = null; });
+  return true;
+}
 const iaInstalled = () => fs.existsSync(IA_PY) && fs.existsSync(IA_SCRIPT) && fs.existsSync(path.join(IA_DIR, 'voz'));
 function iaStart() {
   if (iaProc || !iaInstalled()) return !!iaProc;
@@ -53,10 +65,11 @@ function iaStart() {
   iaProc.on('error', () => { iaProc = null; });
   return true;
 }
-ipcMain.handle('ia:estado', () => ({ instalada: iaInstalled(), corriendo: !!iaProc, carpeta: IA_DIR }));
+ipcMain.handle('ia:estado', () => ({ instalada: iaInstalled(), corriendo: !!iaProc, carpeta: IA_DIR, clon: clonInstalled(), clonCorriendo: !!clonProc }));
+ipcMain.handle('ia:arrancarClon', () => clonStart());
 ipcMain.handle('ia:arrancar', () => iaStart());
-ipcMain.handle('ia:instalar', async () => {
-  const bat = path.join(IA_SRC, 'instalar-ia.bat');
+ipcMain.handle('ia:instalar', async (ev, cual) => {
+  const bat = path.join(IA_SRC, cual === 'clon' ? 'instalar-clon.bat' : 'instalar-ia.bat');
   if (!fs.existsSync(bat)) return false;
   // abrir el .bat como si se le hiciera doble clic (Windows lo ejecuta en su propia ventana)
   try { const err = await shell.openPath(bat); if (!err) return true; } catch (e) { /* probar de otra forma */ }
@@ -68,10 +81,11 @@ ipcMain.handle('ia:instalar', async () => {
   } catch (e) { return false; }
 });
 ipcMain.handle('ia:carpeta', () => { if (fs.existsSync(IA_DIR)) shell.openPath(IA_DIR); return IA_DIR; });
-app.on('will-quit', () => { if (iaProc) { try { iaProc.kill(); } catch (e) { /* */ } } });
+app.on('will-quit', () => { for (const p of [iaProc, clonProc]) if (p) { try { p.kill(); } catch (e) { /* */ } } });
 
 app.whenReady().then(() => {
   if (iaInstalled()) setTimeout(iaStart, 1500);
+  if (clonInstalled()) setTimeout(clonStart, 2500);
   Menu.setApplicationMenu(null);
   const root = path.join(__dirname, 'src');
   protocol.handle('app', req => {

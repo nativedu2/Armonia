@@ -444,5 +444,68 @@
     return out;
   }
 
-  G.Voice = { vocalNotes, takeForShare, takeFromShare, placeLyrics, syllables, syllableText, lang, melody, timeline, guideEvents, musicXml, midi, hasLyrics, saveTake, removeTake, takeBuffer, playTake, stopTakes, meterOf };
+  // ── tu voz para el clon: grabar del micro, guardar y pasar a base64
+  function encodeWav(d, sr) {
+    const n = d.length; const dv = new DataView(new ArrayBuffer(44 + n * 2)); const w = (o, t) => { for (let i = 0; i < t.length; i++) dv.setUint8(o + i, t.charCodeAt(i)); };
+    w(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) dv.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i])) * 32767, true);
+    return dv.buffer;
+  }
+  const toB64 = buf => { const u = new Uint8Array(buf); let bin = ''; for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(bin); };
+  const MYVOICE = '__mi_voz__';
+  // graba del micro (para con stop() o al llegar a maxSec); devuelve {wav: ArrayBuffer, dur}
+  function recordVoice(ctx, maxSec, onTick) {
+    let stopFn = null;
+    const done = new Promise(async (res, rej) => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } });
+        const rec = new MediaRecorder(stream); const chunks = []; const t0 = Date.now();
+        rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+        rec.onstop = async () => {
+          clearInterval(tick); stream.getTracks().forEach(t => t.stop());
+          try {
+            const raw = await new Blob(chunks).arrayBuffer(); const ab = await ctx.decodeAudioData(raw);
+            const mono = new Float32Array(ab.length); for (let c = 0; c < ab.numberOfChannels; c++) { const d = ab.getChannelData(c); for (let i = 0; i < d.length; i++) mono[i] += d[i] / ab.numberOfChannels; }
+            // quitar silencio del principio y del final
+            let a = 0, b = mono.length - 1; const th = 0.02;
+            while (a < b && Math.abs(mono[a]) < th) a++; while (b > a && Math.abs(mono[b]) < th) b--;
+            const cut = mono.subarray(Math.max(0, a - 2000), Math.min(mono.length, b + 2000));
+            let pk = 0; for (const x of cut) pk = Math.max(pk, Math.abs(x)); const g = pk > 0 ? 0.9 / pk : 1;
+            const out = new Float32Array(cut.length); for (let i = 0; i < cut.length; i++) out[i] = cut[i] * g;
+            res({ wav: encodeWav(out, ab.sampleRate), dur: out.length / ab.sampleRate });
+          } catch (e) { rej(e); }
+        };
+        const tick = setInterval(() => { const s = (Date.now() - t0) / 1000; if (onTick) onTick(s); if (s >= maxSec && rec.state === 'recording') rec.stop(); }, 200);
+        stopFn = () => { if (rec.state === 'recording') rec.stop(); };
+        rec.start(250);
+      } catch (e) { rej(e); }
+    });
+    return { done, stop: () => stopFn && stopFn() };
+  }
+  const saveMyVoice = buf => saveTake(MYVOICE, buf);
+  const myVoiceRaw = () => idb('readonly', st => st.get(MYVOICE)).catch(() => null);
+  const removeMyVoice = () => removeTake(MYVOICE);
+
+  // mezcla la música (WAV de Armonía) con la voz cantada de la canción → WAV estéreo
+  async function mixSong(instBlob, song, ctx, lead) {
+    const v = song.voice || {}; const vb = await takeBuffer(song.id, ctx); if (!vb) return instBlob;
+    const ib = await ctx.decodeAudioData(await instBlob.arrayBuffer());
+    const sr = ib.sampleRate; const off = Math.round(((lead || 0) + (v.adj || 0) / 1000) * sr); const g = v.gain == null ? 1 : v.gain;
+    // la voz al mismo ritmo de muestreo que la música
+    let vd = vb.getChannelData(0);
+    if (vb.sampleRate !== sr) { const oc = new OfflineAudioContext(1, Math.ceil(vb.duration * sr), sr); const s2 = oc.createBufferSource(); s2.buffer = vb; s2.connect(oc.destination); s2.start(); vd = (await oc.startRendering()).getChannelData(0); }
+    const n = Math.max(ib.length, off + vd.length); const L = new Float32Array(n), R = new Float32Array(n);
+    const il = ib.getChannelData(0), ir = ib.numberOfChannels > 1 ? ib.getChannelData(1) : il;
+    L.set(il); R.set(ir);
+    for (let i = 0; i < vd.length; i++) { const j = i + off; if (j >= 0 && j < n) { const x = vd[i] * g * 0.9; L[j] += x; R[j] += x; } }
+    let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); const k = pk > 0.98 ? 0.98 / pk : 1;
+    const dv = new DataView(new ArrayBuffer(44 + n * 4)); const w = (o, t) => { for (let i = 0; i < t.length; i++) dv.setUint8(o + i, t.charCodeAt(i)); };
+    w(0, 'RIFF'); dv.setUint32(4, 36 + n * 4, true); w(8, 'WAVE'); w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 2, true);
+    dv.setUint32(24, sr, true); dv.setUint32(28, sr * 4, true); dv.setUint16(32, 4, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, n * 4, true);
+    for (let i = 0, o = 44; i < n; i++, o += 4) { dv.setInt16(o, Math.max(-1, Math.min(1, L[i] * k)) * 32767, true); dv.setInt16(o + 2, Math.max(-1, Math.min(1, R[i] * k)) * 32767, true); }
+    return new Blob([dv.buffer], { type: 'audio/wav' });
+  }
+
+  G.Voice = { mixSong, encodeWav, toB64, recordVoice, saveMyVoice, myVoiceRaw, removeMyVoice, vocalNotes, takeForShare, takeFromShare, placeLyrics, syllables, syllableText, lang, melody, timeline, guideEvents, musicXml, midi, hasLyrics, saveTake, removeTake, takeBuffer, playTake, stopTakes, meterOf };
 })(window);

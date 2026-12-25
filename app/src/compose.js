@@ -713,14 +713,75 @@
               try {
                 const r = await fetch(window.armoniaIA.url + '/cantar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: song.title, notes }) });
                 if (!r.ok) { let m = 'error ' + r.status; try { m = (await r.json()).error || m; } catch (x) { /* */ } throw new Error(m); }
-                const raw = await r.arrayBuffer(); await Audio.init(); const buf = await Audio.ctx.decodeAudioData(raw.slice(0));
-                await G.Voice.saveTake(song.id, raw); v.take = { name: 'Voz IA · ' + (info.voz || 'CHiAKi'), dur: Math.round(buf.duration), ia: true }; v.takeOn = true; vBuf = null; refresh();
+                let raw = await r.arrayBuffer(); let tname = 'Voz IA · ' + (info.voz || 'CHiAKi');
+                // con tu voz: el clon (Seed-VC) cambia el timbre de la voz cantada por el tuyo
+                if (v.clone) {
+                  const ref = await G.Voice.myVoiceRaw();
+                  if (ref) {
+                    clearInterval(tick); bar.firstChild.style.width = '100%'; msg.textContent = 'Poniendo tu voz… (puede tardar un par de minutos)';
+                    const tick2 = setInterval(async () => { try { const e = await (await fetch(window.armoniaIA.urlClon + '/estado')).json(); if (e.mensaje) msg.textContent = e.mensaje === 'Lista' ? 'Poniendo tu voz…' : e.mensaje; } catch (x) { /* */ } }, 1500);
+                    try {
+                      const r2 = await fetch(window.armoniaIA.urlClon + '/clonar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fuente: G.Voice.toB64(raw), referencia: G.Voice.toB64(ref), semitonos: v.cloneOct == null ? 'auto' : v.cloneOct }) });
+                      if (!r2.ok) { let m = 'error ' + r2.status; try { m = (await r2.json()).error || m; } catch (x) { /* */ } throw new Error('clon: ' + m); }
+                      raw = await r2.arrayBuffer(); tname = 'Tu voz (clon IA)';
+                    } finally { clearInterval(tick2); }
+                  }
+                }
+                await Audio.init(); const buf = await Audio.ctx.decodeAudioData(raw.slice(0));
+                await G.Voice.saveTake(song.id, raw); v.take = { name: tname, dur: Math.round(buf.duration), ia: true }; v.takeOn = true; vBuf = null; refresh();
                 toast('¡Tu canción ya tiene voz! Pulsa ▶ para oírla', 6000); clearInterval(tick); redraw(); return;
               } catch (e) { toast('La IA no pudo cantar: ' + e.message, 7000); msg.textContent = 'Error: ' + e.message; }
               clearInterval(tick); go.disabled = false;
             } }, '🎤 Cantar mi canción con IA');
+            // ── tu voz clonada
+            const clonBox = h('div', { class: 'col', style: { gap: '8px', marginTop: '6px', padding: '12px', borderRadius: '12px', background: 'rgba(255,255,255,.04)' } });
+            const clonRender = async () => {
+              clonBox.innerHTML = '';
+              clonBox.append(h('b', null, '🎙 Tu voz clonada'));
+              const st2 = await window.armoniaIA.estado().catch(() => ({}));
+              if (!st2.clon) {
+                clonBox.append(h('small', { class: 'muted' }, 'Haz que la canción la cante tu propia voz: grabas de 10 a 30 segundos y la IA le pone tu timbre a la voz que canta. Se instala una vez, gratis (unos 5 GB).'),
+                  h('div', { class: 'row' }, h('button', { class: 'btn', onclick: async () => { const ok = await window.armoniaIA.instalar('clon'); toast(ok ? 'Se ha abierto el instalador del clon: déjalo terminar' : 'No encuentro el instalador del clon', 7000); clearInterval(iaPoll); iaPoll = setInterval(async () => { const s3 = await window.armoniaIA.estado().catch(() => ({})); if (s3.clon) { clearInterval(iaPoll); window.armoniaIA.arrancarClon(); clonRender(); } }, 5000); } }, '⬇ Instalar el clon de voz (gratis)')));
+                return;
+              }
+              window.armoniaIA.arrancarClon();
+              const ref = await G.Voice.myVoiceRaw();
+              let meta = {}; try { meta = JSON.parse(localStorage.getItem('armonia.miVoz') || '{}'); } catch (e) { /* */ }
+              const stLine = h('small', { class: 'muted' }, ref ? 'Tu voz grabada: ' + Math.round(meta.dur || 0) + ' s' : 'Aún no has grabado tu voz.');
+              let recH = null;
+              const recBtn = h('button', { class: 'btn primary', onclick: async () => {
+                if (recH) { recH.stop(); return; }
+                await Audio.init();
+                recH = G.Voice.recordVoice(Audio.ctx, 30, sec => { recBtn.textContent = '■ Parar (' + Math.floor(sec) + ' s)'; });
+                recBtn.textContent = '■ Parar (0 s)';
+                try {
+                  const r = await recH.done; recH = null;
+                  if (r.dur < 5) { toast('Muy corto: graba al menos 10 segundos', 5000); return clonRender(); }
+                  await G.Voice.saveMyVoice(r.wav); localStorage.setItem('armonia.miVoz', JSON.stringify({ dur: r.dur, t: Date.now() }));
+                  v.clone = true; persist(); toast('Tu voz guardada (' + Math.round(r.dur) + ' s). Ahora pulsa «Cantar mi canción con IA»', 6000); clonRender();
+                } catch (e) { recH = null; toast('No se pudo grabar: ' + e.message, 6000); clonRender(); }
+              } }, ref ? '🎙 Volver a grabar' : '🎙 Grabar mi voz');
+              const file = h('input', { type: 'file', accept: 'audio/*,.wav,.mp3,.m4a,.ogg,.flac', style: { display: 'none' } });
+              file.onchange = async () => {
+                const f = file.files[0]; if (!f) return;
+                try { await Audio.init(); const ab = await Audio.ctx.decodeAudioData(await f.arrayBuffer()); const d = ab.getChannelData(0).slice(0, ab.sampleRate * 30);
+                  await G.Voice.saveMyVoice(G.Voice.encodeWav(d, ab.sampleRate)); localStorage.setItem('armonia.miVoz', JSON.stringify({ dur: d.length / ab.sampleRate, t: Date.now() })); v.clone = true; persist(); clonRender();
+                } catch (e) { toast('No se pudo leer ese audio', 5000); }
+              };
+              const row = h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', alignItems: 'center' } }, recBtn,
+                ref ? h('button', { class: 'btn sm', onclick: async () => { await Audio.init(); const b2 = await Audio.ctx.decodeAudioData(ref.slice(0)); const src = Audio.ctx.createBufferSource(); src.buffer = b2; src.connect(Audio.ctx.destination); src.start(); } }, icon('play'), 'Oír mi voz') : '',
+                h('button', { class: 'btn sm', onclick: () => file.click() }, '📂 Cargar un audio'), file, stLine);
+              clonBox.append(row);
+              if (ref) {
+                const octs = [null, -12, 0, 12]; const oi = Math.max(0, octs.indexOf(v.cloneOct == null ? null : v.cloneOct));
+                clonBox.append(toggle('Cantar con mi voz (al pulsar «Cantar mi canción con IA»)', !!v.clone, x => { v.clone = x; persist(); }),
+                  h('div', { class: 'row', style: { gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, h('small', { class: 'muted' }, 'Octava:'), seg(['Automática', '−1 octava', 'Igual', '+1 octava'], oi, i => { v.cloneOct = octs[i]; persist(); })));
+              }
+              clonBox.append(h('small', { class: 'muted' }, 'Graba solo tu voz, sin música y cerca del micro: habla o canta unos 20 segundos. Clona solo tu voz o la de alguien que te dé permiso. Motor: Seed-VC (GPL-3.0).'));
+            };
+            clonRender();
             iaBox.append(h('div', { class: 'row', style: { gap: '10px', flexWrap: 'wrap', alignItems: 'center' } }, go, msg), bar,
-              h('small', { class: 'muted' }, 'Canta tu letra con la melodía de arriba. Si cambias la letra o la melodía, vuelve a pulsar. Crédito de la voz: «Vocal: CHiAKi (DiffSinger)» · ', h('a', { href: 'https://chiaki.ch/character/chiaki#chiaki-terms', target: '_blank' }, 'condiciones de uso')));
+              h('small', { class: 'muted' }, 'Canta tu letra con la melodía de arriba. Si cambias la letra o la melodía, vuelve a pulsar. Crédito de la voz: «Vocal: CHiAKi (DiffSinger)» · ', h('a', { href: 'https://chiaki.ch/character/chiaki#chiaki-terms', target: '_blank' }, 'condiciones de uso')), clonBox);
           };
           iaRender();
         }
@@ -748,6 +809,7 @@
         if (v.take) {
           box3.append(h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, h('span', { class: 'badge' }, '🎤 ' + v.take.name + ' · ' + v.take.dur + ' s'),
               h('button', { class: 'btn sm primary', onclick: () => play(false) }, icon('play'), 'Escuchar con la voz'),
+              h('button', { class: 'btn sm gold', onclick: () => exportSong('wav') }, icon('download'), 'Exportar canción con voz (WAV)'),
               h('button', { class: 'btn sm', onclick: () => file.click() }, 'Cambiar'),
               h('button', { class: 'btn sm danger', onclick: async () => { await G.Voice.removeTake(song.id).catch(() => {}); delete v.take; vBuf = null; refresh(); redraw(); } }, 'Quitar')),
             toggle('Sonar la voz cantada con la canción', v.takeOn !== false, x => { v.takeOn = x; refresh(); }),
@@ -765,7 +827,13 @@
         const safe = song.title.replace(/[^\wáéíóúñÁÉÍÓÚÑ -]/g, '').trim() || 'cancion';
         if (kind === 'midi') { G.UI.download(G.ArmoniaExport.midiFile(its, Rhythm.POP, song.bpm, 1, opts), safe + '.mid'); toast('MIDI exportado (guitarra, bajo, melodía y batería por separado)'); }
         else if (kind === 'wav0') { toast('Renderizando la música sin voz…', 15000); const blob = await G.ArmoniaExport.renderWav(its, Rhythm.POP, song.bpm, 1, { ...opts, lead: 0 }); G.UI.download(blob, safe + ' - musica sin voz.wav'); toast('Música sin voz exportada: empieza justo en el compás 1, igual que la voz'); }
-        else if (kind === 'wav') { toast('Renderizando la canción…', 15000); const blob = await G.ArmoniaExport.renderWav(its, Rhythm.POP, song.bpm, 1, opts); G.UI.download(blob, safe + '.wav'); toast('WAV exportado'); }
+        else if (kind === 'wav') {
+          const withVoice = !!(song.voice && song.voice.take && song.voice.takeOn !== false);
+          toast(withVoice ? 'Renderizando la canción con la voz…' : 'Renderizando la canción…', 15000);
+          let blob = await G.ArmoniaExport.renderWav(its, Rhythm.POP, song.bpm, 1, opts);
+          if (withVoice) { try { await Audio.init(); blob = await G.Voice.mixSong(blob, song, Audio.ctx, 0.1); } catch (e) { toast('No se pudo mezclar la voz; exporto solo la música', 5000); } }
+          G.UI.download(blob, safe + (withVoice ? ' (con voz)' : '') + '.wav'); toast(withVoice ? 'Canción exportada con la voz (WAV)' : 'WAV exportado');
+        }
         else printSheet();
       };
       // cancionero en PDF: tablatura de toda la canción con la forma del acorde encima de cada compás y la letra debajo

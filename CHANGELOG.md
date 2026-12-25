@@ -1,5 +1,11 @@
 # Cambios
 
+## 8.4.0 — diciembre de 2026
+- **Tu voz clonada (PC)**: grabas de 10 a 30 s con el micro y la canción la canta tu propia voz. CHiAKi canta la letra y la melodía y el clon (Seed-VC, modo voz cantada a 44,1 kHz) le pone tu timbre; la octava se ajusta sola o la eliges.
+  - `ia/instalar-clon.bat`: Python propio, PyTorch 2.8 con CUDA 12.8 (RTX serie 50), Seed-VC 0.4.3 y sus modelos. Registro en Descargas.
+  - `ia/clon/armonia_clon.py` (GPL-3.0, programa aparte): servidor en 127.0.0.1:8778.
+- **Exportar la canción con voz**: WAV estéreo con la música y la voz cantada mezcladas (Exportar ▾ → WAV o en 🎤 Voz).
+
 ## 8.3.2 — diciembre de 2026
 - Corregido: si la voz con IA arrancaba mientras se instalaba, se quedaba en «No encuentro la voz» hasta reiniciar Armonía. Ahora lo reintenta sola.
 - Probado en un PC real (RTX 5060, CUDA): CHiAKi canta una canción de 152 s y queda guardada en la canción.
