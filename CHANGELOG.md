@@ -1,5 +1,9 @@
 # Cambios
 
+## 8.3.2 — diciembre de 2026
+- Corregido: si la voz con IA arrancaba mientras se instalaba, se quedaba en «No encuentro la voz» hasta reiniciar Armonía. Ahora lo reintenta sola.
+- Probado en un PC real (RTX 5060, CUDA): CHiAKi canta una canción de 152 s y queda guardada en la canción.
+
 ## 8.3.1 — diciembre de 2026
 - Corregido: el botón «Instalar la voz con IA» daba «spawn cmd.exe ENOENT» en algunos PC. Ahora abre el instalador como un doble clic y nunca muestra errores del proceso principal.
 - El instalador fija las rutas de Windows por sí mismo (curl, tar, PowerShell).

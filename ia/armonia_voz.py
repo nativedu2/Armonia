@@ -648,7 +648,7 @@ def load_voice():
         VOICE['v'] = Voice(root)
         STATE.update(listo=True, voz=VOICE['v'].name, gpu=_provider_used, mensaje='Lista', error=None)
     except Exception as e:
-        STATE.update(error=str(e), mensaje='Error: ' + str(e)); log('Error al cargar la voz:', e); log(traceback.format_exc())
+        STATE.update(error=str(e), mensaje='Error: ' + str(e), t_error=time.time()); log('Error al cargar la voz:', e)
     finally:
         STATE['cargando'] = False
 
@@ -672,7 +672,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path.startswith('/estado'):
-            if not VOICE['v'] and not STATE['cargando'] and not STATE['error']:
+            # si la voz no estaba (p. ej. arrancó mientras se instalaba), se vuelve a intentar cada pocos segundos
+            if not VOICE['v'] and not STATE['cargando'] and (not STATE['error'] or time.time() - STATE.get('t_error', 0) > 4):
                 threading.Thread(target=load_voice, daemon=True).start()
             return self.send_json(dict(STATE, version=VERSION))
         self.send_json({'error': 'no'}, 404)
@@ -684,7 +685,7 @@ class Handler(BaseHTTPRequestHandler):
             n = int(self.headers.get('Content-Length', '0'))
             req = json.loads(self.rfile.read(n).decode('utf-8'))
             if not VOICE['v']:
-                load_voice()
+                STATE['error'] = None; load_voice()
             if not VOICE['v']:
                 return self.send_json({'error': STATE.get('error') or 'La voz no está lista'}, 503)
             if not LOCK.acquire(blocking=False):

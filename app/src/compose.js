@@ -694,9 +694,9 @@
             }
             await window.armoniaIA.arrancar();
             let info = null;
-            for (let k = 0; k < 20 && !(info && (info.listo || info.error)); k++) {
+            for (let k = 0; k < 20 && !(info && (info.listo || (info.error && k > 6))); k++) {
               try { info = await (await fetch(window.armoniaIA.url + '/estado')).json(); } catch (e) { info = null; }
-              if (!(info && (info.listo || info.error))) { if (k === 0) iaBox.append(h('div', { class: 'small muted' }, 'Arrancando la voz con IA…')); await new Promise(r => setTimeout(r, 1500)); }
+              if (!(info && (info.listo || (info.error && k > 6)))) { if (k === 0) iaBox.append(h('div', { class: 'small muted' }, 'Arrancando la voz con IA…')); await new Promise(r => setTimeout(r, 1500)); }
             }
             iaBox.innerHTML = '';
             if (!info || info.error) {
