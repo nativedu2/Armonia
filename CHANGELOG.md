@@ -1,5 +1,9 @@
 # Cambios
 
+## 8.5.1 — diciembre de 2026
+
+- Tablatura: el mástil muestra siempre la escala de la tónica (la tonalidad), fija; ya no cambia con el acorde de cada compás.
+
 ## 8.5.0 — diciembre de 2026
 
 - Tablatura: fila de **Pistas** (Guitarra, Acordes, Bajo, Batería) con M (silenciar), S (solo) y volumen.

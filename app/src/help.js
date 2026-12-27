@@ -180,7 +180,7 @@
 <ol>
 <li>Pulsa <b>Acordes de fondo</b> y elige <b>Una progresión de la app…</b> (por estilo y dificultad, en tu tonalidad) o los acordes de <b>tu canción</b>. Toca cada acorde para cambiar su forma.</li>
 <li>Elige cuánto dura cada acorde (1 o 2 compases), el <b>acompañamiento</b> (cualquier ritmo, arpegio o rasgueo), el bajo y el volumen.</li>
-<li>Los acordes aparecen <b>debajo de tu tablatura</b>, con su diagrama, y suenan al reproducir. En el mástil se iluminan las <b>notas del acorde</b> del compás donde estás (con su intervalo) y el resto de la escala queda más tenue: así sabes qué notas «caen bien».</li>
+<li>Los acordes aparecen <b>debajo de tu tablatura</b>, con su diagrama, y suenan al reproducir. En el mástil se ve siempre la <b>escala de la tónica</b> (la tonalidad de la tablatura), fija: no cambia con cada acorde.</li>
 <li>Toca un acorde del carril para escucharlo, cambiar su forma, su calidad o sustituirlo.</li>
 </ol>
 <h4>Rejilla, tamaño y figuras</h4>
@@ -598,7 +598,7 @@
 <ol>
 <li>Press <b>Backing chords</b> and choose <b>A progression from the app…</b> (by style and difficulty, in your key) or the chords of <b>your song</b>. Tap each chord to change its shape.</li>
 <li>Choose how long each chord lasts (1 or 2 bars), the <b>accompaniment</b> (any rhythm, arpeggio or strum), the bass and the volume.</li>
-<li>The chords appear <b>under your tablature</b>, with their diagram, and play back. On the fretboard the <b>chord notes</b> of the bar you're in light up (with their interval) and the rest of the scale is dimmer: that way you know which notes «fit».</li>
+<li>The chords appear <b>under your tablature</b>, with their diagram, and play back. The fretboard always shows the <b>scale of the tonic</b> (the tab's key), fixed: it doesn't change with each chord.</li>
 <li>Tap a chord in the lane to hear it, change its shape or quality, or replace it.</li>
 </ol>
 <h4>Grid, size and note values</h4>

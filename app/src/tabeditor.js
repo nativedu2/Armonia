@@ -421,7 +421,7 @@
       const bd = new Fretboard({ height: mob ? 150 : 180, frets: nf, lefty: S.lefty, live: true, tuning: curTun().slice() });
       const sc = scaleOf(tab); const bkc = bi != null && tab.backing && tab.backing.chords && tab.backing.chords.length ? tab.backing.chords[bi % tab.backing.chords.length] : null;
       const cp = bkc ? new Set(T.chordPcs(bkc.root, bkc.q)) : null; const marks = [];
-      for (let s2 = 0; s2 < TUN.length; s2++) for (let f = 0; f <= nf; f++) { const pc = T.mod12(TUN[s2] + f); const iv = T.mod12(pc - tab.key); const inCh = cp && cp.has(pc); if (sc.contains(iv) || inCh) marks.push({ s: s2, f, color: inCh ? ivColor(T.mod12(pc - bkc.root)) : ivColor(iv), label: IV_LABEL[iv], small: cp ? !inCh : false }); }
+      for (let s2 = 0; s2 < TUN.length; s2++) for (let f = 0; f <= nf; f++) { const pc = T.mod12(TUN[s2] + f); const iv = T.mod12(pc - tab.key); if (sc.contains(iv)) marks.push({ s: s2, f, color: ivColor(iv), label: IV_LABEL[iv], ring: iv === 0 }); }
       bd.setMarks(marks); return bd.el;
     };
     // 🎤 tocar con la guitarra directamente sobre uno o varios compases (con los acordes de fondo si quieres)
@@ -477,7 +477,7 @@
       const sc = scaleOf(tab); const marks = [];
       let cpcs = null; const bkc = tab.backing && tab.backing.chords && tab.backing.chords.length ? (() => { const bsx = bars(tab); const bi = bsx.findIndex(b => b.cols.includes(ci != null ? ci : st.col)); return bi >= 0 ? tab.backing.chords[bi % tab.backing.chords.length] : null; })() : null;
       if (bkc) cpcs = new Set(T.chordPcs(bkc.root, bkc.q));
-      if (st.showScale) for (let s = 0; s < TUN.length; s++) for (let f = 0; f <= 17; f++) { const pc = T.mod12(TUN[s] + f); const iv = T.mod12(pc - tab.key); const inCh = cpcs && cpcs.has(pc); if (sc.contains(iv) || inCh) marks.push({ s, f, color: inCh ? ivColor(T.mod12(pc - bkc.root)) : ivColor(iv), label: inCh ? IV_LABEL[T.mod12(pc - bkc.root)] : T.intervalLabel(sc.tones[sc.indexOf(iv)]), ghost: !inCh, small: !!cpcs && !inCh, ring: inCh ? T.mod12(pc - bkc.root) === 0 : iv === 0 }); }
+      if (st.showScale) for (let s = 0; s < TUN.length; s++) for (let f = 0; f <= 17; f++) { const pc = T.mod12(TUN[s] + f); const iv = T.mod12(pc - tab.key); if (sc.contains(iv)) marks.push({ s, f, color: ivColor(iv), label: T.intervalLabel(sc.tones[sc.indexOf(iv)]), ghost: true, ring: iv === 0 }); }
       const col = tab.cols[ci != null ? ci : st.col];
       if (col) for (const n of col.notes) { const iv = T.mod12(TUN[n.s] + n.f - tab.key); marks.push({ s: n.s, f: n.f, color: ivColor(iv), label: IV_LABEL[iv], big: true, ring: n.s === st.s && ci == null }); }
       { const tu = curTun(); if (!fb.o.tuning || fb.o.tuning.join() !== tu.join()) fb.set({ tuning: tu.slice() }); }
