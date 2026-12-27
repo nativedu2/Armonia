@@ -1,0 +1,42 @@
+2026-12-25 06:03:04 Armonía IA 1.0.0 · proveedores: AzureExecutionProvider, CPUExecutionProvider
+2026-12-25 06:03:04 Diccionario de la voz: dsdict-es.yaml 31 símbolos
+2026-12-25 06:03:04 Voz cargada: Voz falsa de prueba · tono: IA · varianza: sí · GPU: CPU
+2026-12-25 06:03:04 GPU usada: CPU
+2026-12-25 06:03:04 Prueba cantada en 0.0 s → prueba.wav (298154 muestras, pico 0.30)
+2026-12-25 06:03:13 Diccionario de la voz: dsdict-es.yaml 31 símbolos
+2026-12-25 06:03:13 Voz cargada: Voz falsa de prueba · tono: IA · varianza: sí · GPU: CPU
+2026-12-25 06:03:28 Armonía IA 1.0.0 · proveedores: AzureExecutionProvider, CPUExecutionProvider
+2026-12-25 06:03:28 Servidor de voz en http://127.0.0.1:8777
+2026-12-25 06:03:28 Diccionario de la voz: dsdict-es.yaml 31 símbolos
+2026-12-25 06:03:28 Voz cargada: Voz falsa de prueba · tono: IA · varianza: sí · GPU: CPU
+2026-12-25 06:03:30 Canción «prueba» cantada en 0.0 s (CPU)
+2026-12-25 06:05:49 Armonía IA 1.0.0 · proveedores: AzureExecutionProvider, CPUExecutionProvider
+2026-12-25 06:05:49 Servidor de voz en http://127.0.0.1:8777
+2026-12-25 06:05:49 Diccionario de la voz: dsdict-es.yaml 31 símbolos
+2026-12-25 06:05:49 Voz cargada: Voz falsa de prueba · tono: IA · varianza: sí · GPU: CPU
+2026-12-25 06:06:02 Canción «IA» cantada en 0.0 s (CPU)
+2026-12-25 07:01:10 Armonía IA 1.0.0 · proveedores: AzureExecutionProvider, CPUExecutionProvider
+2026-12-25 07:01:10 Servidor de voz en http://127.0.0.1:8777
+2026-12-25 07:01:10 Diccionario de la voz: dsdict-es.yaml 31 símbolos
+2026-12-25 07:01:10 Voz cargada: Voz falsa de prueba · tono: IA · varianza: sí · GPU: CPU
+2026-12-25 07:01:24 Armonía IA 1.0.0 · proveedores: AzureExecutionProvider, CPUExecutionProvider
+2026-12-25 07:01:24 Servidor de voz en http://127.0.0.1:8777
+2026-12-25 07:01:24 Error al cargar la voz: No encuentro la voz. Ejecuta instalar-ia.bat de nuevo.
+2026-12-25 07:01:33 Diccionario de la voz: dsdict-es.yaml 31 símbolos
+2026-12-25 07:01:33 Voz cargada: Voz falsa de prueba · tono: IA · varianza: sí · GPU: CPU
+2026-12-25 08:41:11 Armonía IA 1.0.0 · proveedores: AzureExecutionProvider, CPUExecutionProvider
+2026-12-25 08:41:11 Servidor de voz en http://127.0.0.1:8777
+2026-12-25 08:41:12 Diccionario de la voz: dsdict-es.yaml 31 símbolos
+2026-12-25 08:41:12 Voz cargada: Voz falsa de prueba · tono: IA · varianza: sí · GPU: CPU
+2026-12-25 08:41:48 Canción «Clon» cantada en 0.1 s (CPU)
+2026-12-25 08:42:04 Armonía IA 1.0.0 · proveedores: AzureExecutionProvider, CPUExecutionProvider
+2026-12-25 08:42:04 Servidor de voz en http://127.0.0.1:8777
+2026-12-25 08:42:04 Diccionario de la voz: dsdict-es.yaml 31 símbolos
+2026-12-25 08:42:04 Voz cargada: Voz falsa de prueba · tono: IA · varianza: sí · GPU: CPU
+2026-12-25 08:42:26 Canción «Clon» cantada en 0.0 s (CPU)
+2026-12-25 10:29:55 Armonía IA 1.0.0 · proveedores: AzureExecutionProvider, CPUExecutionProvider
+2026-12-25 10:29:55 Servidor de voz en http://127.0.0.1:8777
+2026-12-25 10:29:55 Diccionario de la voz: dsdict-es.yaml 31 símbolos
+2026-12-25 10:29:55 Voz cargada: Voz falsa de prueba · tono: IA · varianza: sí · GPU: CPU
+2026-12-25 10:30:25 Canción «Clon» cantada en 0.0 s (CPU)
+2026-12-25 10:30:48 Canción «Mi canción» cantada en 0.0 s (CPU)

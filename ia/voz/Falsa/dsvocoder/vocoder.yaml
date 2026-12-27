@@ -1,0 +1,5 @@
+hop_size: 512
+model: model.onnx
+name: chiaki_vocoder
+num_mel_bins: 128
+sample_rate: 44100

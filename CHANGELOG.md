@@ -1,5 +1,13 @@
 # Cambios
 
+## 8.5.0 — diciembre de 2026
+
+- Tablatura: fila de **Pistas** (Guitarra, Acordes, Bajo, Batería) con M (silenciar), S (solo) y volumen.
+- El **bajo** se edita en la tablatura de guitarra y suena una octava más grave; viene escrito por defecto según los acordes de fondo.
+- La **batería** se edita en una rejilla por compás (bombo, caja, charles), partiendo de la del ritmo.
+- «Guardar en la canción» / «Usar en Componer» llevan tu bajo y tu batería a esos compases; Componer y la exportación los tocan.
+- Rasgueos: nuevo panel **Rasgueos de tu canción** para abrir el rasgueo de cada parte, editarlo y volver a ponerlo (opcional).
+
 ## 8.4.1 — diciembre de 2026
 - Clon de voz: el instalador añade las librerías que Seed-VC usa sin declararlas (flatten-dict, julius, ffmpy, rich, argbind…) y comprueba que todo carga antes de bajar los modelos. Antes fallaba con «No module named 'flatten_dict'» y la canción seguía con la voz de CHiAKi.
 - Grabar tu voz eligiendo la entrada (Focusrite u otra interfaz), con medidor de nivel, sin filtros por defecto y usando el canal que lleva la voz.
