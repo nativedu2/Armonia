@@ -1,5 +1,11 @@
 # Cambios
 
+## 8.7.0 — diciembre de 2026
+
+- Tablatura: la pista Acordes elige **Acordes / Arpegio**; el arpegio elegido suena en vez del rasgueo y tu frase o lick va aparte. Al guardar en la canción, esos compases tocan el arpegio y conservan la frase.
+- Componer: cada sección elige si la guitarra toca acordes o un arpegio (aparte del fraseo); la tablatura de la canción lo muestra.
+- Poner un arpegio en la canción ya no borra el fraseo ni los licks.
+
 ## 8.6.0 — diciembre de 2026
 
 - Arpegios: botones «Empieza rápido» (Ascendente, Travis, Bajo + pinza…) para tener un arpegio con un toque y cambiarlo.

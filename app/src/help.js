@@ -174,6 +174,7 @@
 <ul>
 <li><b>✎ Bajo</b>: el bajo se edita en la <b>tablatura de guitarra</b>, igual que una frase (cuerdas E A D G), y suena como un bajo, una octava más grave. La primera vez te escribe el bajo que tocaría Armonía con tus acordes de fondo: cámbialo a tu gusto.</li>
 <li><b>✎ Batería</b>: una rejilla por compás con <b>bombo, caja y charles</b>. Viene hecha con la batería del ritmo; toca una casilla para pasar de suave a fuerte y a vacía. «Original» la devuelve como era y «⇐ Copiar» copia el compás anterior.</li>
+<li><b>Acordes / Arpegio</b> (en la pista Acordes): elige si los acordes de fondo suenan <b>rasgueados</b> o en el <b>arpegio</b> que elijas (🎸). Tu frase o lick va aparte, en su propia pista. Al guardar en la canción, esos compases tocan el arpegio y conservan tu frase.</li>
 <li><b>✎ Guitarra</b> vuelve a tu frase. <b>Guardar en la canción</b> (o «Usar en Componer») lleva también tu bajo y tu batería a esos compases de la canción.</li>
 </ul>
 <h4>Acordes de fondo: la melodía va encima de los acordes</h4>
@@ -593,6 +594,7 @@
 <ul>
 <li><b>✎ Bass</b>: the bass is edited on the <b>guitar tablature</b>, like a phrase (strings E A D G), and it sounds like a bass, one octave lower. The first time it writes the bass Armonía would play over your backing chords: change it as you like.</li>
 <li><b>✎ Drums</b>: one grid per bar with <b>kick, snare and hi-hat</b>. It comes with the rhythm's drums; tap a cell to go soft → strong → empty. «Original» restores it and «⇐ Copy» copies the previous bar.</li>
+<li><b>Chords / Arpeggio</b> (on the Chords track): choose whether the backing chords are <b>strummed</b> or played in the <b>arpeggio</b> you pick (🎸). Your phrase or lick stays separate, on its own track. When you save to the song, those bars play the arpeggio and keep your phrase.</li>
 <li><b>✎ Guitar</b> goes back to your phrase. <b>Save to the song</b> (or «Use in Compose») also takes your bass and drums to those bars of the song.</li>
 </ul>
 <h4>Backing chords: the melody goes over the chords</h4>

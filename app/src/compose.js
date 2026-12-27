@@ -60,6 +60,9 @@
     return Rhythm.custom(r.name, r.beats / 2, n, r.swing, sl(r.gtr), sl(r.bass), sl(r.kick), sl(r.snare), sl(r.hat), sl(r.mel), sl(r.art));
   }
   const canSplit = r => r.beats % 2 === 0 && r.steps % 2 === 0 && Math.abs(P.barSec(halfRhythm(r, 0), 100) * 2 - P.barSec(r, 100)) < 1e-6;
+  const isArpR = r => !!r && /[0-9\u0100-\u017f]/.test(r.gtr || '');
+  const arpList = () => { const seen = new Set(); const out = []; const add = r => { if (r && isArpR(r) && !seen.has(r.name)) { seen.add(r.name); out.push(r); } };
+    Rhythm.USER.forEach(add); (G.ArpLib ? G.ArpLib() : []).forEach(add); for (const l of Rhythm.all().values()) l.forEach(add); return out; };
   function buildItems(song, onlySec) {
     const kn = keyName(song); const items = [], map = [];
     song.sections.forEach((sec, si) => {
@@ -86,6 +89,19 @@
         else if (lk && !bar.nolick) { it.rhythm = L.apply(rb, lk, lk.user ? 0 : L.shiftFor(c.letterOff)); if (L.keepsOwnScale(lk)) it.dia = T.diatonicMap(lk.scale); }
         items.push(it); map.push({ si, bi, half: -1 });
       });
+    });
+    // guitarra de la sección: acordes (el rasgueo) o arpegio, aparte del fraseo y los licks
+    items.forEach((it, i) => {
+      const m = map[i]; const sec = song.sections[m.si]; const bar = sec.bars[m.bi];
+      const mode = (bar && bar.gmode) || sec.gmode; if (mode !== 'arp' || !it.rhythm || (bar && bar.rhythm && isArpR(Rhythm.find(bar.rhythm)))) return;
+      const ar = Rhythm.find((bar && bar.arp) || sec.arp); if (!ar || !isArpR(ar)) return;
+      const r = it.rhythm; const frac = m.half >= 0 ? 2 : 1; const len = ar.steps; if (len % frac) return;
+      const part = len / frac; const a0 = m.half > 0 ? part : 0;
+      const gcd = (x, y) => (y ? gcd(y, x % y) : x); let T = r.steps * part / gcd(r.steps, part); if (T > 48) T = Math.max(r.steps, part);
+      const up = str => { if (!str) return str; if (str.length === T) return str; const o = new Array(T).fill('-'); for (let k = 0; k < str.length; k++) { const x = Math.round(k * T / str.length); if (x < T && str.charAt(k) !== '-') o[x] = str.charAt(k); } return o.join(''); };
+      const g = new Array(T).fill('-'); for (let j = 0; j < part; j++) { const c = ar.gtr.charAt(a0 + j); if (c && c !== '-') { const x = Math.round(j * T / part); if (x < T) g[x] = c; } }
+      const n = Rhythm.custom(r.name + ' · ' + ar.name, r.beats, T, T === r.steps ? r.swing : 0, g.join(''), up(r.bass), up(r.kick), up(r.snare), up(r.hat), up(r.mel), up(r.art));
+      it.rhythm = n;
     });
     // bajo y batería que hayas escrito en la tablatura para ese compás
     items.forEach((it, i) => {
@@ -364,6 +380,14 @@
         rb.onclick = () => rhythmPicker(song.style, r, nr => { snap(); s.rhythm = nr.name; changed(); });
         const lb = h('button', { class: 'btn sm', title: 'Melodía o fraseo de guitarra sobre esta sección' }, '♪ ', s.lick || 'Sin fraseo');
         lb.onclick = () => lickPicker({ title: 'Fraseo para «' + s.name + '»', style: song.style, current: s.lick ? L.byName(s.lick) : null }, l => { snap(); s.lick = l ? l.name : null; changed(); });
+        // guitarra: acordes o arpegio (el fraseo/lick va aparte, encima)
+        const pickArp = () => G.UI.menuAt(ab, [{ header: 'Arpegio para «' + s.name + '»' },
+          ...arpList().map(ar => ({ label: (Rhythm.USER.includes(ar) ? '★ ' : '') + ar.name, on: s.arp === ar.name, run: () => { snap(); if (!Rhythm.find(ar.name)) G.Shared.saveUserRhythm(ar); s.arp = ar.name; s.gmode = 'arp'; changed(); } })),
+          { header: '' }, { label: '✎ Crear o editar arpegios…', run: () => { persist(); const ts = App.screens.tablatura; ts.st.mode = 1; App.go('tablatura'); } }]);
+        const gSeg = seg(['Acordes', 'Arpegio'], s.gmode === 'arp' ? 1 : 0, i => { snap(); if (i === 1) { if (!s.arp) { renderSecCtl(); return pickArp(); } s.gmode = 'arp'; } else s.gmode = 'chords'; changed(); });
+        gSeg.title = 'La guitarra de esta sección toca los acordes (rasgueo) o un arpegio. El fraseo va aparte.';
+        const ab = h('button', { class: 'btn sm', title: 'Qué arpegio toca esta sección', style: { display: s.gmode === 'arp' ? '' : 'none' } }, '🎸 ', s.arp || 'Elegir arpegio');
+        ab.onclick = () => pickArp();
         const fill = h('button', { class: 'btn sm', title: 'Rellena los compases con una progresión real del estilo' }, icon('prog'), 'Rellenar con progresión…');
         fill.onclick = () => fillDlg();
         const mic = h('button', { class: 'btn sm primary', title: 'Toca la progresión con la guitarra: Armonía pone los acordes y el rasgueo' }, '🎤 Grabar progresión');
@@ -374,7 +398,7 @@
           chips(['2', '4', '8', '12', '16'], ['2', '4', '8', '12', '16'].indexOf(String(s.bars.length)), i => { snap(); const n = [2, 4, 8, 12, 16][i]; while (s.bars.length < n) s.bars.push({ c: [], lyric: '' }); s.bars.length = n; sel.bar = Math.min(sel.bar, n - 1); changed(); }, 'mini'),
           h('span', { class: 'small muted' }, 'compases'),
           (s.repeat || 1) > 1 ? h('span', { class: 'chip on', title: 'Se repite (cámbialo en Más opciones)' }, '×' + s.repeat) : '',
-          rb, fill, mic, h('div', { style: { flex: 1 } }),
+          rb, gSeg, ab, fill, mic, h('div', { style: { flex: 1 } }),
           // lo menos usado, en «Más opciones» para que componer sea más sencillo
           h('button', { class: 'btn sm', onclick: e => G.UI.menuAt(e.currentTarget, [{ header: 'Más opciones' },
             { label: s.lick ? '♪ ' + s.lick : '♪ Elegir fraseo…', run: () => lb.click() },
@@ -911,7 +935,7 @@
         song.sections.forEach((s, si) => {
           const { items, map } = buildItems(song, si); const its = applySectionMix(items, map, song);
           const r = Rhythm.find(s.rhythm) || Rhythm.POP;
-          songTab.append(h('div', { class: 'st-head', style: { '--c': typeColor(s.type) } }, h('span', { class: 'sec-dot', style: { background: typeColor(s.type) } }), h('b', null, s.name + (s.repeat > 1 ? '  ×' + s.repeat : '')), h('span', { class: 'small muted' }, r.label() + (s.lick ? ' · ♪ ' + s.lick : ''))));
+          songTab.append(h('div', { class: 'st-head', style: { '--c': typeColor(s.type) } }, h('span', { class: 'sec-dot', style: { background: typeColor(s.type) } }), h('b', null, s.name + (s.repeat > 1 ? '  ×' + s.repeat : '')), h('span', { class: 'small muted' }, (s.gmode === 'arp' && s.arp ? '🎸 ' + s.arp : r.label()) + (s.lick ? ' · ♪ ' + s.lick : ''))));
           for (let k = 0; k < its.length; k += COLS()) {
             const chunk = its.slice(k, k + COLS()), cmap = map.slice(k, k + COLS());
             const tv = new TabView({ height: 252, cols: COLS(), diagrams: true }); tv.el.classList.add('st-row');
