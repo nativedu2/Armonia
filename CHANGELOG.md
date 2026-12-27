@@ -1,5 +1,11 @@
 # Cambios
 
+## 8.6.0 — diciembre de 2026
+
+- Arpegios: botones «Empieza rápido» (Ascendente, Travis, Bajo + pinza…) para tener un arpegio con un toque y cambiarlo.
+- Nuevo panel «Arpegios de tu canción»: abrir el arpegio de cada parte, editarlo y volver a ponerlo (opcional), conservando su bajo y batería.
+- Cada parte guarda su propio rasgueo o arpegio con nombre propio (p. ej. «Mi arpegio · Verso»).
+
 ## 8.5.1 — diciembre de 2026
 
 - Tablatura: el mástil muestra siempre la escala de la tónica (la tonalidad), fija; ya no cambia con el acorde de cada compás.

@@ -234,6 +234,7 @@
 
     ['arpegios', 'Editor de arpegios', `
 <p>En <b>Tablatura → 🎸 Arpegios</b> diseñas tus propios patrones de arpegio en una rejilla y los oyes sobre los acordes que quieras.</p>
+<p><b>La forma más sencilla:</b> pulsa uno de <b>Empieza rápido</b> (Ascendente, Travis, Bajo + pinza…), toca las casillas para cambiarlo y dale a ▶. Abajo, en <b>Arpegios de tu canción</b>, pulsa <b>✎ Editar este</b> para abrir el arpegio de una parte o <b>⇩ Poner aquí el mío</b> para ponerlo en esa parte (también cambia un rasgueo por tu arpegio). Es opcional.</p>
 <ol>
 <li>Elige el <b>compás</b> (2/4, 3/4, 4/4, 6/8, 12/8), la <b>rejilla</b> (cuántas notas por tiempo: 1, 2, 3, 4, 6 u 8) y el <b>tamaño</b>.</li>
 <li>Toca las casillas: una vez pone la nota, otra vez la <b>acentúa</b> (color rosa) y otra la quita. Varias voces en el mismo paso forman una <b>pinza</b>.</li>
@@ -651,6 +652,7 @@
 <p><kbd>0</kbd>–<kbd>9</kbd> fret · <kbd>↑</kbd><kbd>↓</kbd> string · <kbd>←</kbd><kbd>→</kbd> column · <kbd>Del</kbd> delete · <kbd>.</kbd> dot · <kbd>R</kbd> rest · <kbd>+</kbd>/<kbd>−</kbd> note value · <kbd>Insert</kbd> new column · <kbd>Space</kbd> play · <kbd>Ctrl</kbd>+<kbd>Z</kbd>/<kbd>Y</kbd> undo/redo · <kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>V</kbd> copy/paste column.</p>`],
   ['arpegios', 'Arpeggio editor', `
 <p>In <b>Tablature → 🎸 Arpeggios</b> you design your own arpeggio patterns on a grid and hear them over any chords you like.</p>
+<p><b>The easiest way:</b> press one of <b>Quick start</b> (Ascending, Travis, Bass + pinch…), tap the cells to change it and press ▶. Below, in <b>Arpeggios of your song</b>, press <b>✎ Edit this one</b> to open a part's arpeggio or <b>⇩ Put mine here</b> to put it in that part (it also replaces a strum with your arpeggio). It's optional.</p>
 <ol>
 <li>Choose the <b>time signature</b> (2/4, 3/4, 4/4, 6/8, 12/8), the <b>grid</b> (how many notes per beat: 1, 2, 3, 4, 6 or 8) and the <b>size</b>.</li>
 <li>Tap the cells: once adds the note, again <b>accents</b> it (pink) and again removes it. Several voices on the same step make a <b>pinch</b>.</li>
