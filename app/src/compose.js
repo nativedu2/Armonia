@@ -87,6 +87,18 @@
         items.push(it); map.push({ si, bi, half: -1 });
       });
     });
+    // bajo y batería que hayas escrito en la tablatura para ese compás
+    items.forEach((it, i) => {
+      const m = map[i]; const bar = song.sections[m.si].bars[m.bi]; if (!bar || (!bar.drm && !bar.bassN)) return;
+      let r = it.rhythm; const full = m.half >= 0 ? r.steps * 2 : r.steps; const off = m.half > 0 ? r.steps : 0;
+      const rs = str => { let o = ''; for (let k = 0; k < full; k++) { const j = Math.floor(k * str.length / full); o += (k * str.length) % full === 0 ? str.charAt(j) : '-'; } return o.slice(off, off + r.steps); };
+      if (bar.drm) { const dm = bar.drm; r = Rhythm.custom(r.name + ' · batería', r.beats, r.steps, r.swing, r.gtr, r.bass, rs(dm.k), rs(dm.s), rs(dm.h), r.mel, r.art); it.rhythm = r; }
+      if (bar.bassN) {
+        const arr = new Array(r.steps).fill(0);
+        for (const n of bar.bassN) { const k = Math.round(n.t * full) - off; if (k < 0 || k >= r.steps) continue; arr[k] = { m: n.m, len: Math.max(1, n.l * full) }; }
+        it.bassN = arr;
+      }
+    });
     return { items, map, bassOff: song.sections.map(s => !s.bass), drumsOff: song.sections.map(s => !s.drums) };
   }
   function applySectionMix(items, map, song) {
@@ -94,7 +106,7 @@
     return items.map((it, i) => {
       const sec = song.sections[map[i].si]; if (sec.bass && sec.drums) return it;
       const r = it.rhythm; const n = Rhythm.custom(r.name, r.beats, r.steps, r.swing, r.gtr, sec.bass ? r.bass : '', sec.drums ? r.kick : '', sec.drums ? r.snare : '', sec.drums ? r.hat : '', r.mel, r.art);
-      return { ...it, rhythm: n };
+      return sec.bass ? { ...it, rhythm: n } : { ...it, rhythm: n, bassN: undefined };
     });
   }
 

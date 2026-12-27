@@ -63,7 +63,8 @@
         for (let j = i + 1, acc = len; j < cols.length; j++) { if (cols[j].notes.some(m => m.s === nt.s)) { end = acc; break; } acc += qLen(cols[j]) * q; if (j === cols.length - 1) end = acc; }
         if (i === cols.length - 1) end = Math.max(len, 1.2);
         let off = 0; if (strum) off = (strum === 'U' || strum === 'u' ? n - 1 - k : k) * 0.014;
-        const e = { k: isBass() ? 'bass' : 'gtr', midi, f: f0 + Math.round(off * sr), g: 0.85, d: tt.lr ? 0 : Math.min(4, end + 0.04), p: -0.3 + nt.s * 0.12 };
+        if (tab._bassTrack) midi -= 12;
+        const e = { k: tab._bassTrack || isBass() ? 'bass' : 'gtr', midi, f: f0 + Math.round(off * sr), g: 0.85, d: tt.lr ? 0 : Math.min(4, end + 0.04), p: -0.3 + nt.s * 0.12 };
         if (strum === 'd' || strum === 'u') e.g = 0.55;
         if (tt.acc) e.g = 1.1; if (tt.gh) e.g = 0.32;
         if (tt.pm) { e.d = Math.min(e.d || 1, 0.16); e.g *= 0.95; }
@@ -85,6 +86,100 @@
     }
     return { ev, marks, times, total, dur: total - (times[from] || 0) };
   }
+  // ───────── pistas de la tablatura: guitarra (la frase), acordes, bajo y batería ─────────
+  const TRK = ['gtr', 'chords', 'bass', 'drums'];
+  function tracksOf(tab) {
+    const t = tab.tracks || (tab.tracks = {});
+    t.edit = t.edit || 'gtr';
+    t.mix = t.mix || {}; for (const k of TRK) t.mix[k] = Object.assign({ m: false, s: false, v: 1 }, t.mix[k] || {});
+    return t;
+  }
+  function audible(tab, k) { const mx = tracksOf(tab).mix; if (mx[k].m) return false; const anySolo = TRK.some(x => mx[x].s); return anySolo ? mx[k].s : true; }
+  const figFor = q => { for (const d of [1, 2, 4, 8, 16, 32]) for (const dot of [false, true]) for (const tri of [false, true]) { if (dot && tri) continue; if (Math.abs((4 / d) * (dot ? 1.5 : 1) * (tri ? 2 / 3 : 1) - q) < 1e-6) return { d, dot, tri }; } return null; };
+  // trocea una duración (en negras) en figuras que se puedan escribir
+  function splitFig(q, tri) {
+    const out = []; let rem = q; let guard = 0;
+    while (rem > 1e-6 && guard++ < 64) {
+      let best = null;
+      for (const d of [1, 2, 4, 8, 16, 32]) for (const dot of [false, true]) { const qq = (4 / d) * (dot ? 1.5 : 1) * (tri ? 2 / 3 : 1); if (qq <= rem + 1e-6 && (!best || qq > best.q)) best = { d, dot, tri: !!tri, q: qq }; }
+      if (!best) break; out.push(best); rem -= best.q;
+    }
+    return out;
+  }
+  // ritmo de cada compás de la tablatura: el de la canción si está unida a ella; si no, el de los acordes de fondo
+  function barRhythm(tab, bi) {
+    const lk = tab.link && tab.link.bars && tab.link.bars[bi]; const song = S.song;
+    if (lk && song) { const sec = song.sections.find(x => x.id === lk.sec); const bar = sec && sec.bars[lk.bi]; if (sec) return (bar && bar.c.length && bar.rhythm && Rhythm.find(bar.rhythm)) || Rhythm.find(sec.rhythm) || Rhythm.forStyle(song.style)[0]; }
+    return (tab.backing && Rhythm.find(tab.backing.rhythm)) || Rhythm.BASICS[1] || Rhythm.BASICS[0];
+  }
+  function nBarsOf(tab) {
+    const t = tracksOf(tab); let n = bars(tab).length;
+    if (tab.backing && tab.backing.chords) n = Math.max(n, tab.backing.chords.length);
+    if (t.drums) n = Math.max(n, t.drums.bars.length);
+    const other = t.edit === 'bass' ? t.gtrSave : t.bass; if (other) n = Math.max(n, Math.ceil(other.cols.reduce((a, c) => a + qLen(c), 0) / barLen(tab) - 1e-6));
+    return Math.max(1, n);
+  }
+  // bajo por defecto: el que tocaría Armonía con el ritmo, escrito en tablatura de bajo (4 cuerdas)
+  function genBass(tab) {
+    const tun = curTun().slice(0, 4); const BL = barLen(tab); const cols = []; // se escribe en la tablatura de guitarra (suena una octava abajo)
+    const chords = tab.backing && tab.backing.chords && tab.backing.chords.length ? tab.backing.chords : null;
+    const nb = Math.max(1, chords ? chords.length : bars(tab).length);
+    for (let bi = 0; bi < nb; bi++) {
+      const ch = chords ? chords[bi % chords.length] : null; const r = barRhythm(tab, bi);
+      const cells = new Array(r.steps).fill(0);
+      if (ch) {
+        const fr = V.forChord(ch.root, ch.q); const frets = fr[Math.min(ch.shape || 0, fr.length - 1)]; const it = { frets, rootPc: ch.root, q: ch.q };
+        const nch = chords[(bi + 1) % chords.length]; const nit = nch ? { frets: V.forChord(nch.root, nch.q)[0], rootPc: nch.root, q: nch.q } : it;
+        for (let k = 0; k < r.steps; k++) { const bn = P.bassNote(r.bass.charAt(k), Math.trunc(k * r.beats / r.steps), it, nit); if (bn > 0) cells[k] = bn; }
+      }
+      const stepQ = BL / r.steps; const tri = !figFor(stepQ) || figFor(stepQ).tri;
+      let k = 0;
+      while (k < r.steps) {
+        let e = k + 1; while (e < r.steps && !cells[e]) e++;
+        const figs = splitFig((e - k) * stepQ, tri && !figFor((e - k) * stepQ) ? true : (figFor(stepQ) || {}).tri);
+        figs.forEach((f, j) => {
+          const c = mkCol(f.d); c.dot = f.dot; c.tri = f.tri;
+          if (j === 0 && cells[k]) { let m = cells[k] + 12; while (m < tun[0]) m += 12; while (m > tun[tun.length - 1] + 12) m -= 12; let best = null; tun.forEach((o, si) => { const f2 = m - o; if (f2 >= 0 && f2 <= 15 && (!best || f2 < best.f)) best = { s: si, f: f2 }; }); if (best) c.notes.push(best); }
+          cols.push(c);
+        });
+        k = e;
+      }
+    }
+    return cols.length ? cols : [mkCol(4)];
+  }
+  // batería por defecto: la del ritmo de cada compás
+  function genDrums(tab) {
+    const out = [];
+    for (let bi = 0; bi < nBarsOf(tab); bi++) { const r = barRhythm(tab, bi); out.push({ steps: r.steps, sw: r.swing || 0, k: r.kick || '-'.repeat(r.steps), s: r.snare || '-'.repeat(r.steps), h: r.hat || '-'.repeat(r.steps) }); }
+    return { bars: out };
+  }
+  // notas de otra pista melódica (con su afinación), a partir de un momento dado
+  function eventsOfCols(tab, cols, inst, fromSec, t0, sr, asBass) {
+    const sv = { cols: tab.cols, inst: tab.inst, b: tab._bassTrack };
+    try {
+      tab.cols = cols; tab.inst = inst; tab._bassTrack = !!asBass; const q = 60 / tab.bpm; let t = 0; let from = cols.length;
+      for (let i = 0; i < cols.length; i++) { if (t >= fromSec - 1e-6) { from = i; break; } t += qLen(cols[i]) * q; }
+      if (from >= cols.length) return { ev: [], end: 0 };
+      const r = tabEvents(tab, from, cols.length, t0 + Math.round((t - fromSec) * sr), sr);
+      return { ev: r.ev, end: t - fromSec + r.dur };
+    } finally { tab.cols = sv.cols; tab.inst = sv.inst; if (sv.b) tab._bassTrack = sv.b; else delete tab._bassTrack; }
+  }
+  function drumEvents(tab, fromSec, t0, sr, gain) {
+    const t = tracksOf(tab); const ev = []; const BL = barLen(tab) * 60 / tab.bpm; if (!t.drums) return ev;
+    t.drums.bars.forEach((b, bi) => {
+      const d = BL / b.steps;
+      for (let k = 0; k < b.steps; k++) {
+        let ts = bi * BL + k * d; if (b.sw > 0 && k % 2 === 1) ts += b.sw * d; if (ts < fromSec - 1e-6) continue;
+        const f = t0 + Math.round((ts - fromSec) * sr);
+        const kk = b.k.charAt(k), sn = b.s.charAt(k), hh = b.h.charAt(k);
+        if (kk && kk !== '-') ev.push({ k: 'drum', i: 0, f, g: (kk === 'K' ? 1 : 0.55) * gain });
+        if (sn && sn !== '-') ev.push({ k: 'drum', i: 1, f, g: (sn === 'S' ? 1 : 0.5) * gain });
+        if (hh && hh !== '-') ev.push({ k: 'drum', i: 2, f, g: (hh === 'H' ? 1 : 0.55) * gain });
+      }
+    });
+    return ev;
+  }
+
   class TabPlayer {
     constructor(cb) { this.cb = cb || {}; this.timers = []; this.playing = false; }
     start(tab, from, loop, metro) {
@@ -92,20 +187,30 @@
     }
     round() {
       if (!this.playing) return;
-      const tab = this.tab, sr = Audio.sr(); const { ev, marks, times, dur } = tabEvents(tab, this.from, tab.cols.length, this.next, sr);
+      const tab = this.tab, sr = Audio.sr(); const TR = tracksOf(tab); const MX = TR.mix;
+      if (TR.edit === 'bass') tab._bassTrack = true; const r0 = tabEvents(tab, this.from, tab.cols.length, this.next, sr); delete tab._bassTrack; const { marks, times } = r0; let dur = r0.dur;
+      const curK = TR.edit === 'bass' ? 'bass' : 'gtr'; const fromSec = times[this.from] || 0;
+      const ev = audible(tab, curK) ? r0.ev.map(e => (e.g != null ? Object.assign(e, { g: e.g * MX[curK].v }) : e)) : [];
+      // la otra pista melódica (el bajo mientras editas la guitarra, o la guitarra mientras editas el bajo)
+      const other = TR.edit === 'bass' ? (TR.gtrSave && { cols: TR.gtrSave.cols, inst: tab.inst, k: 'gtr' }) : (TR.bass && { cols: TR.bass.cols, inst: tab.inst, k: 'bass' });
+      if (other && audible(tab, other.k)) { const o = eventsOfCols(tab, other.cols, other.inst, fromSec, this.next, sr, other.k === 'bass'); o.ev.forEach(e => { if (e.g != null) e.g *= MX[other.k].v; ev.push(e); }); dur = Math.max(dur, o.end); }
+      const qq = 60 / tab.bpm; const bl = barLen(tab) * qq; const nb = nBarsOf(tab);
       if (tab.backing && tab.backing.on && tab.backing.chords && tab.backing.chords.length) {
-        const r = Rhythm.find(tab.backing.rhythm) || Rhythm.BASICS[0]; const bsx = bars(tab); const qq = 60 / tab.bpm; const bl = barLen(tab) * qq;
-        bsx.forEach((b, bi) => {
-          const ch = tab.backing.chords[bi % tab.backing.chords.length]; if (!ch || b.cols[0] < this.from) return;
+        const r = Rhythm.find(tab.backing.rhythm) || Rhythm.BASICS[0];
+        for (let bi = 0; bi < nb; bi++) {
+          const ch = tab.backing.chords[bi % tab.backing.chords.length]; if (!ch || bi * bl < fromSec - 1e-6) continue;
           const fr = V.forChord(ch.root, ch.q); const frets = fr[Math.min(ch.shape || 0, fr.length - 1)]; const mid = V.midis(frets); const it = { frets, rootPc: ch.root, q: ch.q };
-          const t0b = this.next + Math.round((times[b.cols[0]] - times[this.from]) * sr); const d = bl / r.steps;
+          const t0b = this.next + Math.round((bi * bl - fromSec) * sr); const d = bl / r.steps;
           for (let k = 0; k < r.steps; k++) {
             let ts = k * d; if (r.swing > 0 && k % 2 === 1) ts += r.swing * d;
-            for (const g of P.guitarEvents(r.gtr.charAt(k), mid, it)) { if (g.drum != null) continue; ev.push({ k: 'gtr', midi: g.midi, f: t0b + Math.round((ts + g.off / 44100) * sr), g: g.gain * (tab.backing.vol || 0.55), d: g.dur, p: g.pan * 0.6 }); }
-            const bn = tab.backing.bass ? P.bassNote(r.bass.charAt(k), Math.trunc(k * r.beats / r.steps), it, it) : -1; if (bn > 0) ev.push({ k: 'bass', midi: bn, f: t0b + Math.round(ts * sr), g: 0.9, d: Math.min(0.9, 2.2 * d) });
+            if (audible(tab, 'chords')) for (const g of P.guitarEvents(r.gtr.charAt(k), mid, it)) { if (g.drum != null) continue; ev.push({ k: 'gtr', midi: g.midi, f: t0b + Math.round((ts + g.off / 44100) * sr), g: g.gain * (tab.backing.vol || 0.55) * MX.chords.v, d: g.dur, p: g.pan * 0.6 }); }
+            // bajo automático solo si no has escrito el tuyo
+            const bn = !TR.bass && tab.backing.bass && audible(tab, 'bass') ? P.bassNote(r.bass.charAt(k), Math.trunc(k * r.beats / r.steps), it, it) : -1; if (bn > 0) ev.push({ k: 'bass', midi: bn, f: t0b + Math.round(ts * sr), g: 0.9 * MX.bass.v, d: Math.min(0.9, 2.2 * d) });
           }
-        });
+        }
+        dur = Math.max(dur, nb * bl - fromSec);
       }
+      if (TR.drums && audible(tab, 'drums')) { ev.push(...drumEvents(tab, fromSec, this.next, sr, 0.9 * MX.drums.v)); dur = Math.max(dur, TR.drums.bars.length * bl - fromSec); }
       if (this.metro) { const q = 60 / tab.bpm * (4 / tab.unit); const nb = Math.round(dur / q); const per = tab.unit === 8 ? 3 : 1; for (let b = 0; b < nb; b++) ev.push({ k: 'drum', i: 2, f: this.next + Math.round(b * q * sr), g: b % (tab.beats) === 0 ? 1 : 0.5 }); void per; }
       Audio.send(ev);
       const at = (frame, fn) => { const ms = (frame / sr - Audio.ctx.currentTime + (Audio.ctx.outputLatency || 0.02)) * 1000; this.timers.push(setTimeout(() => { if (this.playing) fn(); }, Math.max(0, ms))); };
@@ -187,7 +292,7 @@
     let playCol = -1;
     const player = this.player = new TabPlayer({ onCol: i => { playCol = i; draw(); syncFb(i); }, onStop: () => { playCol = -1; draw(); syncFb(); syncPlay(); } });
     App.players.add(player);
-    const play = () => { if (player.playing) { player.stop(); syncPlay(); return; } Audio.init().then(() => { if (!tab.cols.some(c => c.notes.length)) { toast('Escribe alguna nota primero'); return; } player.start(tab, st.col >= tab.cols.length - 1 ? 0 : (st.fromCursor ? st.col : 0), st.loop, st.metro); syncPlay(); }); };
+    const play = () => { if (player.playing) { player.stop(); syncPlay(); return; } Audio.init().then(() => { const TRp = tracksOf(tab); if (!tab.cols.some(c => c.notes.length) && !(tab.backing && tab.backing.on && tab.backing.chords && tab.backing.chords.length) && !TRp.drums && !TRp.bass && !TRp.gtrSave) { toast('Escribe alguna nota primero'); return; } player.start(tab, st.col >= tab.cols.length - 1 ? 0 : (st.fromCursor ? st.col : 0), st.loop, st.metro); syncPlay(); }); };
     self.togglePlay = play;
 
     // ── cabecera
@@ -296,6 +401,7 @@
       if (!quiet || true) toast(out.length + ' compases con los acordes de «' + (song.title || 'tu canción') + '»: toca un acorde para escribir, tocar con la guitarra, poner un lick o arpegiarlo', 6000);
     };
     const saveToSong = () => {
+      ensureGtr();
       const song = S.song; if (!tab.link || !song) return useInCompose();
       let mute = true;
       modal((b2, close2) => {
@@ -306,7 +412,8 @@
             registerUserLicks(); const bs = bars(tab); let n = 0;
             tab.link.bars.forEach((lk, k) => { const sec = song.sections.find(x => x.id === lk.sec); const bar = sec && sec.bars[lk.bi]; if (!bar) return; const b = bs[k]; const has = b && b.cols.some(ci => tab.cols[ci].notes.length);
               if (has) { bar.lick = tab.name + ' · c' + (k + 1); if (mute) bar.mute = true; else delete bar.mute; n++; } else if (bar.lick && bar.lick.indexOf(tab.name + ' · c') === 0) { delete bar.lick; delete bar.mute; } });
-            App.save(); close2(); App.go('componer'); toast(n + ' compases de la canción llevan ahora tu frase, lick o arpegio'); } }, 'Guardar'))); }, { size: 'sm' });
+            const nt = tracksToSong(tab.link.bars.map(lk => { const sec = song.sections.find(x => x.id === lk.sec); return sec && sec.bars[lk.bi]; }));
+            App.save(); close2(); App.go('componer'); toast(n + ' compases de la canción llevan ahora tu frase, lick o arpegio' + nt); } }, 'Guardar'))); }, { size: 'sm' });
     };
     // mástil pequeño con la escala (y las notas del acorde de fondo del compás) para tenerlo a la vista mientras grabas
     const scaleBoard = bi => () => {
@@ -843,7 +950,7 @@
     new ResizeObserver(() => draw()).observe(wrap);
 
     // ── biblioteca, guardar, compartir, Componer
-    const saveTab = () => promptBox('Guardar en Mis frases', 'Nombre', tab.name, n => { tab.name = n; name.value = n; const i = S.tabs.findIndex(x => x.id === tab.id); const copy = JSON.parse(JSON.stringify(tab)); if (i >= 0) S.tabs[i] = copy; else S.tabs.unshift(copy); App.save(); registerUserLicks(); toast('Guardada en Mis frases. También aparece en los fraseos («★ Mis frases»)'); });
+    const saveTab = () => (ensureGtr(), promptBox('Guardar en Mis frases', 'Nombre', tab.name, n => { tab.name = n; name.value = n; const i = S.tabs.findIndex(x => x.id === tab.id); const copy = JSON.parse(JSON.stringify(tab)); if (i >= 0) S.tabs[i] = copy; else S.tabs.unshift(copy); App.save(); registerUserLicks(); toast('Guardada en Mis frases. También aparece en los fraseos («★ Mis frases»)'); }));
     const library = () => modal((b, close) => {
       b.append(header('Mis frases', S.tabs.length + ' tablaturas guardadas. Cada una aparece también como fraseo en «★ Mis frases».', close, h('button', { class: 'btn sm primary', onclick: () => { close(); openShared(); } }, icon('upload'), 'Abrir compartida')));
       if (!S.tabs.length) b.append(h('div', { class: 'empty' }, h('b', null, 'Aún no hay frases'), 'Escribe una tablatura y pulsa «Guardar en Mis frases».'));
@@ -895,6 +1002,7 @@
       G.Listen.recDialog(o);
     };
     const useInCompose = () => {
+      ensureGtr();
       const bs = bars(tab).filter(b => b.cols.some(ci => tab.cols[ci].notes.length));
       if (!bs.length) return toast('La tablatura está vacía');
       const i = S.tabs.findIndex(x => x.id === tab.id); const copy = JSON.parse(JSON.stringify(tab)); if (i >= 0) S.tabs[i] = copy; else S.tabs.unshift(copy);
@@ -904,14 +1012,85 @@
       const chordAt = b => { const lab = b.cols.map(ci => tab.cols[ci].chord).find(Boolean); return lab; };
       const sec = { id: uid(), type: 'Solo', name: tab.name, rhythm: (Rhythm.forStyle(song.style)[0]).name, lick: null, bass: true, drums: true, repeat: 1,
         bars: bs.map((b, k) => { const lab = chordAt(b); let enc; if (lab) { const m = lab.match(/^([A-G][#b♯♭]?)(.*)$/); const rootPc = m ? T.pcOf(m[1].replace('♯', '#').replace('♭', 'b')) : tab.key; const qq = [...T.Q.values()].find(x => x.sym === (m ? m[2] : '')); const rel = T.mod12(rootPc - song.key); enc = new T.Chord(rel, Math.round(rel * 7 / 12) % 7, qq ? qq.id : 'maj', -1).encode(); } else enc = new T.Chord(T.mod12(tab.key - song.key), 0, minor ? 'm' : 'maj', -1).encode(); return { c: [enc], lyric: '', lick: tab.name + (bs.length > 1 ? ' · c' + (k + 1) : '') }; }) };
+      { const allB = bars(tab); tracksToSong(sec.bars, bs.map(b => allB.findIndex(x => x.start === b.start))); }
       song.sections.push(sec); App.screens.componer.sel.sec = song.sections.length - 1; App.screens.componer.sel.bar = 0; App.save();
       App.go('componer'); toast('«' + tab.name + '» añadida a tu canción como sección «Solo» (' + bs.length + ' compases)');
+    };
+
+    // ── pistas: silenciar (M), dejar sola (S), volumen y qué pista editas
+    const TR = tracksOf(tab);
+    const ensureGtr = () => { if (TR.edit === 'bass') { TR.bass = { cols: tab.cols }; tab.cols = TR.gtrSave.cols; delete TR.gtrSave; st.col = Math.min(st.col, tab.cols.length - 1); } if (TR.edit !== 'gtr') { TR.edit = 'gtr'; persist(); } };
+    const switchEdit = k => {
+      if (k === TR.edit) return; player.stop();
+      ensureGtr();
+      if (k === 'bass') { if (!TR.bass) { TR.bass = { cols: genBass(tab) }; toast('Te he escrito el bajo que tocaría Armonía con estos acordes: cámbialo a tu gusto'); } TR.gtrSave = { cols: tab.cols }; tab.cols = TR.bass.cols; delete TR.bass; st.col = 0; st.s = 0; }
+      if (k === 'drums') { if (!TR.drums) { TR.drums = genDrums(tab); toast('Esta es la batería del ritmo: toca las casillas para cambiarla'); } }
+      TR.edit = k; snap(); persist(); App.refresh();
+    };
+    // datos para la canción: batería y bajo de cada compás
+    const tracksToSong = (songBars, idx) => {
+      const BL = barLen(tab); let nd = 0, nb = 0;
+      const bcols = TR.edit === 'bass' ? tab.cols : TR.bass && TR.bass.cols;
+      const bassBars = [];
+      if (bcols) { let t = 0; const tun = curTun(); for (const c of bcols) { const bi = Math.floor((t + 1e-6) / BL); if (c.notes.length) { const lo = c.notes.reduce((a, n) => Math.min(a, tun[n.s] + n.f), 999) - 12; (bassBars[bi] = bassBars[bi] || []).push({ t: (t - bi * BL) / BL, l: qLen(c) / BL, m: lo }); } t += qLen(c); } }
+      songBars.forEach((bar, j) => { if (!bar) return; const k = idx ? idx[j] : j;
+        const d = TR.drums && TR.drums.bars[k]; if (d) { bar.drm = { steps: d.steps, k: d.k, s: d.s, h: d.h }; nd++; } else delete bar.drm;
+        if (bcols) { bar.bassN = bassBars[k] || []; nb++; } else delete bar.bassN; });
+      return (nd ? ' · batería en ' + nd : '') + (nb ? ' · bajo en ' + nb : '');
+    };
+    const TNAME = { gtr: 'Guitarra', chords: 'Acordes', bass: 'Bajo', drums: 'Batería' };
+    const trkBar = h('div', { class: 'panel gp-tracks row', style: { gap: '10px', flexWrap: 'wrap', alignItems: 'center', padding: '8px 12px' } },
+      h('span', { class: 'lbl' }, 'Pistas'),
+      ...TRK.map(k => {
+        const mx = TR.mix[k]; const editable = k !== 'chords';
+        const mB = h('button', { class: 'btn sm icon' + (mx.m ? ' on' : ''), title: 'Silenciar', onclick: () => { mx.m = !mx.m; mB.classList.toggle('on', mx.m); persist(); } }, 'M');
+        const sB = h('button', { class: 'btn sm icon' + (mx.s ? ' on' : ''), title: 'Solo (que suene solo esta pista)', onclick: () => { mx.s = !mx.s; sB.classList.toggle('on', mx.s); persist(); } }, 'S');
+        return h('div', { class: 'gp-trk row' + (TR.edit === k ? ' on' : ''), style: { gap: '4px', alignItems: 'center', border: '1px solid var(--line)', borderRadius: '10px', padding: '4px 6px', background: TR.edit === k ? 'var(--panel2, rgba(255,255,255,.06))' : '' } },
+          editable ? h('button', { class: 'btn sm' + (TR.edit === k ? ' primary' : ''), title: 'Editar esta pista', onclick: () => switchEdit(k) }, '✎ ' + TNAME[k]) : h('span', { class: 'small', style: { padding: '0 6px' } }, TNAME[k]),
+          mB, sB, (() => { const rg = range(0, 100, Math.round(mx.v * 100), 1, x => { mx.v = x / 100; persist(); }); rg.title = 'Volumen'; rg.style.width = '70px'; rg.style.minWidth = '0'; rg.style.flex = '0 0 70px'; return rg; })());
+      }),
+      TR.edit === 'bass' ? h('span', { class: 'small muted' }, 'Editas el bajo en la tablatura de guitarra: suena una octava más grave') : null);
+
+    // ── batería: rejilla por compases (bombo, caja, charles)
+    const drumBox = h('div', { class: 'panel pad gp-drums' });
+    const paintDrums = () => {
+      drumBox.innerHTML = ''; const D = TR.drums; if (!D) return;
+      const nb = nBarsOf(tab); if (D.bars.length < nb) { const g = genDrums(tab); while (D.bars.length < nb) D.bars.push(g.bars[D.bars.length]); }
+      const ROWS = [['k', 'Bombo', 'K'], ['s', 'Caja', 'S'], ['h', 'Charles', 'H']];
+      const barsEl = h('div', { class: 'row', style: { gap: '14px', flexWrap: 'wrap', alignItems: 'flex-start' } });
+      D.bars.forEach((b, bi) => {
+        const per = Math.max(1, Math.round(b.steps / (tab.beats || 4)));
+        const tbl = h('div', { class: 'col', style: { gap: '3px' } }, h('div', { class: 'small muted' }, 'Compás ' + (bi + 1)));
+        ROWS.forEach(([key, lab, acc]) => {
+          const row = h('div', { class: 'row', style: { gap: '2px', alignItems: 'center' } }, h('span', { class: 'small', style: { width: '58px' } }, lab));
+          for (let k = 0; k < b.steps; k++) {
+            const ch = b[key].charAt(k) || '-'; const on = ch !== '-'; const strong = ch === acc;
+            row.append(h('button', { class: 'drm-cell', title: on ? (strong ? 'Fuerte' : 'Suave') : 'Vacío',
+              style: { width: '22px', height: '22px', borderRadius: '5px', border: '1px solid var(--line)', marginLeft: k && k % per === 0 ? '6px' : '0', cursor: 'pointer',
+                background: strong ? 'var(--gold, #e0b04a)' : on ? 'color-mix(in srgb, var(--gold, #e0b04a) 45%, transparent)' : 'transparent' },
+              onclick: () => { snap(); const nx = !on ? acc.toLowerCase() : !strong ? acc : '-'; b[key] = b[key].padEnd(b.steps, '-'); b[key] = b[key].slice(0, k) + nx + b[key].slice(k + 1); persist(); paintDrums(); } }));
+          }
+          tbl.append(row);
+        });
+        tbl.append(h('div', { class: 'row', style: { gap: '4px' } },
+          h('button', { class: 'btn sm', onclick: () => { snap(); const g = genDrums(tab).bars[bi]; if (g) D.bars[bi] = g; persist(); paintDrums(); } }, 'Original'),
+          h('button', { class: 'btn sm', onclick: () => { snap(); D.bars[bi] = { steps: b.steps, sw: b.sw, k: '-'.repeat(b.steps), s: '-'.repeat(b.steps), h: '-'.repeat(b.steps) }; persist(); paintDrums(); } }, 'Vaciar'),
+          bi > 0 ? h('button', { class: 'btn sm', title: 'Copiar el compás anterior aquí', onclick: () => { snap(); D.bars[bi] = JSON.parse(JSON.stringify(D.bars[bi - 1])); persist(); paintDrums(); } }, '⇐ Copiar') : null));
+        barsEl.append(tbl);
+      });
+      drumBox.append(h('div', { class: 'ttl' }, 'Batería · toca una casilla: suave → fuerte → vacía'), barsEl,
+        h('div', { class: 'row', style: { gap: '8px', marginTop: '12px' } },
+          h('button', { class: 'btn sm', onclick: () => { snap(); D.bars.push(JSON.parse(JSON.stringify(D.bars[D.bars.length - 1]))); persist(); paintDrums(); } }, '+ Compás'),
+          D.bars.length > 1 ? h('button', { class: 'btn sm', onclick: () => { snap(); D.bars.pop(); persist(); paintDrums(); } }, '− Compás') : null,
+          h('button', { class: 'btn sm', onclick: () => confirmBox('Volver a la batería del ritmo', '¿Quitar tus cambios de la batería en todos los compases?', () => { snap(); TR.drums = genDrums(tab); persist(); paintDrums(); }) }, 'Toda la batería original'),
+          h('button', { class: 'btn sm', onclick: () => confirmBox('Quitar la batería', '¿Borrar la pista de batería? (Vuelve a la original la próxima vez que la edites)', () => { snap(); delete TR.drums; TR.edit = 'gtr'; persist(); App.refresh(); }) }, 'Borrar pista')));
     };
 
     const tipT = G.Help && G.Help.howto('frases', 'Cómo escribir una frase o un lick', ['Pulsa <b>Acordes de fondo</b> y elige una progresión de la app: los acordes irán debajo y sonarán de acompañamiento.', '<b>Toca un traste en el mástil</b> para escribir la nota (las notas del acorde se ven iluminadas). Elige la figura en la barra de la izquierda (o con + y −).', 'Selecciona una nota y añade <b>técnicas</b> (bend, ligado, slide, vibrato…). Pulsa <b>▶</b> para oírla.'], 'tablatura');
     // como en Guitar Pro: barra arriba, figuras y técnicas a un lado, la partitura con su tablatura en el centro y el mástil abajo
     wrap.className = 'panel tab-sheet-wrap gp-score';
-    v.append(h('div', { class: 'stack gp' }, tipT, head,
+    if (TR.edit === 'drums') { paintDrums(); v.append(h('div', { class: 'stack gp' }, tipT, head, trkBar, drumBox)); }
+    else v.append(h('div', { class: 'stack gp' }, tipT, head, trkBar,
       h('div', { class: 'gp-main' }, toolBox, wrap),
       h('div', { class: 'panel gp-bottom' }, fb.el, padBox)));
     syncTools(); syncFb(); syncPlay(); requestAnimationFrame(() => draw());
@@ -1150,8 +1329,33 @@
       const bassStr = sm.bass ? ('R' + '-'.repeat(Math.max(0, sm.steps / 2 - 1)) + '5' + '-'.repeat(Math.max(0, sm.steps / 2 - 1))).slice(0, sm.steps) : '';
       const per = Math.max(1, Math.round(sm.steps / sm.beats)); let k = '', sn = '', hh = '';
       for (let i = 0; i < sm.steps; i++) { const beat = i % per === 0; const bn = Math.floor(i / per); k += beat && (bn % 2 === 0) ? 'K' : '-'; sn += beat && bn % 2 === 1 ? 'S' : '-'; hh += 'h'; }
+      const bz = sm.base && sm.base.steps === sm.steps ? sm.base : null; // rasgueo sacado de tu canción: conserva su bajo y su batería
+      if (bz) return Rhythm.custom(sm.name, sm.beats, sm.steps, sm.swing, sm.gtr, sm.bass ? bz.bass : '', sm.drums ? bz.kick : '', sm.drums ? bz.snare : '', sm.drums ? bz.hat : '', bz.mel, bz.art);
       return Rhythm.custom(sm.name, sm.beats, sm.steps, sm.swing, sm.gtr, bassStr, sm.drums ? k : '', sm.drums ? sn : '', sm.drums ? hh : '');
     };
+    // ── rasgueos de tu canción: abrir el de una sección para editarlo y volver a ponerlo (opcional)
+    const songBox = h('div', { class: 'panel pad' });
+    const paintSong = () => {
+      songBox.innerHTML = ''; const song = S.song;
+      songBox.append(h('div', { class: 'ttl' }, 'Rasgueos de tu canción' + (song && song.title ? ' · «' + song.title + '»' : '')));
+      if (!song || !song.sections || !song.sections.length) { songBox.append(h('div', { class: 'hint' }, 'Cuando tengas una canción en Componer, aquí podrás abrir el rasgueo de cada parte, cambiarlo y volver a ponerlo.')); return; }
+      const loadFrom = sec => {
+        const r = Rhythm.find(sec.rhythm) || Rhythm.forStyle(song.style)[0]; if (!r) return;
+        if (/[0-9]/.test(r.gtr || '')) return toast('«' + (sec.name || sec.type) + '» lleva un arpegio, no un rasgueo: cámbialo en la pestaña 🎸 Arpegios');
+        Object.assign(sm, { name: r.user ? r.name : r.name + ' · mío', beats: r.beats, steps: r.steps, swing: r.swing || 0, gtr: (r.gtr || '').padEnd(r.steps, '-').slice(0, r.steps), compound: false, bass: !!(r.bass && /[^-]/.test(r.bass)), drums: !!((r.kick || '') + (r.snare || '') + (r.hat || '')).replace(/-/g, ''),
+          base: { steps: r.steps, bass: r.bass || '', kick: r.kick || '', snare: r.snare || '', hat: r.hat || '', mel: r.mel || '', art: r.art || '' }, bpm: song.bpm || sm.bpm });
+        App.save(); App.refresh(); toast('Editando el rasgueo de «' + (sec.name || sec.type) + '». Cuando acabes, pulsa «Poner aquí»');
+      };
+      const putIn = list => { const r = toRhythm(); G.Shared.saveUserRhythm(r); list.forEach(sec => { sec.rhythm = r.name; }); App.save(); paintSong(); toast('«' + r.name + '» puesto en ' + (list.length === 1 ? '«' + (list[0].name || list[0].type) + '»' : list.length + ' partes de la canción')); };
+      const tbl = h('div', { class: 'col', style: { gap: '6px' } });
+      song.sections.forEach(sec => tbl.append(h('div', { class: 'row', style: { gap: '8px', alignItems: 'center', flexWrap: 'wrap' } },
+        h('b', { style: { minWidth: '110px' } }, sec.name || sec.type), h('span', { class: 'small muted', style: { flex: 1, minWidth: '120px' } }, sec.rhythm || '—'),
+        h('button', { class: 'btn sm', onclick: () => loadFrom(sec) }, '✎ Editar este'),
+        h('button', { class: 'btn sm primary', onclick: () => putIn([sec]) }, '⇩ Poner aquí el mío'))));
+      songBox.append(h('div', { class: 'hint' }, 'Opcional: abre el rasgueo de una parte, cámbialo arriba (lo oirás con ▶) y ponlo otra vez. Se guarda también en ★ Mis ritmos.'), tbl,
+        h('div', { class: 'row', style: { marginTop: '10px', gap: '8px' } }, h('button', { class: 'btn sm', onclick: () => confirmBox('Poner en toda la canción', '¿Usar «' + sm.name + '» en todas las partes de la canción?', () => putIn(song.sections)) }, 'Poner el mío en toda la canción')));
+    };
+    paintSong();
     const items = () => sm.chords.map(t => itemFor(T.parseRoman(t), T.KEY_MAJOR[sm.key]));
     const apply = () => { player.rhythm = toRhythm(); player.setItems(items()); player.setBpm(sm.bpm); player.loop = true; player.bass = sm.bass; player.drums = sm.drums; };
     const play = () => { Audio.init().then(() => { if (player.playing) { player.stop(); return syncPlay(); } apply(); player.start(); syncPlay(); }); };
@@ -1176,7 +1380,7 @@
     const brushBox = h('div', { class: 'chips' });
     STROKES.forEach(([c, sym, nm], i) => brushBox.append(h('button', { class: 'chip' + (i === 0 ? ' on' : ''), onclick: e => { brush = c; brushBox.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); e.currentTarget.classList.add('on'); } }, sym + ' ' + nm)));
     const libBox = h('div', { class: 'tiles-c', style: { gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))' } });
-    STRUM_LIB.forEach(([n, b, s, sw, g]) => libBox.append(h('div', { class: 'ctile', style: { '--c': '#3ee6ff', textAlign: 'left', padding: '10px 12px' }, onclick: () => { Object.assign(sm, { name: n, beats: b, steps: s, swing: sw, gtr: g.slice(0, s).padEnd(s, '-') }); App.save(); App.refresh(); } },
+    STRUM_LIB.forEach(([n, b, s, sw, g]) => libBox.append(h('div', { class: 'ctile', style: { '--c': '#3ee6ff', textAlign: 'left', padding: '10px 12px' }, onclick: () => { Object.assign(sm, { name: n, beats: b, steps: s, swing: sw, gtr: g.slice(0, s).padEnd(s, '-') }); delete sm.base; App.save(); App.refresh(); } },
       h('div', { style: { fontWeight: 700 } }, n), h('div', { class: 'small', style: { fontFamily: 'Outfit', letterSpacing: '2px', color: 'var(--muted)', marginTop: '4px' } }, g.replace(/D/g, '↓').replace(/d/g, '↓').replace(/U/g, '↑').replace(/u/g, '↑').replace(/X/g, '✕').replace(/-/g, '·')))));
     const kn = T.KEY_MAJOR[sm.key];
     const chordBox = h('div', { class: 'row' });
@@ -1209,6 +1413,7 @@
           h('button', { class: 'btn sm', onclick: () => { sm.gtr = '-'.repeat(sm.steps); changed(); } }, 'Vaciar'),
           h('button', { class: 'btn sm gold', onclick: () => { const r = toRhythm(); G.Shared.saveUserRhythm(r); toast('Guardado en ★ Mis ritmos: «' + r.name + '»'); } }, icon('save'), 'Guardar en Mis ritmos'),
           h('button', { class: 'btn sm primary', onclick: () => { const r = toRhythm(); G.Shared.saveUserRhythm(r); if (!S.song) App.screens.componer.song(); const sc = App.screens.componer.sel.sec || 0; const sec = S.song.sections[Math.min(sc, S.song.sections.length - 1)]; sec.rhythm = r.name; App.save(); App.go('componer'); toast('Rasgueo puesto en la sección «' + sec.name + '»'); } }, icon('compose'), 'Usar en Componer'))),
+      songBox,
       h('div', { class: 'panel pad' }, h('div', { class: 'ttl' }, 'Rasgueos de la biblioteca · toca uno para cargarlo'), libBox)));
     paint(); renderChords(); syncPlay(); zoomTo(sm.zoom || 1);
     self.leave = () => player.stop();

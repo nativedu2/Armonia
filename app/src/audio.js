@@ -316,8 +316,9 @@
           else { ev.push({ k: 'gtr', midi: g.midi, f: f + toF(g.off / 44100), g: g.gain, d: g.dur, p: g.pan }); notes.push({ f: f + toF(g.off / 44100), midi: g.midi, kind: 'gtr', str: g.str }); }
         }
         if (this.bass) {
-          const bn = P.bassNote(r.bass.charAt(s), Math.trunc((s * beats) / r.steps), item, next);
-          if (bn > 0) { ev.push({ k: 'bass', midi: bn, f, g: 1.1, d: Math.min(0.9, 2.2 * d) }); notes.push({ f, midi: bn, kind: 'bass' }); }
+          const bo = item.bassN; const bn = bo ? (bo[s] ? bo[s].m : -1) : P.bassNote(r.bass.charAt(s), Math.trunc((s * beats) / r.steps), item, next);
+          const bd = bo && bo[s] ? Math.max(0.08, bo[s].len * d * 0.95) : Math.min(0.9, 2.2 * d);
+          if (bn > 0) { ev.push({ k: 'bass', midi: bn, f, g: 1.1, d: bd }); notes.push({ f, midi: bn, kind: 'bass' }); }
         }
         const mc = r.mel.charCodeAt(s);
         if (r.mel.charAt(s) !== '-') {
@@ -363,7 +364,7 @@
           ev.push({ k: 'gtr', midi: g.midi, f: t + g.off, g: g.gain, d: g.dur, p: g.pan });
           midiEv.push({ ch: 0, t: (t + g.off) / sr, dur: g.dur > 0 ? g.dur : Math.min(1.5, barSec / 2), n: g.midi, v: Math.round(60 + g.gain * 60) });
         }
-        if (opts.bass) { const bn = P.bassNote(r.bass.charAt(s), Math.trunc((s * r.beats) / r.steps), item, next); if (bn > 0) { ev.push({ k: 'bass', midi: bn, f: t, g: 1.1, d: Math.min(0.9, 2.2 * d) }); midiEv.push({ ch: 1, t: t / sr, dur: Math.min(0.9, 2.2 * d), n: bn, v: 100 }); } }
+        if (opts.bass) { const bo = item.bassN; const bn = bo ? (bo[s] ? bo[s].m : -1) : P.bassNote(r.bass.charAt(s), Math.trunc((s * r.beats) / r.steps), item, next); const bd = bo && bo[s] ? Math.max(0.08, bo[s].len * d * 0.95) : Math.min(0.9, 2.2 * d); if (bn > 0) { ev.push({ k: 'bass', midi: bn, f: t, g: 1.1, d: bd }); midiEv.push({ ch: 1, t: t / sr, dur: bd, n: bn, v: 100 }); } }
         if (r.mel.charAt(s) !== '-') {
           const mn = P.melodyNote(r.mel.charCodeAt(s), item, opts.scaleRoot, item.dia || opts.scaleSemis);
           if (mn > 0) { let e = s + 1; while (e < r.steps && r.mel.charAt(e) === '-') e++; const du = Math.min(1.6, (e - s) * d + 0.08); ev.push({ k: 'mel', midi: mn, f: t, g: 0.95, d: du, a: r.art.charAt(s), prev: lastMel }); midiEv.push({ ch: 2, t: t / sr, dur: du, n: mn, v: 110 }); lastMel = mn; }
