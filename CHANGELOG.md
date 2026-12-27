@@ -1,5 +1,9 @@
 # Cambios
 
+## 8.8.0 — diciembre de 2026
+
+- Componer: exportar la canción en **MP3** (con la voz si la tiene) y **compartirla** por WhatsApp, correo, Telegram… (Exportar ▾ y Compartir → «Canción en MP3»). Codificado en el propio aparato con lamejs (LGPL-3.0).
+
 ## 8.7.0 — diciembre de 2026
 
 - Tablatura: la pista Acordes elige **Acordes / Arpegio**; el arpegio elegido suena en vez del rasgueo y tu frase o lick va aparte. Al guardar en la canción, esos compases tocan el arpegio y conservan la frase.

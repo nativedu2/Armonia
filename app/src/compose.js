@@ -207,6 +207,25 @@
     L2.push('', 'Hecha con Armonía');
     return L2.join('\n');
   }
+  // MP3 para WhatsApp: codifica el WAV de la canción con LAME (lamejs, LGPL-3.0, en vendor/), en el propio aparato
+  let lameP = null;
+  const loadLame = () => lameP || (lameP = new Promise((ok, ko) => { if (window.lamejs && window.lamejs.Mp3Encoder) return ok(window.lamejs); const sc = document.createElement('script'); sc.src = 'vendor/lame.min.js'; sc.onload = () => (window.lamejs && window.lamejs.Mp3Encoder ? ok(window.lamejs) : ko(new Error('lame'))); sc.onerror = () => { lameP = null; ko(new Error('lame')); }; document.head.append(sc); }));
+  async function wavToMp3(wavBlob, kbps, onProg) {
+    const lame = await loadLame(); const buf = await wavBlob.arrayBuffer(); const dv = new DataView(buf);
+    let p = 12, ch = 2, sr = 44100, bits = 16, dataOff = 0, dataLen = 0;
+    while (p + 8 <= dv.byteLength) { const id = String.fromCharCode(dv.getUint8(p), dv.getUint8(p + 1), dv.getUint8(p + 2), dv.getUint8(p + 3)); const sz = dv.getUint32(p + 4, true);
+      if (id === 'fmt ') { ch = dv.getUint16(p + 10, true); sr = dv.getUint32(p + 12, true); bits = dv.getUint16(p + 22, true); } else if (id === 'data') { dataOff = p + 8; dataLen = Math.min(sz, dv.byteLength - p - 8); break; } p += 8 + sz + (sz & 1); }
+    if (!dataOff || bits !== 16) throw new Error('wav');
+    const n = Math.floor(dataLen / (2 * ch)); const L = new Int16Array(n), R = new Int16Array(n);
+    for (let i = 0, o = dataOff; i < n; i++, o += 2 * ch) { L[i] = dv.getInt16(o, true); R[i] = ch > 1 ? dv.getInt16(o + 2, true) : L[i]; }
+    const enc = new lame.Mp3Encoder(ch > 1 ? 2 : 1, sr, kbps || 128); const out = []; const B = 1152 * 20;
+    for (let i = 0; i < n; i += B) {
+      const d = ch > 1 ? enc.encodeBuffer(L.subarray(i, i + B), R.subarray(i, i + B)) : enc.encodeBuffer(L.subarray(i, i + B)); if (d.length) out.push(new Uint8Array(d));
+      if ((i / B) % 8 === 7) { if (onProg) onProg(i / n); await new Promise(r => setTimeout(r, 0)); }
+    }
+    const f = enc.flush(); if (f.length) out.push(new Uint8Array(f));
+    return new Blob(out, { type: 'audio/mpeg' });
+  }
   async function shareFile(name, mime, blob, text) {
     if (window.AndroidBridge) { const r = new FileReader(); r.onload = () => window.AndroidBridge.share(name, mime, String(r.result).split(',')[1], text || ''); r.readAsDataURL(blob); return; }
     const file = new File([blob], name, { type: mime });
@@ -316,7 +335,7 @@
           // menos botones a la vista: las exportaciones van juntas en un menú
           h('button', { class: 'btn sm', onclick: e => G.UI.menuAt(e.currentTarget, [{ header: 'Exportar' },
             { label: '🖨 Cancionero / PDF', run: () => exportSong('sheet') }, { label: '⬇ MIDI', run: () => exportSong('midi') },
-            { label: '⬇ Guitar Pro / MusicXML', run: () => { persist(); G.MusicXML && G.MusicXML.exportSong(song); } }, { label: '⬇ WAV', run: () => exportSong('wav') }]) }, icon('download'), 'Exportar ▾')));
+            { label: '⬇ Guitar Pro / MusicXML', run: () => { persist(); G.MusicXML && G.MusicXML.exportSong(song); } }, { label: '⬇ WAV', run: () => exportSong('wav') }, { label: '⬇ MP3 (para WhatsApp)', run: () => exportSong('mp3') }, { label: '📲 Compartir MP3 (WhatsApp, correo…)', run: () => exportSong('mp3wa') }]) }, icon('download'), 'Exportar ▾')));
       const doUndo = () => { if (!undo.length) { toast('No hay nada que deshacer'); return; } redo.push(JSON.stringify(song)); Object.assign(song, JSON.parse(undo.pop())); persist(); App.refresh(); };
       const doRedo = () => { if (!redo.length) { toast('No hay nada que rehacer'); return; } undo.push(JSON.stringify(song)); Object.assign(song, JSON.parse(redo.pop())); persist(); App.refresh(); };
       const keyH = e => {
@@ -639,6 +658,8 @@
         const safe = (song.title.replace(/[\\/:*?"<>|]/g, '').trim() || 'cancion');
         b.append(header('Compartir «' + song.title + '»', 'Se envía todo: estructura, acordes, letra, tonalidad, tempo, estilo, ritmos y fraseos de cada sección (y tus ritmos propios si los usa).', close),
           h('div', { class: 'tiles' },
+            h('div', { class: 'tile', onclick: () => { close(); exportSong('mp3wa'); } },
+              icon('wave'), h('h3', null, 'Canción en MP3'), h('p', null, 'Para escucharla en WhatsApp, correo, Telegram… sin tener la app. Lleva la voz si la has cantado.')),
             h('div', { class: 'tile', onclick: async () => { close(); const pk = packSong(song);
               if (song.voice && song.voice.take) { try { toast('Preparando la canción con su voz…', 8000); await Audio.init(); pk.voiceAudio = await G.Voice.takeForShare(song.id, Audio.ctx); } catch (e) { /* sin voz */ } }
               const blob = new Blob([JSON.stringify(pk, null, 1)], { type: 'application/json' }); await shareFile(safe + '.armonia', 'application/json', blob, 'Te paso mi canción «' + song.title + '». Ábrela en Armonía → Componer → Mis canciones → Abrir compartida.'); } },
@@ -863,6 +884,7 @@
           box3.append(h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, h('span', { class: 'badge' }, '🎤 ' + v.take.name + ' · ' + v.take.dur + ' s'),
               h('button', { class: 'btn sm primary', onclick: () => play(false) }, icon('play'), 'Escuchar con la voz'),
               h('button', { class: 'btn sm gold', onclick: () => exportSong('wav') }, icon('download'), 'Exportar canción con voz (WAV)'),
+              h('button', { class: 'btn sm', onclick: () => exportSong('mp3') }, icon('download'), 'Con voz en MP3 (WhatsApp)'),
               h('button', { class: 'btn sm', onclick: () => file.click() }, 'Cambiar'),
               h('button', { class: 'btn sm danger', onclick: async () => { await G.Voice.removeTake(song.id).catch(() => {}); delete v.take; vBuf = null; refresh(); redraw(); } }, 'Quitar')),
             toggle('Sonar la voz cantada con la canción', v.takeOn !== false, x => { v.takeOn = x; refresh(); }),
@@ -886,6 +908,18 @@
           let blob = await G.ArmoniaExport.renderWav(its, Rhythm.POP, song.bpm, 1, opts);
           if (withVoice) { try { await Audio.init(); blob = await G.Voice.mixSong(blob, song, Audio.ctx, 0.1); } catch (e) { toast('No se pudo mezclar la voz; exporto solo la música', 5000); } }
           G.UI.download(blob, safe + (withVoice ? ' (con voz)' : '') + '.wav'); toast(withVoice ? 'Canción exportada con la voz (WAV)' : 'WAV exportado');
+        }
+        else if (kind === 'mp3' || kind === 'mp3wa') {
+          const withVoice = !!(song.voice && song.voice.take && song.voice.takeOn !== false);
+          toast(withVoice ? 'Preparando el MP3 con la voz…' : 'Preparando el MP3…', 30000);
+          try {
+            let blob = await G.ArmoniaExport.renderWav(its, Rhythm.POP, song.bpm, 1, opts);
+            if (withVoice) { try { await Audio.init(); blob = await G.Voice.mixSong(blob, song, Audio.ctx, 0.1); } catch (e) { toast('No se pudo mezclar la voz; hago el MP3 solo con la música', 5000); } }
+            const mp3 = await wavToMp3(blob, 128, f => toast('Preparando el MP3… ' + Math.round(f * 100) + ' %', 30000));
+            const name = safe + (withVoice ? ' (con voz)' : '') + '.mp3';
+            if (kind === 'mp3wa') { await shareFile(name, 'audio/mpeg', mp3, song.title + ' · hecha con Armonía'); toast('MP3 listo (' + (mp3.size / 1048576).toFixed(1) + ' MB): elige WhatsApp, correo o donde quieras', 5000); }
+            else { G.UI.download(mp3, name); toast('MP3 exportado (' + (mp3.size / 1048576).toFixed(1) + ' MB): ya lo puedes mandar por WhatsApp', 5000); }
+          } catch (e) { console.warn(e); toast('No se pudo hacer el MP3. Prueba a exportar en WAV.', 6000); }
         }
         else printSheet();
       };

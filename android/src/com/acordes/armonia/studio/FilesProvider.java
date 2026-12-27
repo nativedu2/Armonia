@@ -54,6 +54,7 @@ public class FilesProvider extends ContentProvider {
         if (n.endsWith(".armonia") || n.endsWith(".json")) return "application/json";
         if (n.endsWith(".mid")) return "audio/midi";
         if (n.endsWith(".wav")) return "audio/wav";
+        if (n.endsWith(".mp3")) return "audio/mpeg";
         if (n.endsWith(".pdf")) return "application/pdf";
         if (n.endsWith(".txt")) return "text/plain";
         return "application/octet-stream";

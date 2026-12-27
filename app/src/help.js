@@ -87,6 +87,7 @@
 <li>Pulsa <b>Cargar la voz cantada</b>: se guarda con la canción y suena a tiempo con tu música (también al escuchar solo una sección). Puedes ajustar su volumen y adelantarla o atrasarla en milisegundos.</li>
 <li><b>En el PC, voz con IA en segundo plano:</b> en 🎤 Voz pulsa <b>Instalar la voz con IA (gratis)</b> una vez: se abre un instalador que descarga Python, el motor DiffSinger y la voz CHiAKi (2–3 GB) y la prepara para tu tarjeta gráfica (NVIDIA con CUDA; otras con DirectML). Al terminar oirás una prueba cantada. Después, <b>Cantar mi canción con IA</b> hace que la voz cante tu letra con tu melodía sobre tu música, y queda guardada en la canción. Crédito: «Vocal: CHiAKi (DiffSinger)».</li>
 <li><b>Tu voz clonada (PC):</b> en 🎤 Voz → «Tu voz clonada», instala el clon una vez (gratis, unos 5 GB), pulsa <b>Grabar mi voz</b> y habla o canta de 10 a 30 segundos sin música. Con «Cantar con mi voz» activado, «Cantar mi canción con IA» hace que la canción la cante tu propia voz (la melodía no cambia; la octava se ajusta sola o la eliges tú). Clona solo tu voz o la de alguien que te dé permiso. Motor: Seed-VC (GPL-3.0).</li>
+<li><b>MP3 para WhatsApp:</b> Exportar ▾ → <b>MP3 (para WhatsApp)</b> lo guarda en MP3 (pesa unas diez veces menos que el WAV), y <b>📲 Compartir MP3 (WhatsApp, correo…)</b> —o Compartir → <b>Canción en MP3</b>— abre el menú de compartir para mandarlo por WhatsApp, correo, Telegram… En el PC lo guarda y lo adjuntas tú. Si hay voz cantada, va mezclada.</li>
 <li><b>Exportar la canción con voz:</b> «Exportar canción con voz (WAV)» en 🎤 Voz, o Exportar ▾ → WAV: la música y la voz cantada mezcladas en un solo archivo.</li>
 <li>En el móvil y la tablet no hace falta instalar nada: abre la canción compartida (.armonia) y la voz cantada suena con ▶.</li>
 <li>Si una palabra se parte mal en sílabas, sepárala con guiones en la letra: <i>a-mor</i>.</li>
@@ -426,7 +427,7 @@
 </dl>`],
 
     ['creditos', 'Créditos', `
-<p>Muestras de instrumentos: University of Iowa Musical Instrument Samples (guitarra acústica), Karoryfer Samples (guitarra eléctrica y bajo) y Freesound (guitarra española), recopiladas en tonejs-instruments (licencia MIT). Tipografías Outfit e Inter (SIL Open Font License). Arrastrar con el dedo: mobile-drag-drop (MIT).</p>`]
+<p>Muestras de instrumentos: University of Iowa Musical Instrument Samples (guitarra acústica), Karoryfer Samples (guitarra eléctrica y bajo) y Freesound (guitarra española), recopiladas en tonejs-instruments (licencia MIT). Tipografías Outfit e Inter (SIL Open Font License). Arrastrar con el dedo: mobile-drag-drop (MIT). MP3: lamejs (LGPL-3.0, en vendor/lame.min.js).</p>`]
   ];
   const CH_EN = [
   ['inicio', 'Welcome', `
@@ -506,6 +507,7 @@
 <li>Press <b>Load the sung voice</b>: it is saved with the song and plays in time with your music (also when playing one section). You can set its volume and nudge it earlier or later in milliseconds.</li>
 <li><b>On the PC, AI voice in the background:</b> in 🎤 Voice press <b>Install the AI voice (free)</b> once: an installer downloads Python, the DiffSinger engine and the CHiAKi voice (2–3 GB) and sets it up for your graphics card (NVIDIA with CUDA; others with DirectML). At the end you will hear a sung test. Then <b>Sing my song with AI</b> makes the voice sing your lyrics with your melody over your music, saved in the song. Credit: “Vocal: CHiAKi (DiffSinger)”.</li>
 <li><b>Your cloned voice (PC):</b> in 🎤 Voice → “Your cloned voice”, install the clone once (free, about 5 GB), press <b>Record my voice</b> and speak or sing for 10 to 30 seconds with no music. With “Sing with my voice” on, “Sing my song with AI” makes your own voice sing the song (the melody stays; the octave adjusts by itself or you choose it). Only clone your own voice or that of someone who gives you permission. Engine: Seed-VC (GPL-3.0).</li>
+<li><b>MP3 for WhatsApp:</b> Export ▾ → <b>MP3 (for WhatsApp)</b> saves it as MP3 (about ten times smaller than WAV), and <b>📲 Share MP3 (WhatsApp, email…)</b> —or Share → <b>Song as MP3</b>— opens the share menu to send it by WhatsApp, email, Telegram… On PC it saves it and you attach it. If there's a sung voice, it's mixed in.</li>
 <li><b>Export the song with voice:</b> “Export song with voice (WAV)” in 🎤 Voice, or Export ▾ → WAV: the music and the sung voice mixed into one file.</li>
 <li>On phones and tablets nothing needs installing: open the shared song (.armonia) and the sung voice plays with ▶.</li>
 <li>If a word is split wrongly into syllables, split it with hyphens in the lyrics: <i>to-night</i>.</li>
@@ -833,7 +835,7 @@
 <dt>I want to start from scratch</dt><dd>Make a copy first with Data → Export. Then, on Windows, delete Armonía's data folder in your profile; on Android, Settings → Apps → Armonía → Storage → Clear data.</dd>
 </dl>`],
   ['creditos', 'Credits', `
-<p>Instrument samples: University of Iowa Musical Instrument Samples (acoustic guitar), Karoryfer Samples (electric guitar and bass) and Freesound (Spanish guitar), collected in tonejs-instruments (MIT license). Outfit and Inter typefaces (SIL Open Font License). Finger dragging: mobile-drag-drop (MIT).</p>`],
+<p>Instrument samples: University of Iowa Musical Instrument Samples (acoustic guitar), Karoryfer Samples (electric guitar and bass) and Freesound (Spanish guitar), collected in tonejs-instruments (MIT license). Outfit and Inter typefaces (SIL Open Font License). Finger dragging: mobile-drag-drop (MIT). MP3: lamejs (LGPL-3.0, in vendor/lame.min.js).</p>`],
   ];
   const EN = G.I18n && G.I18n.lang === 'en';
   const CH = EN ? CH_EN : CH_ES;

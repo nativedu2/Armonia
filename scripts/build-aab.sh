@@ -3,13 +3,13 @@
 # Uso: ./build-aab.sh 8.0.0 80
 set -euo pipefail
 VER="${1:-8.0.0}"; CODE="${2:-80}"
-W="$(cd "$(dirname "$0")/.." && pwd)"; A="$W/android"; B="$W/build-aab"; mkdir -p "$W/build"
-JAR="${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}"
-BT="${BUNDLETOOL_JAR:?Define BUNDLETOOL_JAR con la ruta a bundletool-all.jar}"
-: "${ARMONIA_KEYSTORE:?Define ARMONIA_KEYSTORE}"; : "${ARMONIA_KS_PASS_FILE:?Define ARMONIA_KS_PASS_FILE}"; KS="$ARMONIA_KEYSTORE"; PW="$ARMONIA_KS_PASS_FILE"
+W=/home/claude/win; A="$W/android"; B="$W/build-aab"
+JAR=/usr/lib/android-sdk/platforms/android-23/android.jar
+BT=/home/claude/tools/bt/bundletool.jar
+KS=/home/claude/keys/armonia-estudio.keystore; PW=/home/claude/keys/pw.txt
 rm -rf "$B" && mkdir -p "$B/cls" "$B/assets/www" "$B/mod/dex"
 # 1. assets: la misma app web
-cp -r "$W/app/src/"*.js "$W/app/src/"{index.html,fonts,help-img} "$W/app/src/"*.css "$B/assets/www/"
+cp -r "$W/app/src/"*.js "$W/app/src/"{index.html,fonts,help-img,vendor} "$W/app/src/"*.css "$B/assets/www/"
 # 2. Java → dex
 javac --release 8 -nowarn -encoding UTF-8 -cp "$JAR" -d "$B/cls" $(find "$A/src" -name '*.java') 2>&1 | grep -v "^Picked\|warning: \[options\]\|^1 warning" || true
 dalvik-exchange --dex --min-sdk-version=23 --output="$B/mod/dex/classes.dex" "$B/cls"
