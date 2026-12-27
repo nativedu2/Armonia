@@ -1,137 +1,185 @@
 <div align="center">
 
-<img src="docs/img/icon.png" width="110" alt="Armonía">
+<img src="docs/img/banner.jpg" width="100%" alt="Armonía">
+
+<img src="docs/img/icon.png" width="96" alt="Armonía">
 
 # Armonía
 
-**Estudio de guitarra para aprender armonía y componer tus canciones.**
-Escalas, 775 progresiones, acordes prestados, círculo de quintas, afinador, compositor con tablatura, editores de licks, arpegios y rasgueos… y reconocimiento de lo que tocas con tu guitarra.
+### Aprende armonía con tu guitarra y convierte tus ideas en canciones
 
-[![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white)](#descargar)
-[![Android](https://img.shields.io/badge/Android-6.0%2B-3DDC84?logo=android&logoColor=white)](#descargar)
+Escalas · 775 progresiones · acordes prestados · círculo de quintas · compositor con letra · tablatura con bajo y batería · arpegios y rasgueos · voz con IA · MP3 para WhatsApp
+
+[![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white&style=for-the-badge)](#-descargar)
+[![Android](https://img.shields.io/badge/Android-6.0%2B-3DDC84?logo=android&logoColor=white&style=for-the-badge)](#-descargar)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-8.8.0-8b6cff?style=for-the-badge)](CHANGELOG.md)
+
 [![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-Armon%C3%ADa-5E5E5E?logo=microsoft&logoColor=white)](https://apps.microsoft.com/detail/9NRWK118K0J4)
-![Versión](https://img.shields.io/badge/versi%C3%B3n-8.8.0-8b6cff)
 ![Idioma](https://img.shields.io/badge/idioma-espa%C3%B1ol%20%7C%20english-ff4fd8)
+![Sin conexión](https://img.shields.io/badge/funciona-sin%20conexi%C3%B3n%20y%20sin%20cuenta-19b4d6)
 [![Donar](https://img.shields.io/badge/%E2%99%A5-Apoya%20el%20proyecto-ff4fd8)](https://www.paypal.me/43aye3)
 
-<img src="docs/img/componer.jpg" width="900" alt="Componer en Armonía">
+**[⬇ Descargar](#-descargar)** &nbsp;·&nbsp; **[🎓 Tutorial paso a paso](docs/TUTORIAL.md)** &nbsp;·&nbsp; **[📘 Documentación (PDF)](docs/Armonia-Documentacion.pdf)** &nbsp;·&nbsp; **[📖 Manual](docs/manual/README.md)**
+
+<br>
+
+<img src="docs/img/v8/componer.jpg" width="92%" alt="Componer en Armonía">
+
+<sub>Componer: la canción por secciones, con acordes, digitaciones, letra y paleta de acordes sugeridos</sub>
 
 </div>
 
 ---
 
-## Índice
+## ✨ Qué es Armonía
 
-- [Qué es Armonía](#qué-es-armonía)
-- [Funciones](#funciones)
-- [Capturas](#capturas)
-- [Descargar](#descargar)
-- [Cómo se usa (guía rápida)](#cómo-se-usa-guía-rápida)
-- [Documentación](#documentación)
-- [Cómo funciona por dentro](#cómo-funciona-por-dentro)
-- [Compilar desde el código](#compilar-desde-el-código)
-- [Estructura del repositorio](#estructura-del-repositorio)
-- [Privacidad](#privacidad)
-- [Hoja de ruta](#hoja-de-ruta)
-- [♥ Apoya el proyecto](#-apoya-el-proyecto)
-- [Licencia y contacto](#licencia-y-contacto)
+Armonía es un **estudio de guitarra** para quien quiere **entender por qué unos acordes suenan bien juntos** y **escribir sus propias canciones**. Todo se ve en el mástil, todo suena con muestras reales de guitarra, bajo y batería, y todo se puede tocar con tu guitarra delante del micrófono.
+
+<table>
+<tr>
+<td width="33%" align="center"><h3>📚 Aprende</h3>Escalas y modos, 775 progresiones de 48 estilos ordenadas por dificultad, acordes prestados y círculo de quintas.</td>
+<td width="33%" align="center"><h3>🎼 Compón</h3>Canciones por secciones con letra, acordes sugeridos por estadística real, ritmo, bajo, batería y voz.</td>
+<td width="33%" align="center"><h3>📲 Comparte</h3>MP3 para WhatsApp o correo, cancionero PDF en tablatura, MIDI, Guitar Pro / MusicXML y archivos <code>.armonia</code>.</td>
+</tr>
+</table>
+
+Es **la misma aplicación en Windows y en Android** (móvil y tablet), **funciona sin conexión y sin cuenta**, y **no recoge datos personales**.
 
 ---
 
-## Qué es Armonía
+## 🎼 Componer canciones
 
-Armonía es una aplicación para guitarristas que quieren **entender la armonía** (por qué unos acordes suenan bien juntos) y **convertirla en canciones**. Todo se ve en el mástil, todo suena con muestras de guitarras reales y todo se puede tocar, escuchar, imprimir y compartir.
+<table>
+<tr>
+<td width="50%"><img src="docs/img/v8/elegir-acorde.jpg" alt="Elegir acorde"></td>
+<td width="50%">
 
-Es **la misma aplicación en Windows y en Android** (móvil y tablet): un único código, adaptado a cada tamaño de pantalla. Funciona **sin conexión y sin cuenta**.
+**Toca un compás y elige el acorde.** Armonía te sugiere los que suelen venir después en canciones reales (con su porcentaje), los de la tonalidad, los prestados y cualquier tipo: m, 7, maj7, sus, add9…
 
-## Funciones
+- **Componer por mí**: una canción completa del estilo que elijas.
+- **Rellenar con progresión** a partir de progresiones reales.
+- **🎤 Grabar progresión** tocándola con tu guitarra.
+- **Letra** debajo de cada compás, ritmo por sección, bajo y batería.
+- **Consejos inteligentes** y **modulaciones** para cambiar de tono.
 
-### 🎼 Componer
-- Canción por **secciones** (intro, verso, estribillo, puente, solo, outro) con 1 o 2 acordes por compás y **letra** debajo.
-- **Elegir acorde tocando el compás**: sugerencias según lo que suele venir después (estadísticas de canciones reales), acordes de la tonalidad, prestados y dominantes secundarios, y **cualquier acorde con sus 24 tipos** (7, maj7, m7, m7♭5, °7, sus, 6, add9, 9, 13…).
-- **Componer por mí** y **Rellenar con progresión** a partir de progresiones reales del estilo.
-- **Tablatura de toda la canción** con la melodía encima, el diagrama de cada acorde y la letra.
-- Ritmo, fraseo, bajo y batería por sección; ritmo o arpegio **propio de cada compás**.
-- Exporta **cancionero PDF en tablatura**, **MIDI** y **WAV**.
+</td>
+</tr>
+</table>
 
-### 🎸 Tablatura: frases, licks, arpegios y rasgueos
-- **Editor de frases y licks** con el mástil y la escala encima: bends (½–2 tonos y soltar), ligados, slides, vibrato, palm mute, nota muerta, armónicos, tapping, acentos…
-- **Una frase, un lick o un arpegio distinto en cada acorde** de tu canción (pasan todos los acordes de Componer).
-- **Editor de arpegios por voces** (pinzas y acentos), 14 patrones y **un patrón distinto por acorde**.
-- **Editor de rasgueos** con 20 ritmos (pop, folk, rumba, reggae, bossa, funk, 6/8…).
-- Rejilla y tamaño ajustables, tresillos, compases simples y compuestos.
+## 🎸 Tablatura con pistas: guitarra, acordes, bajo y batería
 
-### 🎤 Toca con tu guitarra (micrófono)
-- **Reconoce un acorde** tocado y te propone el más probable y los parecidos.
-- **Escribe en la tablatura la melodía, el lick o el arpegio** que tocas (aunque las notas sigan sonando).
-- **Reconoce una progresión rasgueada** con claqueta: acordes por compás y tu rasgueo.
-- En **Estudio**, graba una progresión con su rasgueo o un arpegio y guárdalos en Mis progresiones, Mis ritmos o Componer.
-- Todo el análisis se hace **en tu equipo**: no se graba ni se envía nada.
+<table>
+<tr>
+<td colspan="2"><img src="docs/img/v8/pistas.jpg" alt="Tablatura con pistas"></td>
+</tr>
+<tr>
+<td colspan="2">
 
-### ✨ Ideas, consejos y modulaciones
-- **Ideas por estilo**: cómo se construyen las progresiones de cada uno de los 48 estilos, con estadísticas reales y un botón para **inventar** progresiones nuevas.
-- **💡 Consejos inteligentes** en cada sección: analizan lo que estás haciendo y te proponen mejoras concretas.
-- **Modulaciones** para cambiar de tono durante la canción, para escuchar y aplicar con un clic.
+Editor al estilo de **Guitar Pro**: pentagrama y tablatura con **bends, ligados, slides, vibrato, palm mute, armónicos, tapping**… El mástil muestra siempre la **escala de la tónica**. Cada pista tiene **M** (silenciar), **S** (solo) y volumen, y la pista de acordes suena **rasgueada o en arpegio**, siempre aparte de tu frase.
 
-### 📚 Aprender armonía
-- **Escalas y modos** en el mástil con intervalos de colores.
-- **775 progresiones de 48 estilos**, ordenadas por dificultad (Fácil → Experto).
-- **Acordes prestados**, dominantes secundarios y sustitutos, explicados.
-- **Círculo de quintas** interactivo.
-- **Afinador** cromático y por cuerdas.
-- **Estudio**: práctica, oído, rearmonización, voicings.
+</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/img/v8/bajo.jpg" alt="Bajo"><br><sub><b>Bajo</b> escrito en la tablatura de guitarra: suena una octava más grave. Viene hecho según tus acordes.</sub></td>
+<td width="50%"><img src="docs/img/v8/bateria.jpg" alt="Batería"><br><sub><b>Batería</b> en rejilla por compás (bombo, caja, charles): suave → fuerte → vacía.</sub></td>
+</tr>
+</table>
 
-### 🔗 Compartir
-- Canciones y tablaturas como archivo **`.armonia`** (se abre con doble clic) o como **código** para pegar en WhatsApp o correo.
-- Manual completo dentro de la app (**F1**) y en [PDF](docs/Manual-Armonia.pdf).
+## 🎶 Arpegios y rasgueos
 
-## Capturas
+<table>
+<tr>
+<td width="50%"><img src="docs/img/v8/arpegios.jpg" alt="Arpegios"><br><sub><b>Arpegios</b> por voces con pinzas y acentos. «Empieza rápido»: Ascendente, Travis, Bajo + pinza…</sub></td>
+<td width="50%"><img src="docs/img/v8/rasgueos.jpg" alt="Rasgueos"><br><sub><b>Rasgueos</b> con pincel (abajo, arriba, apagado, palm mute) y los rasgueos de cada parte de tu canción.</sub></td>
+</tr>
+</table>
 
-| | |
-|---|---|
-| <img src="docs/img/componer-tab.jpg" alt="Tablatura de la canción"> **Tablatura de toda la canción** | <img src="docs/img/elegir-acorde.jpg" alt="Elegir acorde"> **Elegir acorde con todos sus tipos** |
-| <img src="docs/img/tablatura.jpg" alt="Editor de frases"> **Editor de frases y licks** | <img src="docs/img/tablatura-tab.jpg" alt="Técnicas"> **Bends, ligados y slides sobre los acordes** |
-| <img src="docs/img/arpegios.jpg" alt="Arpegios"> **Editor de arpegios por voces** | <img src="docs/img/rasgueos.jpg" alt="Rasgueos"> **Editor de rasgueos** |
-| <img src="docs/img/progresiones.jpg" alt="Progresiones"> **775 progresiones por dificultad** | <img src="docs/img/quintas.jpg" alt="Quintas"> **Círculo de quintas** |
+## 🎤 Voz con inteligencia artificial (PC)
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/v8/voz.jpg" alt="Voz"></td>
+<td width="50%">
+
+Armonía coloca tu **letra sílaba a sílaba** sobre la melodía y una **voz con IA gratuita y local** (DiffSinger) la canta con tu música, acelerada con la tarjeta gráfica.
+
+- **Tu voz clonada**: graba de 10 a 30 s con el micro (Focusrite u otra interfaz) y la canción la canta tu voz.
+- Se instala con **un solo archivo** y funciona sin Internet.
+- Exporta la melodía con letra (MusicXML / MIDI) para OpenUtau o Synthesizer V.
+
+</td>
+</tr>
+</table>
+
+## 📲 Compartir y exportar
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/v8/compartir.jpg" alt="Compartir"></td>
+<td width="50%"><img src="docs/img/v8/exportar.jpg" alt="Exportar"></td>
+</tr>
+<tr>
+<td colspan="2" align="center"><b>MP3</b> para WhatsApp, correo o Telegram (con la voz si la tiene) · <b>Cancionero PDF</b> en tablatura · <b>MIDI</b> · <b>Guitar Pro / MusicXML</b> · <b>WAV</b> · archivo <b>.armonia</b> o código para pegar</td>
+</tr>
+</table>
+
+## 📚 Aprender armonía
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/v8/escalas.jpg" alt="Escalas"><br><sub><b>Escalas y modos</b> en el mástil, con varias afinaciones, bajo y ukelele.</sub></td>
+<td width="50%"><img src="docs/img/v8/progresiones.jpg" alt="Progresiones"><br><sub><b>775 progresiones de 48 estilos</b>, de Fácil a Experto.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/img/v8/quintas.jpg" alt="Círculo de quintas"><br><sub><b>Círculo de quintas</b> interactivo con los acordes de cada tonalidad.</sub></td>
+<td width="50%"><img src="docs/img/v8/prestados.jpg" alt="Acordes prestados"><br><sub><b>Acordes prestados</b> de los modos paralelos, explicados y para escuchar.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/img/v8/ideas.jpg" alt="Ideas"><br><sub><b>Ideas por estilo</b>: cómo son las progresiones de cada estilo, con estadísticas reales.</sub></td>
+<td width="50%"><img src="docs/img/v8/afinador.jpg" alt="Afinador"><br><sub><b>Afinador</b> cromático y por cuerdas, con varias afinaciones.</sub></td>
+</tr>
+</table>
+
+## 📱 También en el móvil y la tablet
 
 <div align="center">
-<img src="docs/img/phone-componer-tab.jpg" width="200" alt="Android"> <img src="docs/img/phone-tablatura.jpg" width="200" alt="Android"> <img src="docs/img/phone-quintas.jpg" width="200" alt="Android">
-<br><sub>La misma app en Android (móvil y tablet)</sub>
+<img src="docs/img/v8/movil-componer.jpg" width="230" alt="Componer en Android">&nbsp;&nbsp;
+<img src="docs/img/v8/movil-tablatura.jpg" width="230" alt="Tablatura en Android">&nbsp;&nbsp;
+<img src="docs/img/v8/movil-escalas.jpg" width="230" alt="Escalas en Android">
+<br><sub>La misma app en Android: abre las canciones hechas en el PC, tócalas y edítalas</sub>
 </div>
 
-## Descargar
+---
 
-| Plataforma | Cómo |
+## ⬇ Descargar
+
+| Plataforma | Descarga |
 |---|---|
-| **Descarga directa 8.8.0** | Carpeta [descargas/](descargas/LEEME.md): actualización ligera de Windows (`.exe`) y `.apk` de Android; el instalador completo, en Releases |
-| **Windows 10/11 (64 bits)** | [Microsoft Store](https://apps.microsoft.com/detail/9NRWK118K0J4) (recomendado, se actualiza solo) · o el instalador `Armonia-x.y.z-Instalador-Windows.zip` en [Releases](../../releases) |
-| **Android 6.0+ (móvil y tablet)** | `Armonia-x.y.z-Android.apk` en [Releases](../../releases). Permite «instalar apps de origen desconocido» la primera vez. |
+| **Windows 10/11 · instalación nueva** | Instalador `Armonia-8.8.0-Instalador-Windows.zip` en **[Releases](../../releases)** · o la **[Microsoft Store](https://apps.microsoft.com/detail/9NRWK118K0J4)** |
+| **Windows · ya la tienes** | Actualización ligera en [descargas/](descargas/LEEME.md) o en [Releases](../../releases) |
+| **Android 6.0+ (móvil y tablet)** | [`Armonia-8.8.0-Android.apk`](descargas/Armonia-8.8.0-Android.apk) · la primera vez permite «instalar apps de origen desconocido» |
 
-> La ficha de la Microsoft Store estará disponible cuando Microsoft termine la certificación.
+## 🎓 Empieza en 5 minutos
 
-## Cómo se usa (guía rápida)
+1. **Componer → Componer por mí**: elige estilo, carácter (mayor o menor) y estructura, y tendrás una canción completa.
+2. Pulsa **▶**: suena con ritmo, bajo y batería; el mástil y la tablatura siguen lo que suena.
+3. **Toca un compás** para cambiar su acorde y escribe la **letra** debajo.
+4. **Tablatura**: escribe una frase, edita el bajo y la batería, o pon un arpegio.
+5. **Compartir → Canción en MP3** y mándala por WhatsApp o correo.
 
-1. **Componer → Componer por mí**: elige estilo y tonalidad y tendrás una canción completa con intro, verso y estribillo.
-2. Pulsa **▶**: suena con su ritmo, bajo y batería; el mástil y la tablatura siguen lo que suena.
-3. **Toca un compás** para cambiar su acorde (o **🎤 Tócalo con la guitarra**). Escribe la letra debajo de cada compás.
-4. **✎ Frase o arpegio por acorde**: pasan todos los acordes a la tablatura; escribe, toca o arpegia cada uno y **Guárdalo en la canción**.
-5. **Compartir → WhatsApp / correo**, o **PDF** para imprimir el cancionero en tablatura.
+👉 **[Tutorial completo con capturas](docs/TUTORIAL.md)**
 
-Guía completa: [docs/manual](docs/manual/README.md).
-
-## Documentación
+## 📘 Documentación
 
 | Documento | Contenido |
 |---|---|
-| [**Documentación del producto (PDF)**](docs/Armonia-Documentacion.pdf) | Qué es Armonía, para qué sirve, funciones, instalación, cómo está hecho, privacidad y licencias (8.8). Fuente: [docs/fuente/documentacion.py](docs/fuente/documentacion.py) |
-| [Manual de usuario](docs/manual/README.md) | 19 capítulos: cada pantalla, editor y opción, paso a paso |
-| [Manual en PDF](docs/Manual-Armonia.pdf) | El mismo manual con capturas de Windows y Android |
-| [Arquitectura](docs/ARQUITECTURA.md) | Cómo está hecho: núcleo musical, motor de audio, reconocimiento por micrófono, plataformas |
-| [Compilar](docs/COMPILAR.md) | Generar el instalador de Windows, el MSIX de la Store y la APK de Android |
-| [Formatos](docs/FORMATOS.md) | Archivos `.armonia`, códigos para compartir y notación interna de ritmos |
-| [Folleto 7.3](docs/Armonia-7.3-Funcionalidades-y-novedades.pdf) | Funcionalidades y novedades, con capturas |
-| [Cambios](CHANGELOG.md) | Historial de versiones |
-| [Privacidad](store/politica-privacidad.txt) | Política de privacidad |
+| [🎓 Tutorial](docs/TUTORIAL.md) | De cero a tu primera canción compartida, paso a paso con capturas |
+| [📘 Documentación del producto (PDF)](docs/Armonia-Documentacion.pdf) | Qué es, para qué sirve, funciones, instalación, cómo está hecho, privacidad y licencias. Fuente: [docs/fuente/documentacion.py](docs/fuente/documentacion.py) |
+| [📖 Manual de usuario](docs/manual/README.md) · [PDF](docs/Manual-Armonia.pdf) | Cada pantalla, editor y opción |
+| [Arquitectura](docs/ARQUITECTURA.md) · [Compilar](docs/COMPILAR.md) · [Formatos](docs/FORMATOS.md) | Para desarrolladores |
+| [Cambios](CHANGELOG.md) · [Privacidad](PRIVACY.md) | Historial de versiones y política de privacidad |
+
+---
 
 ## Cómo funciona por dentro
 
