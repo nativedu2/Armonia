@@ -103,6 +103,7 @@ Es **la misma aplicación en Windows y en Android** (móvil y tablet): un único
 
 | Plataforma | Cómo |
 |---|---|
+| **Descarga directa 8.8.0** | Carpeta [descargas/](descargas/LEEME.md): actualización ligera de Windows (`.exe`) y `.apk` de Android; el instalador completo, en Releases |
 | **Windows 10/11 (64 bits)** | [Microsoft Store](https://apps.microsoft.com/detail/9NRWK118K0J4) (recomendado, se actualiza solo) · o el instalador `Armonia-x.y.z-Instalador-Windows.zip` en [Releases](../../releases) |
 | **Android 6.0+ (móvil y tablet)** | `Armonia-x.y.z-Android.apk` en [Releases](../../releases). Permite «instalar apps de origen desconocido» la primera vez. |
 
