@@ -155,7 +155,7 @@ Armonía coloca tu **letra sílaba a sílaba** sobre la melodía y una **voz con
 
 | Plataforma | Descarga |
 |---|---|
-| **Windows 10/11 · instalación nueva** | Instalador `Armonia-8.8.0-Instalador-Windows.zip` en **[Releases](../../releases)** · o la **[Microsoft Store](https://apps.microsoft.com/detail/9NRWK118K0J4)** |
+| **Windows 10/11 · instalación nueva** | Instalador `Armonia-8.8.0-Instalador-Windows.exe` en **[Releases](../../releases/tag/v8.8.0)** · o la **[Microsoft Store](https://apps.microsoft.com/detail/9NRWK118K0J4)** |
 | **Windows · ya la tienes** | Actualización ligera en [descargas/](descargas/LEEME.md) o en [Releases](../../releases) |
 | **Android 6.0+ (móvil y tablet)** | [`Armonia-8.8.0-Android.apk`](descargas/Armonia-8.8.0-Android.apk) · la primera vez permite «instalar apps de origen desconocido» |
 

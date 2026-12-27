@@ -33,8 +33,8 @@ Para la versión 8.8 · Windows y Android · unos 20 minutos
 ## 1. Instalar Armonía
 
 **Windows 10/11**
-1. Descarga `Armonia-8.8.0-Instalador-Windows.zip` desde [Releases](../../../releases) (o instala desde la [Microsoft Store](https://apps.microsoft.com/detail/9NRWK118K0J4)).
-2. Descomprime el zip y abre el instalador. No pide permisos de administrador.
+1. Descarga `Armonia-8.8.0-Instalador-Windows.exe` desde [Releases](../../../releases/tag/v8.8.0) (o instala desde la [Microsoft Store](https://apps.microsoft.com/detail/9NRWK118K0J4)).
+2. Ábrelo y sigue los pasos. No pide permisos de administrador.
 3. Si ya tenías Armonía, basta con la **actualización ligera** (`Armonia-8.8.0-Actualizacion-Windows`), que pesa mucho menos.
 
 **Android (móvil y tablet)**
