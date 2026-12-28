@@ -173,7 +173,7 @@
 <h4>Pistas: guitarra, acordes, bajo y batería</h4>
 <p>Debajo de la barra de arriba está la fila <b>Pistas</b>. Cada pista tiene <b>M</b> (silenciar), <b>S</b> (solo: que suene solo esa, o las que tengan S) y su volumen. Así puedes editar oyendo solo tu frase, solo el bajo o solo la batería.</p>
 <ul>
-<li><b>✎ Bajo</b>: el bajo se edita en la <b>tablatura de guitarra</b>, igual que una frase (cuerdas E A D G), y suena como un bajo, una octava más grave. La primera vez te escribe el bajo que tocaría Armonía con tus acordes de fondo: cámbialo a tu gusto.</li>
+<li><b>✎ Bajo</b>: el bajo se edita en la <b>tablatura de guitarra</b>, igual que una frase (cuerdas E A D G), y suena como un bajo, una octava más grave. La primera vez te escribe el bajo que tocaría Armonía con tus acordes de fondo: cámbialo a tu gusto. Debajo aparece también la <b>tablatura de bajo de 4 cuerdas</b> (Mi La Re Sol) con las mismas notas: puedes editar en cualquiera de las dos y se sincronizan solas (toca una casilla y escribe el traste con el teclado, con los botones 0–12 o en el mástil).</li>
 <li><b>✎ Batería</b>: una rejilla por compás con <b>bombo, caja y charles</b>. Viene hecha con la batería del ritmo; toca una casilla para pasar de suave a fuerte y a vacía. «Original» la devuelve como era y «⇐ Copiar» copia el compás anterior.</li>
 <li><b>Acordes / Arpegio</b> (en la pista Acordes): elige si los acordes de fondo suenan <b>rasgueados</b> o en el <b>arpegio</b> que elijas (🎸). Tu frase o lick va aparte, en su propia pista. Al guardar en la canción, esos compases tocan el arpegio y conservan tu frase.</li>
 <li><b>✎ Guitarra</b> vuelve a tu frase. <b>Guardar en la canción</b> (o «Usar en Componer») lleva también tu bajo y tu batería a esos compases de la canción.</li>
@@ -594,7 +594,7 @@
 <h4>Tracks: guitar, chords, bass and drums</h4>
 <p>Below the top bar is the <b>Tracks</b> row. Each track has <b>M</b> (mute), <b>S</b> (solo: only that one plays, or those with S) and its volume, so you can edit hearing only your phrase, only the bass or only the drums.</p>
 <ul>
-<li><b>✎ Bass</b>: the bass is edited on the <b>guitar tablature</b>, like a phrase (strings E A D G), and it sounds like a bass, one octave lower. The first time it writes the bass Armonía would play over your backing chords: change it as you like.</li>
+<li><b>✎ Bass</b>: the bass is edited on the <b>guitar tablature</b>, like a phrase (strings E A D G), and it sounds like a bass, one octave lower. The first time it writes the bass Armonía would play over your backing chords: change it as you like. Below it you also get the <b>4-string bass tab</b> (E A D G) with the same notes: edit in either one and they stay in sync (tap a cell and type the fret with the keyboard, the 0–12 buttons or the fretboard).</li>
 <li><b>✎ Drums</b>: one grid per bar with <b>kick, snare and hi-hat</b>. It comes with the rhythm's drums; tap a cell to go soft → strong → empty. «Original» restores it and «⇐ Copy» copies the previous bar.</li>
 <li><b>Chords / Arpeggio</b> (on the Chords track): choose whether the backing chords are <b>strummed</b> or played in the <b>arpeggio</b> you pick (🎸). Your phrase or lick stays separate, on its own track. When you save to the song, those bars play the arpeggio and keep your phrase.</li>
 <li><b>✎ Guitar</b> goes back to your phrase. <b>Save to the song</b> (or «Use in Compose») also takes your bass and drums to those bars of the song.</li>

@@ -1,5 +1,9 @@
 # Cambios
 
+## 8.8.1 — diciembre de 2026
+
+- Tablatura: al editar el bajo aparece debajo una **tablatura de bajo de 4 cuerdas** (Mi La Re Sol) con las mismas notas; se puede editar en cualquiera de las dos y se sincronizan (teclado, botones 0–12 o mástil).
+
 ## 8.8.0 — diciembre de 2026
 
 - Componer: exportar la canción en **MP3** (con la voz si la tiene) y **compartirla** por WhatsApp, correo, Telegram… (Exportar ▾ y Compartir → «Canción en MP3»). Codificado en el propio aparato con lamejs (LGPL-3.0).

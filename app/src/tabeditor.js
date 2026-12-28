@@ -756,6 +756,7 @@
       else { const fl = d >= 32 ? 3 : d >= 16 ? 2 : 1; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x + 4, yTop + 1.2 * LS); c.lineTo(x - 1, yTop + (2.6 + fl * 0.5) * LS); c.stroke(); for (let k = 0; k < fl; k++) { c.beginPath(); c.arc(x - 2 - k * 1.5, yTop + (1.4 + k) * LS, 1.9, 0, 7); c.fill(); c.beginPath(); c.moveTo(x - 2 - k * 1.5, yTop + (1.4 + k) * LS); c.quadraticCurveTo(x + 1, yTop + (1.8 + k) * LS, x + 4 - k, yTop + (1.2 + k) * LS); c.stroke(); } }
       c.restore(); };
     function draw(target, width, print) {
+      if (!target) { try { if (TR.edit === 'bass') paintBass(); } catch (e) { /* aún sin pistas */ } }
       const cv2 = target || cv; const W = width || wrap.clientWidth - 24; if (W <= 0) return;
       const d = target ? 2 : devicePixelRatio || 1; const DIAG = print ? 62 : 0; const BK = tab.backing && tab.backing.chords && tab.backing.chords.length ? 66 : 0;
       const STAFF = st.staff !== false, LS = 7, NOT = STAFF ? 122 : 0, KS = keySig(), KSA = ksAcc(KS);
@@ -1100,12 +1101,46 @@
           h('button', { class: 'btn sm', onclick: () => confirmBox('Quitar la batería', '¿Borrar la pista de batería? (Vuelve a la original la próxima vez que la edites)', () => { snap(); delete TR.drums; TR.edit = 'gtr'; persist(); App.refresh(); }) }, 'Borrar pista')));
     };
 
+    // ── tablatura de bajo de 4 cuerdas (Mi La Re Sol): las mismas notas que la tablatura de guitarra, editables desde aquí
+    // cuerda 0-3 del bajo = cuerda 0-3 de la guitarra una octava más grave, así que comparten selección y teclado
+    const bassBox = h('div', { class: 'panel pad bass4' });
+    const BT = [28, 33, 38, 43], BN = S.latin ? ['Mi', 'La', 'Re', 'Sol'] : ['E', 'A', 'D', 'G'];
+    const bassNotesOf = c => { const out = {}; const tun = curTun(); for (const n of c.notes) { if (n.s <= 3) { out[n.s] = { f: n.f, s: n.s }; continue; } const m = tun[n.s] + n.f - 12; let best = null; for (let k = 3; k >= 0; k--) { const f = m - BT[k]; if (f >= 0 && f <= 24 && out[k] == null) { best = k; break; } } if (best != null) out[best] = { f: m - BT[best], s: n.s, moved: true }; } return out; };
+    const paintBass = () => {
+      if (TR.edit !== 'bass') return; bassBox.innerHTML = '';
+      const sc = h('div', { class: 'bass4-scroll', style: { overflowX: 'auto', paddingBottom: '4px' } });
+      const grid = h('div', { style: { display: 'flex', alignItems: 'stretch', minWidth: 'max-content', position: 'relative' } });
+      grid.append(h('div', { style: { display: 'flex', flexDirection: 'column', marginRight: '6px' } }, ...[3, 2, 1, 0].map(k => h('div', { class: 'small', style: { height: '26px', lineHeight: '26px', fontWeight: 700, color: 'var(--muted)', width: '28px' } }, BN[k]))));
+      const bsx = bars(tab); const barEnd = new Set(bsx.map(b => b.cols[b.cols.length - 1]));
+      tab.cols.forEach((c, ci) => {
+        const bn = bassNotesOf(c); const w = Math.round(COLW(c) * 0.85);
+        const col = h('div', { style: { display: 'flex', flexDirection: 'column', width: w + 'px', borderRight: barEnd.has(ci) ? '2px solid var(--muted)' : '0' } });
+        [3, 2, 1, 0].forEach(k => {
+          const sel = ci === st.col && k === st.s; const n = bn[k];
+          col.append(h('button', { class: 'bass4-cell', title: 'Compás ' + (bsx.findIndex(b => b.cols.includes(ci)) + 1) + ' · cuerda ' + BN[k],
+            style: { height: '26px', border: 0, padding: 0, cursor: 'pointer', font: '600 14px var(--mono, monospace)', color: n ? 'var(--text)' : 'transparent',
+              background: sel ? 'color-mix(in srgb, var(--accent, #7b5cff) 40%, transparent)' : 'linear-gradient(transparent 12px, var(--line) 12px, var(--line) 14px, transparent 14px)', borderRadius: sel ? '5px' : '0' },
+            onclick: () => { st.col = ci; st.s = k; draw(); syncFb(); syncTools(); } }, n ? String(n.f) : c.notes.length || k ? '·' : '·'));
+        });
+        grid.append(col);
+      });
+      sc.append(grid);
+      const pad = h('div', { class: 'row', style: { gap: '4px', flexWrap: 'wrap', marginTop: '8px', alignItems: 'center' } }, h('span', { class: 'small muted' }, 'Traste en la casilla elegida:'),
+        ...Array.from({ length: 13 }, (_, f) => h('button', { class: 'btn sm', style: { minWidth: '34px' }, onclick: () => { if (st.s > 3) st.s = 0; putNote(st.s, f, true); } }, String(f))),
+        h('button', { class: 'btn sm', title: 'Quitar la nota de esta casilla', onclick: () => { const c = cur(); if (!c.notes.some(n => n.s === st.s)) return; snap(); c.notes = c.notes.filter(n => n.s !== st.s); changed(); } }, '✕'));
+      bassBox.append(h('div', { class: 'ttl' }, 'Tablatura de bajo · 4 cuerdas'),
+        h('div', { class: 'hint' }, 'Es el mismo bajo que arriba: lo que cambies aquí cambia arriba y al revés. Toca una casilla y escribe el traste con el teclado, con estos botones o tocando el mástil.'),
+        sc, pad);
+      const selEl = bassBox.querySelector('.bass4-cell[style*="color-mix"]'); if (selEl && selEl.scrollIntoView) selEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+
     const tipT = G.Help && G.Help.howto('frases', 'Cómo escribir una frase o un lick', ['Pulsa <b>Acordes de fondo</b> y elige una progresión de la app: los acordes irán debajo y sonarán de acompañamiento.', '<b>Toca un traste en el mástil</b> para escribir la nota (las notas del acorde se ven iluminadas). Elige la figura en la barra de la izquierda (o con + y −).', 'Selecciona una nota y añade <b>técnicas</b> (bend, ligado, slide, vibrato…). Pulsa <b>▶</b> para oírla.'], 'tablatura');
     // como en Guitar Pro: barra arriba, figuras y técnicas a un lado, la partitura con su tablatura en el centro y el mástil abajo
     wrap.className = 'panel tab-sheet-wrap gp-score';
     if (TR.edit === 'drums') { paintDrums(); v.append(h('div', { class: 'stack gp' }, tipT, head, trkBar, drumBox)); }
     else v.append(h('div', { class: 'stack gp' }, tipT, head, trkBar,
       h('div', { class: 'gp-main' }, toolBox, wrap),
+      TR.edit === 'bass' ? bassBox : null,
       h('div', { class: 'panel gp-bottom' }, fb.el, padBox)));
     syncTools(); syncFb(); syncPlay(); requestAnimationFrame(() => draw());
     self.leave = () => player.stop();
