@@ -3,7 +3,7 @@
 'use strict';
 (function (G) {
   const { T, V, Rhythm, L, P } = G.Armonia;
-  const { h, icon, toast, modal, header, confirmBox, promptBox, menu, menuAt, chips, seg, toggle, bpmCtl, chordDiagram, Fretboard, TabView, ivColor, IV_LABEL, ORIGIN_COLORS } = G.UI;
+  const { h, icon, toast, modal, header, confirmBox, promptBox, menu, menuAt, chips, seg, toggle, range, bpmCtl, chordDiagram, Fretboard, TabView, ivColor, IV_LABEL, ORIGIN_COLORS } = G.UI;
   const { chordChooser, chordDialog, qualityPicker, borrowPicker, rhythmPicker, lickPicker, itemFor, soundChord } = G.Shared;
   const Audio = G.ArmoniaAudio; const App = G.App; const S = App.S;
 
@@ -259,6 +259,8 @@
       const changed = (what) => { persist(); if (what !== 'lyric') { renderTimeline(); renderBars(); renderPalette(); renderSecCtl(); updateStats(); renderTab(); } if (player.playing) apply(); };
       const kn = () => keyName(song);
       const secObj = () => song.sections[sel.sec];
+      const MIXT = [['gtr', 'Acordes'], ['mel', 'Fraseo'], ['bass', 'Bajo'], ['drum', 'Batería'], ['voice', 'Voz']];
+      const MIX = () => { const m = song.mix || (song.mix = {}); for (const [k] of MIXT) m[k] = Object.assign({ m: false, s: false, v: 1 }, m[k] || {}); return m; };
       let seqMap = [];
       // voz: melodía guía con la letra y la voz cantada cargada (OpenUtau / Synthesizer V)
       let vMel = null, vBuf = null;
@@ -268,7 +270,7 @@
       const secSpan = si => { const tl = G.Voice.timeline(song).bars.filter(b => b.si === si && b.rep === 0); return tl.length ? [tl[0].t, tl.reduce((a, b) => a + b.dur, 0)] : [0, 0]; };
       const player = this.player = App.player({
         extra: (i, t0, sr) => (vMel && guideOn() ? G.Voice.guideEvents(song, vMel, seqMap[i], null, t0, sr) : null),
-        onTop: when => { if (!vBuf || !takeOn()) return; const v = song.voice; const [o, d] = sel.onlySec ? secSpan(sel.sec) : [0, null]; G.Voice.playTake(vBuf, Audio.ctx, when, o + (v.adj || 0) / 1000, d, v.gain == null ? 1 : v.gain); },
+        onTop: when => { if (!vBuf || !takeOn() || !G.ArmoniaMix.audible(MIX(), 'voice')) return; const v = song.voice; const [o, d] = sel.onlySec ? secSpan(sel.sec) : [0, null]; G.Voice.playTake(vBuf, Audio.ctx, when, o + (v.adj || 0) / 1000, d, (v.gain == null ? 1 : v.gain) * MIX().voice.v); },
         onChord: i => { const m = seqMap[i]; if (!m) return; playing = m; highlightPlay(); followTab(m); },
         onStep: (i, st) => { if (curRow && curRow.idx >= 0) curRow.tv.cur = { bar: curRow.idx, step: st }; },
         onStop: () => { G.Voice.stopTakes(); playing = null; highlightPlay(); syncPlay(); if (curRow) curRow.tv.cur = { bar: -1, step: -1 }; curRow = null; }
@@ -277,7 +279,7 @@
       const apply = () => {
         const { items, map } = buildItems(song, sel.onlySec ? sel.sec : null);
         seqMap = map; const its = applySectionMix(items, map, song);
-        player.setItems(its); player.setBpm(song.bpm); player.loop = sel.onlySec || sel.loop; player.bass = true; player.drums = true;
+        player.setItems(its); player.setBpm(song.bpm); player.loop = sel.onlySec || sel.loop; player.bass = true; player.drums = true; player.mix = MIX();
         player.setScale(T.pcOf(kn()), T.diatonicMap(T.scaleForMode(song.mode)));
         vMel = song.voice && G.Voice.hasLyrics(song) ? G.Voice.melody(song) : null;
         return its.length;
@@ -316,6 +318,22 @@
         let sec = 0; song.sections.forEach(s => { const r = Rhythm.find(s.rhythm) || Rhythm.POP; sec += P.barSec(r, song.bpm) * s.bars.length * (s.repeat || 1); });
         stats.textContent = bars + ' compases · ' + Math.floor(sec / 60) + ':' + String(Math.round(sec % 60)).padStart(2, '0');
       };
+      // ── pistas de toda la canción: escuchar cada una sola de principio a fin, o silenciarla
+      const mixRow = h('div', { class: 'row mix-row', style: { gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginTop: '10px' } });
+      const paintMix = () => {
+        mixRow.innerHTML = ''; const mx = MIX();
+        mixRow.append(h('span', { class: 'lbl', title: 'M silencia la pista; S deja sonar solo esa (o las que tengan S) en toda la canción' }, 'Pistas'));
+        for (const [k, name] of MIXT) {
+          const m = mx[k];
+          const mB = h('button', { class: 'btn sm icon' + (m.m ? ' on' : ''), title: 'Silenciar ' + name, onclick: () => { m.m = !m.m; persist(); paintMix(); } }, 'M');
+          const sB = h('button', { class: 'btn sm icon' + (m.s ? ' on' : ''), title: 'Solo: escuchar solo ' + name, onclick: () => { m.s = !m.s; persist(); paintMix(); } }, 'S');
+          const rg = range(0, 100, Math.round(m.v * 100), 1, x => { m.v = x / 100; persist(); }); rg.title = 'Volumen de ' + name; rg.style.width = '64px'; rg.style.minWidth = '0'; rg.style.flex = '0 0 64px';
+          const off = !G.ArmoniaMix.audible(mx, k);
+          mixRow.append(h('div', { class: 'row', style: { gap: '3px', alignItems: 'center', border: '1px solid var(--line)', borderRadius: '10px', padding: '3px 6px', opacity: off ? 0.5 : 1 } }, h('span', { class: 'small', style: { padding: '0 4px', fontWeight: 600 } }, name), mB, sB, rg));
+        }
+        if (MIXT.some(([k]) => mx[k].m || mx[k].s)) mixRow.append(h('button', { class: 'btn sm', title: 'Que suenen todas las pistas', onclick: () => { for (const [k] of MIXT) { mx[k].m = false; mx[k].s = false; } persist(); paintMix(); } }, 'Todas'));
+      };
+      paintMix();
       const topBar = h('div', { class: 'panel pad glow' },
         h('div', { class: 'row', style: { gap: '14px' } }, playSong, h('div', { class: 'col', style: { gap: '4px' } }, title, h('div', { class: 'row' }, stats, h('span', { class: 'small muted' }, 'Se guarda solo'))),
           h('div', { style: { flex: 1 } }),
@@ -335,7 +353,8 @@
           // menos botones a la vista: las exportaciones van juntas en un menú
           h('button', { class: 'btn sm', onclick: e => G.UI.menuAt(e.currentTarget, [{ header: 'Exportar' },
             { label: '🖨 Cancionero / PDF', run: () => exportSong('sheet') }, { label: '⬇ MIDI', run: () => exportSong('midi') },
-            { label: '⬇ Guitar Pro / MusicXML', run: () => { persist(); G.MusicXML && G.MusicXML.exportSong(song); } }, { label: '⬇ WAV', run: () => exportSong('wav') }, { label: '⬇ MP3 (para WhatsApp)', run: () => exportSong('mp3') }, { label: '📲 Compartir MP3 (WhatsApp, correo…)', run: () => exportSong('mp3wa') }]) }, icon('download'), 'Exportar ▾')));
+            { label: '⬇ Guitar Pro / MusicXML', run: () => { persist(); G.MusicXML && G.MusicXML.exportSong(song); } }, { label: '⬇ WAV', run: () => exportSong('wav') }, { label: '⬇ MP3 (para WhatsApp)', run: () => exportSong('mp3') }, { label: '📲 Compartir MP3 (WhatsApp, correo…)', run: () => exportSong('mp3wa') }]) }, icon('download'), 'Exportar ▾')),
+        mixRow);
       const doUndo = () => { if (!undo.length) { toast('No hay nada que deshacer'); return; } redo.push(JSON.stringify(song)); Object.assign(song, JSON.parse(undo.pop())); persist(); App.refresh(); };
       const doRedo = () => { if (!redo.length) { toast('No hay nada que rehacer'); return; } undo.push(JSON.stringify(song)); Object.assign(song, JSON.parse(redo.pop())); persist(); App.refresh(); };
       const keyH = e => {

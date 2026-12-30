@@ -331,7 +331,7 @@
     G.ArmoniaMidiTuning = () => curTun();
     const midiBtn = h('button', { class: 'btn sm' + (st.midiOn ? ' on' : ''), title: 'Componer con guitarra MIDI (Fishman TriplePlay u otra)', onclick: () => midiDlg() }, st.midiOn ? '🎸 MIDI ●' : '🎸 MIDI');
     let midiBuf = [], midiT = 0;
-    const midiPreview = n => { if (!G.MidiIn.cfg().sound) return; const m = TUN[n.s] + n.f; if (TR.edit === 'bass') { Audio.resume && Audio.resume(); Audio.send([{ k: 'bass', midi: m - 12, f: Audio.frame() + Math.round(0.03 * Audio.sr()), g: 1, d: 0.6 }]); } else Audio.note(m, 0, 0.85); };
+    const midiPreview = n => { if (!G.MidiIn.cfg().sound) return; pvNote(TUN[n.s] + n.f, 0.85); };
     const midiFlush = () => {
       const ns = midiBuf.filter(n => n.s != null); midiBuf = []; if (!ns.length) return;
       if (!tab.cols[st.col]) ensureCol(st.col);
@@ -556,19 +556,25 @@
       const sc = scaleOf(tab); const marks = [];
       let cpcs = null; const bkc = tab.backing && tab.backing.chords && tab.backing.chords.length ? (() => { const bsx = bars(tab); const bi = bsx.findIndex(b => b.cols.includes(ci != null ? ci : st.col)); return bi >= 0 ? tab.backing.chords[bi % tab.backing.chords.length] : null; })() : null;
       if (bkc) cpcs = new Set(T.chordPcs(bkc.root, bkc.q));
-      if (st.showScale) for (let s = 0; s < TUN.length; s++) for (let f = 0; f <= 17; f++) { const pc = T.mod12(TUN[s] + f); const iv = T.mod12(pc - tab.key); if (sc.contains(iv)) marks.push({ s, f, color: ivColor(iv), label: T.intervalLabel(sc.tones[sc.indexOf(iv)]), ghost: true, ring: iv === 0 }); }
+      // editando el bajo: solo las 4 cuerdas graves y las notas de la escala en cifrado americano (C D E…)
+      const bassEd = (() => { try { return TR.edit === 'bass'; } catch (e) { return false; } })(); const AN = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+      if (st.showScale) for (let s = 0; s < (bassEd ? 4 : TUN.length); s++) for (let f = 0; f <= 17; f++) { const pc = T.mod12(TUN[s] + f); const iv = T.mod12(pc - tab.key); if (sc.contains(iv)) marks.push({ s, f, color: ivColor(iv), label: bassEd ? AN[pc] : T.intervalLabel(sc.tones[sc.indexOf(iv)]), ghost: !bassEd, ring: iv === 0 }); }
       const col = tab.cols[ci != null ? ci : st.col];
-      if (col) for (const n of col.notes) { const iv = T.mod12(TUN[n.s] + n.f - tab.key); marks.push({ s: n.s, f: n.f, color: ivColor(iv), label: IV_LABEL[iv], big: true, ring: n.s === st.s && ci == null }); }
+      if (col) for (const n of col.notes) { const iv = T.mod12(TUN[n.s] + n.f - tab.key); marks.push({ s: n.s, f: n.f, color: ivColor(iv), label: bassEd ? AN[T.mod12(TUN[n.s] + n.f)] : IV_LABEL[iv], big: true, ring: n.s === st.s && ci == null }); }
       { const tu = curTun(); if (!fb.o.tuning || fb.o.tuning.join() !== tu.join()) fb.set({ tuning: tu.slice() }); }
       fb.setMarks(marks); fb.focus = col && col.notes[0] ? col.notes[0].f : 5;
     };
 
     // ── edición
     const ensureCol = i => { while (tab.cols.length <= i) { const c = mkCol(st.dur); c.tri = st.tri; tab.cols.push(c); } };
+    // suena como bajo al editar la pista de bajo (o con un bajo como instrumento); si no, como guitarra
+    const pvNote = (m, g) => { const bassTrk = (() => { try { return TR.edit === 'bass'; } catch (e) { return false; } })();
+      if (bassTrk || isBass()) { Audio.init().then(() => { Audio.resume && Audio.resume(); Audio.send([{ k: 'bass', midi: bassTrk ? m - 12 : m, f: Audio.frame() + Math.round(0.03 * Audio.sr()), g: 1.05, d: 0.7 }]); }); }
+      else Audio.note(m, 0, g == null ? 0.9 : g); };
     const putNote = (s, f, noAdv) => {
       snap(); const c = cur(); c.rest = false;
       const old = c.notes.find(n => n.s === s); c.notes = c.notes.filter(n => n.s !== s); c.notes.push({ s, f, t: old ? old.t : {} });
-      st.s = s; Audio.note(TUN[s] + f, 0, 0.9);
+      st.s = s; pvNote(TUN[s] + f, 0.9);
       if (st.adv && !noAdv) { st.col++; ensureCol(st.col); }
       changed();
     };
@@ -993,7 +999,7 @@
       const hit = layout.find(Lx => x >= Lx.x0 && x < Lx.x1 && y >= (Lx.ys0 != null ? Lx.ys0 : Lx.y0 - 30) && y <= Lx.y1 + 40); if (!hit) return;
       st.col = hit.ci; if (y >= hit.y0 - 30) { let s = 0, bd = 1e9; for (let k = 0; k < TUN.length; k++) { const dd = Math.abs(hit.sy(k) - y); if (dd < bd) { bd = dd; s = k; } } st.s = s; }
       draw(); syncFb(); syncTools(); cv.focus();
-      const n = noteAt(); if (n) Audio.note(midiOf(n), 0, 0.8);
+      const n = noteAt(); if (n) pvNote(midiOf(n), 0.8);
     });
     // teclado
     let digitT = 0, digitBuf = '', digitCol = -1, digitS = -1;
@@ -1126,7 +1132,8 @@
       { header: '' }, { label: '✎ Crear o editar arpegios…', run: () => { App.screens.tablatura.st.mode = 1; App.refresh(); } }]);
     const chordModeCtl = () => {
       const box = h('div', { class: 'row', style: { gap: '4px', alignItems: 'center' } });
-      const sg = seg(['Acordes', 'Arpegio'], TR.cmode === 'arp' ? 1 : 0, i => { if (i === 1 && !TR.arp) return pickArpT(box); TR.cmode = i === 1 ? 'arp' : 'chords'; persist(); if (player.playing) player.stop(); App.refresh(); });
+      box.append(h('button', { class: 'btn sm', title: 'Elegir los acordes de esta pista, compás a compás', onclick: () => backingDlg() }, '✎ Acordes'));
+      const sg = seg(['Rasgueo', 'Arpegio'], TR.cmode === 'arp' ? 1 : 0, i => { if (i === 1 && !TR.arp) return pickArpT(box); TR.cmode = i === 1 ? 'arp' : 'chords'; persist(); if (player.playing) player.stop(); App.refresh(); });
       sg.title = 'Los acordes de fondo suenan rasgueados o en arpegio. Tu frase o lick va aparte.';
       box.append(sg);
       if (TR.cmode === 'arp') box.append(h('button', { class: 'btn sm', title: 'Elegir otro arpegio', onclick: e => pickArpT(e.currentTarget) }, '🎸 ' + (TR.arp || 'Elegir')));
@@ -1182,13 +1189,14 @@
     // ── tablatura de bajo de 4 cuerdas (Mi La Re Sol): las mismas notas que la tablatura de guitarra, editables desde aquí
     // cuerda 0-3 del bajo = cuerda 0-3 de la guitarra una octava más grave, así que comparten selección y teclado
     const bassBox = h('div', { class: 'panel pad bass4' });
-    const BT = [28, 33, 38, 43], BN = S.latin ? ['Mi', 'La', 'Re', 'Sol'] : ['E', 'A', 'D', 'G'];
+    const BT = [28, 33, 38, 43], BN = ['E', 'A', 'D', 'G']; // cifrado americano
+    const ANAME = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
     const bassNotesOf = c => { const out = {}; const tun = curTun(); for (const n of c.notes) { if (n.s <= 3) { out[n.s] = { f: n.f, s: n.s }; continue; } const m = tun[n.s] + n.f - 12; let best = null; for (let k = 3; k >= 0; k--) { const f = m - BT[k]; if (f >= 0 && f <= 24 && out[k] == null) { best = k; break; } } if (best != null) out[best] = { f: m - BT[best], s: n.s, moved: true }; } return out; };
     const paintBass = () => {
       if (TR.edit !== 'bass') return; bassBox.innerHTML = '';
       const sc = h('div', { class: 'bass4-scroll', style: { overflowX: 'auto', paddingBottom: '4px' } });
       const grid = h('div', { style: { display: 'flex', alignItems: 'stretch', minWidth: 'max-content', position: 'relative' } });
-      grid.append(h('div', { style: { display: 'flex', flexDirection: 'column', marginRight: '6px' } }, ...[3, 2, 1, 0].map(k => h('div', { class: 'small', style: { height: '26px', lineHeight: '26px', fontWeight: 700, color: 'var(--muted)', width: '28px' } }, BN[k]))));
+      grid.append(h('div', { style: { display: 'flex', flexDirection: 'column', marginRight: '6px' } }, ...[3, 2, 1, 0].map(k => h('div', { class: 'small', style: { height: '26px', lineHeight: '26px', fontWeight: 700, color: 'var(--muted)', width: '34px' } }, BN[k])), h('div', { class: 'small', style: { height: '22px', lineHeight: '22px', fontWeight: 700, color: 'var(--gold, #e0b04a)', width: '34px' } }, 'Nota')));
       const bsx = bars(tab); const barEnd = new Set(bsx.map(b => b.cols[b.cols.length - 1]));
       tab.cols.forEach((c, ci) => {
         const bn = bassNotesOf(c); const w = Math.round(COLW(c) * 0.85);
@@ -1200,6 +1208,8 @@
               background: sel ? 'color-mix(in srgb, var(--accent, #7b5cff) 40%, transparent)' : 'linear-gradient(transparent 12px, var(--line) 12px, var(--line) 14px, transparent 14px)', borderRadius: sel ? '5px' : '0' },
             onclick: () => { st.col = ci; st.s = k; draw(); syncFb(); syncTools(); } }, n ? String(n.f) : c.notes.length || k ? '·' : '·'));
         });
+        const names = [3, 2, 1, 0].filter(k => bn[k]).map(k => ANAME[(BT[k] + bn[k].f) % 12]);
+        col.append(h('div', { style: { height: '22px', lineHeight: '22px', textAlign: 'center', font: '700 12px var(--mono, monospace)', color: 'var(--gold, #e0b04a)' } }, names.join('/')));
         grid.append(col);
       });
       sc.append(grid);

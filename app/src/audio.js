@@ -270,6 +270,10 @@
     return o;
   }
 
+  // mezclador por pistas: acordes (guitarra), fraseo, bajo, batería y voz · M silencia, S deja solo
+  const MIXK = { gtr: 'gtr', mel: 'mel', bass: 'bass', drum: 'drum', voc: 'voice' };
+  function mixAudible(mix, k) { const m = mix[k]; if (!m) return true; if (m.m) return false; const solo = Object.keys(mix).some(x => mix[x] && mix[x].s); return solo ? !!m.s : true; }
+  function mixEvents(ev, mix) { const out = []; for (const e of ev) { const k = MIXK[e.k] || e.k; if (!mixAudible(mix, k)) continue; const v = mix[k] && mix[k].v != null ? mix[k].v : 1; out.push(v === 1 || e.g == null ? e : Object.assign({}, e, { g: e.g * v })); } return out; }
   // ───────────── Secuenciador (Player de la app) ─────────────
   class Player {
     constructor(cb) {
@@ -341,7 +345,7 @@
       }
       if (this.cb.extra) { const x = this.cb.extra(i, t0, sr); if (x && x.length) ev.push(...x); }
       if (i === 0 && this.cb.onTop) this.cb.onTop(t0 / sr);
-      Audio.send(ev);
+      Audio.send(this.mix ? mixEvents(ev, this.mix) : ev);
       for (const n of notes) this.at(n.f, () => Audio.emit({ type: 'note', midi: n.midi, kind: n.kind, str: n.str, at: performance.now() }));
       this.at(t0, () => this.cb.onChord && this.cb.onChord(i));
       for (let b = 0; b < beats; b++) this.at(t0 + Math.round((b * barF) / beats), () => this.cb.onBeat && this.cb.onBeat(b, beats));
@@ -439,5 +443,5 @@
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) Audio.resume(); });
   G.ArmoniaAudio = Audio;
   G.ArmoniaPlayer = Player;
-  G.ArmoniaExport = { renderWav, renderEvents, midiFile, encodeWav };
+  G.ArmoniaExport = { renderWav, renderEvents, midiFile, encodeWav }; G.ArmoniaMix = { audible: mixAudible, events: mixEvents };
 })(window);

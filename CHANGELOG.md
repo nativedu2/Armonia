@@ -1,5 +1,11 @@
 # Cambios
 
+## 8.9.1 — diciembre de 2026
+
+- Componer: fila de **Pistas de toda la canción** (Acordes, Fraseo, Bajo, Batería y Voz) con silenciar, solo y volumen: oír solo el bajo, solo el fraseo… de principio a fin.
+- Tablatura: componer por pistas aparte de Componer; **✎ Acordes** elige los acordes de la pista compás a compás (rasgueo o arpegio).
+- Bajo: al editarlo, las notas suenan con **sonido de bajo**; la tablatura de 4 cuerdas muestra el nombre de cada nota y el mástil las notas de la escala en **cifrado americano** (C, D, E…).
+
 ## 8.9.0 — diciembre de 2026
 
 - Tablatura: **guitarra MIDI** (Fishman TriplePlay y otras) en el PC. Un canal por cuerda: cuerda y traste exactos. «Escribir al tocar» nota a nota (los acordes van en la misma columna) y «Grabar en tiempo real» con claqueta y ajuste a negras, corcheas o semicorcheas.
