@@ -111,6 +111,7 @@
 <li>Activa «Después, seguir con el compás siguiente» para rellenar la sección compás a compás sin cerrar la ventana.</li>
 <li>También puedes <b>arrastrar</b> un acorde de la paleta a un compás, o elegir un compás y tocar un acorde de la paleta.</li>
 <li>Arrastra un acorde de un compás a otro para moverlo; con ${K('Ctrl')} se copia.</li>
+<li><b>Pistas de la canción</b> (panel debajo de los compases): cinco carriles, <b>Acordes, Arpegios, Licks, Baterías y Bajos</b>, con una casilla por compás. Toca una casilla y elige algo de tus bibliotecas (Mis acordes, Mis arpegios, Mis guitarras, Mis baterías, Mis bajos): se pone desde ese compás. También puedes quitarlo en ese compás o en toda la sección. Cada pista se compone aparte en <b>Tablatura</b> y se guarda con 💾.</li>
 <li><b>Pistas de toda la canción</b> (arriba, junto al título): <b>Acordes, Fraseo, Bajo, Batería y Voz</b>, cada una con <b>M</b> (silenciar), <b>S</b> (solo) y volumen. Pulsa S en Bajo y ▶ para oír solo el bajo de principio a fin; «Todas» vuelve a la mezcla completa. Componer funciona como el <b>máster</b>: aquí se junta todo lo compuesto en Tablatura, y al exportar (MP3, WAV) o compartir se usa esta mezcla, con sus volúmenes y lo que esté silenciado.</li>
 <li>Clic derecho en un compás: ver digitaciones, cambiar calidad (m, 7, maj7, sus…), acorde prestado, <b>dividir</b> (dos acordes en el compás), copiar al siguiente, insertar o quitar compás.</li>
 <li>Escribe la <b>letra</b> debajo de cada compás.</li>
@@ -179,6 +180,8 @@
 <li><b>Acordes / Arpegio</b> (en la pista Acordes): elige si los acordes de fondo suenan <b>rasgueados</b> o en el <b>arpegio</b> que elijas (🎸). Tu frase o lick va aparte, en su propia pista. Al guardar en la canción, esos compases tocan el arpegio y conservan tu frase.</li>
 <li><b>✎ Guitarra</b> vuelve a tu frase. <b>Guardar en la canción</b> (o «Usar en Componer») lleva también tu bajo y tu batería a esos compases de la canción.</li>
 </ul>
+<h4>Mis pistas: bajos, guitarras, baterías, acordes y arpegios</h4>
+<p>Compón cada parte por su lado: <b>Archivo → Componer un bajo nuevo / una batería nueva</b>, o en la pestaña 🎸 Arpegios. En la fila Pistas, el botón <b>💾</b> de cada pista la guarda en su biblioteca: el bajo en <b>Mis bajos</b>, la frase o lick en <b>Mis guitarras</b>, la batería en <b>Mis baterías</b>, los acordes en <b>Mis acordes</b> y los arpegios en <b>Mis arpegios</b>. <b>📚 Mis pistas</b> las muestra todas para cargarlas, abrirlas, renombrarlas o borrarlas. Luego, en Componer, las colocas en los carriles de <b>Pistas de la canción</b>.</p>
 <h4>Guitarra MIDI (Fishman TriplePlay)</h4>
 <p>En el PC puedes componer tocando una <b>guitarra MIDI</b>. Conecta el receptor USB de la TriplePlay y pulsa <b>🎸 MIDI</b> junto a «🎤 Grabar». La TriplePlay manda cada cuerda por su canal, así que Armonía sabe la <b>cuerda y el traste exactos</b> (si tu modelo numera al revés, cambia «Canal 1 es»). Con otro aparato MIDI elige «Por nota».</p>
 <ul>
@@ -539,6 +542,7 @@
 <li>Turn on «Then continue with the next bar» to fill the section bar by bar without closing the window.</li>
 <li>You can also <b>drag</b> a chord from the palette to a bar, or choose a bar and tap a palette chord.</li>
 <li>Drag a chord from one bar to another to move it; with <kbd>Ctrl</kbd> it's copied.</li>
+<li><b>Song tracks</b> (panel below the bars): five lanes, <b>Chords, Arpeggios, Licks, Drums and Bass</b>, one cell per bar. Tap a cell and pick something from your libraries (My chords, My arpeggios, My guitars, My drums, My basses): it's placed from that bar on. You can also remove it in that bar or the whole section. Each track is composed separately in <b>Tablature</b> and saved with 💾.</li>
 <li><b>Whole-song tracks</b> (top, next to the title): <b>Chords, Phrasing, Bass, Drums and Voice</b>, each with <b>M</b> (mute), <b>S</b> (solo) and volume. Press S on Bass and ▶ to hear only the bass from start to end; «All» brings back the full mix. Compose works as the <b>master</b>: everything composed in Tablature comes together here, and exporting (MP3, WAV) or sharing uses this mix, with its volumes and whatever is muted.</li>
 <li>Right-click on a bar: see fingerings, change quality (m, 7, maj7, sus…), borrowed chord, <b>split</b> (two chords in the bar), copy to the next one, insert or remove a bar.</li>
 <li>Write the <b>lyrics</b> under each bar.</li>
@@ -608,6 +612,8 @@
 <li><b>Chords / Arpeggio</b> (on the Chords track): choose whether the backing chords are <b>strummed</b> or played in the <b>arpeggio</b> you pick (🎸). Your phrase or lick stays separate, on its own track. When you save to the song, those bars play the arpeggio and keep your phrase.</li>
 <li><b>✎ Guitar</b> goes back to your phrase. <b>Save to the song</b> (or «Use in Compose») also takes your bass and drums to those bars of the song.</li>
 </ul>
+<h4>My tracks: basses, guitars, drums, chords and arpeggios</h4>
+<p>Compose each part on its own: <b>File → Compose a new bass / new drums</b>, or in the 🎸 Arpeggios tab. On the Tracks row, each track's <b>💾</b> button saves it to its library: the bass to <b>My basses</b>, the phrase or lick to <b>My guitars</b>, the drums to <b>My drums</b>, the chords to <b>My chords</b> and arpeggios to <b>My arpeggios</b>. <b>📚 My tracks</b> lists them to load, open, rename or delete. Then, in Compose, place them on the <b>Song tracks</b> lanes.</p>
 <h4>MIDI guitar (Fishman TriplePlay)</h4>
 <p>On PC you can compose by playing a <b>MIDI guitar</b>. Plug in the TriplePlay USB receiver and press <b>🎸 MIDI</b> next to «🎤 Record». The TriplePlay sends each string on its own channel, so Armonía knows the <b>exact string and fret</b> (if your model numbers them the other way, change «Channel 1 is»). With other MIDI gear choose «By note».</p>
 <ul>

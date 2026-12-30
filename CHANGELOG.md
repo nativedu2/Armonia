@@ -1,5 +1,12 @@
 # Cambios
 
+## 8.9.3 — diciembre de 2026
+
+- **Mis pistas**: cada parte se compone aparte y se guarda en su biblioteca con 💾: **Mis bajos**, **Mis guitarras** (frases y licks), **Mis baterías**, **Mis acordes** y **Mis arpegios**. Archivo → Componer un bajo nuevo / una batería nueva.
+- Componer: panel **Pistas de la canción** con cinco carriles (Acordes, Arpegios, Licks, Baterías y Bajos), una casilla por compás para poner o quitar lo de tus bibliotecas.
+- Casillas para **borrar varios a la vez** en Mis bajos, guitarras, baterías, acordes, arpegios, Mis frases y Mis canciones.
+- Arreglados los botones de confirmar de la batería y de «Poner en toda la canción».
+
 ## 8.9.2 — diciembre de 2026
 
 - Todo lo compuesto en Tablatura va a la canción: frase o lick, **acordes** elegidos en la pista (con su **rasgueo** o **arpegio**), **bajo** y **batería**, compás a compás. «Usar en Componer» incluye también los compases que solo tienen acordes, bajo o batería.
