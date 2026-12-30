@@ -322,7 +322,7 @@
       const mixRow = h('div', { class: 'row mix-row', style: { gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginTop: '10px' } });
       const paintMix = () => {
         mixRow.innerHTML = ''; const mx = MIX();
-        mixRow.append(h('span', { class: 'lbl', title: 'M silencia la pista; S deja sonar solo esa (o las que tengan S) en toda la canción' }, 'Pistas'));
+        mixRow.append(h('span', { class: 'lbl', title: 'Máster: M silencia la pista, S deja sonar solo esa. Esta mezcla se usa también al exportar MP3 o WAV' }, 'Máster · pistas'));
         for (const [k, name] of MIXT) {
           const m = mx[k];
           const mB = h('button', { class: 'btn sm icon' + (m.m ? ' on' : ''), title: 'Silenciar ' + name, onclick: () => { m.m = !m.m; persist(); paintMix(); } }, 'M');
@@ -917,23 +917,24 @@
       const exportSong = async kind => {
         const { items, map } = buildItems(song, null); const its = applySectionMix(items, map, song);
         if (!its.some(it => it.name !== '—')) { toast('La canción no tiene acordes todavía'); return; }
-        const opts = { bass: true, drums: true, scaleRoot: T.pcOf(kn()), scaleSemis: T.diatonicMap(T.scaleForMode(song.mode)) };
+        const opts = { bass: true, drums: true, scaleRoot: T.pcOf(kn()), scaleSemis: T.diatonicMap(T.scaleForMode(song.mode)), mix: MIX() };
+        const voiceSong = () => ({ ...song, voice: { ...song.voice, gain: (song.voice.gain == null ? 1 : song.voice.gain) * MIX().voice.v } });
         const safe = song.title.replace(/[^\wáéíóúñÁÉÍÓÚÑ -]/g, '').trim() || 'cancion';
         if (kind === 'midi') { G.UI.download(G.ArmoniaExport.midiFile(its, Rhythm.POP, song.bpm, 1, opts), safe + '.mid'); toast('MIDI exportado (guitarra, bajo, melodía y batería por separado)'); }
         else if (kind === 'wav0') { toast('Renderizando la música sin voz…', 15000); const blob = await G.ArmoniaExport.renderWav(its, Rhythm.POP, song.bpm, 1, { ...opts, lead: 0 }); G.UI.download(blob, safe + ' - musica sin voz.wav'); toast('Música sin voz exportada: empieza justo en el compás 1, igual que la voz'); }
         else if (kind === 'wav') {
-          const withVoice = !!(song.voice && song.voice.take && song.voice.takeOn !== false);
+          const withVoice = !!(song.voice && song.voice.take && song.voice.takeOn !== false) && G.ArmoniaMix.audible(MIX(), 'voice');
           toast(withVoice ? 'Renderizando la canción con la voz…' : 'Renderizando la canción…', 15000);
           let blob = await G.ArmoniaExport.renderWav(its, Rhythm.POP, song.bpm, 1, opts);
-          if (withVoice) { try { await Audio.init(); blob = await G.Voice.mixSong(blob, song, Audio.ctx, 0.1); } catch (e) { toast('No se pudo mezclar la voz; exporto solo la música', 5000); } }
+          if (withVoice) { try { await Audio.init(); blob = await G.Voice.mixSong(blob, voiceSong(), Audio.ctx, 0.1); } catch (e) { toast('No se pudo mezclar la voz; exporto solo la música', 5000); } }
           G.UI.download(blob, safe + (withVoice ? ' (con voz)' : '') + '.wav'); toast(withVoice ? 'Canción exportada con la voz (WAV)' : 'WAV exportado');
         }
         else if (kind === 'mp3' || kind === 'mp3wa') {
-          const withVoice = !!(song.voice && song.voice.take && song.voice.takeOn !== false);
+          const withVoice = !!(song.voice && song.voice.take && song.voice.takeOn !== false) && G.ArmoniaMix.audible(MIX(), 'voice');
           toast(withVoice ? 'Preparando el MP3 con la voz…' : 'Preparando el MP3…', 30000);
           try {
             let blob = await G.ArmoniaExport.renderWav(its, Rhythm.POP, song.bpm, 1, opts);
-            if (withVoice) { try { await Audio.init(); blob = await G.Voice.mixSong(blob, song, Audio.ctx, 0.1); } catch (e) { toast('No se pudo mezclar la voz; hago el MP3 solo con la música', 5000); } }
+            if (withVoice) { try { await Audio.init(); blob = await G.Voice.mixSong(blob, voiceSong(), Audio.ctx, 0.1); } catch (e) { toast('No se pudo mezclar la voz; hago el MP3 solo con la música', 5000); } }
             const mp3 = await wavToMp3(blob, 128, f => toast('Preparando el MP3… ' + Math.round(f * 100) + ' %', 30000));
             const name = safe + (withVoice ? ' (con voz)' : '') + '.mp3';
             if (kind === 'mp3wa') { await shareFile(name, 'audio/mpeg', mp3, song.title + ' · hecha con Armonía'); toast('MP3 listo (' + (mp3.size / 1048576).toFixed(1) + ' MB): elige WhatsApp, correo o donde quieras', 5000); }

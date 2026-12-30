@@ -1,5 +1,10 @@
 # Cambios
 
+## 8.9.2 — diciembre de 2026
+
+- Todo lo compuesto en Tablatura va a la canción: frase o lick, **acordes** elegidos en la pista (con su **rasgueo** o **arpegio**), **bajo** y **batería**, compás a compás. «Usar en Componer» incluye también los compases que solo tienen acordes, bajo o batería.
+- Componer como **máster**: la mezcla de pistas (M, S y volumen) se usa también al exportar MP3 y WAV.
+
 ## 8.9.1 — diciembre de 2026
 
 - Componer: fila de **Pistas de toda la canción** (Acordes, Fraseo, Bajo, Batería y Voz) con silenciar, solo y volumen: oír solo el bajo, solo el fraseo… de principio a fin.

@@ -385,7 +385,8 @@
     return { ev, midiEv, total: f + 3 * sr };
   }
   async function renderWav(items, rhythm, bpm, repeats, opts) {
-    const { ev, total } = buildEvents(items, rhythm, bpm, repeats, opts);
+    let { ev, total } = buildEvents(items, rhythm, bpm, repeats, opts);
+    if (opts && opts.mix) ev = mixEvents(ev, opts.mix); // la mezcla de pistas de Componer (máster)
     return renderEvents(ev, total);
   }
   async function renderEvents(ev, total) {

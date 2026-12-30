@@ -426,7 +426,7 @@
       const draw2 = () => { box.innerHTML = ''; if (!list.length) box.append(h('div', { class: 'hint' }, 'Sin acordes: elige una progresión de la app o trae los de tu canción.')); list.forEach((c, i) => { const fr = V.forChord(c.root, c.q); box.append(h('div', { class: 'ccard mini', onclick: () => { c.shape = ((c.shape || 0) + 1) % fr.length; draw2(); soundChord(V.forChord(c.root, c.q)[c.shape]); } }, h('div', { class: 'x', onclick: e => { e.stopPropagation(); list.splice(i, 1); draw2(); } }, '✕'), h('div', { class: 'nm' }, T.disp(T.FLAT[c.root]) + T.Q.get(c.q).sym), chordDiagram(fr[Math.min(c.shape || 0, fr.length - 1)], { root: c.root, w: 66, h: 76 }))); }); };
       const fromIts = its => { list = its.filter(it => it.frets && it.name !== '—' && !it.held).map(it => ({ root: it.rootPc, q: it.q, shape: Math.max(0, V.forChord(it.rootPc, it.q).findIndex(f => f.join() === it.frets.join())) })); draw2(); };
       const rb = h('button', { class: 'btn sm' }, icon('music'), (Rhythm.find(bk.rhythm) || Rhythm.BASICS[0]).label());
-      rb.onclick = () => rhythmPicker(null, Rhythm.find(bk.rhythm), r => { bk.rhythm = r.name; rb.lastChild.textContent = r.label(); });
+      rb.onclick = () => rhythmPicker(null, Rhythm.find(bk.rhythm), r => { bk.rhythm = r.name; bk.rhythmUser = true; rb.lastChild.textContent = r.label(); });
       b.append(header('Acordes de fondo', 'Los acordes van debajo de tu melodía: suenan de acompañamiento y el mástil resalta sus notas en cada compás.', close),
         h('div', { class: 'row', style: { marginBottom: '10px' } }, h('button', { class: 'btn sm primary', onclick: () => pickProg(tab.key, its => fromIts(its)) }, icon('prog'), 'Una progresión de la app…'),
           h('button', { class: 'btn sm', onclick: () => { if (!S.song) return toast('Aún no tienes canción'); const si = Math.min(App.screens.componer.sel.sec || 0, S.song.sections.length - 1); fromIts(G.Compose.buildItems(S.song, si).items); } }, icon('compose'), 'Mi canción (sección elegida)'),
@@ -435,7 +435,7 @@
           h('label', { class: 'lbl' }, 'Acompañamiento'), rb, toggle('Bajo', bk.bass !== false, x => bk.bass = x), toggle('Sonar', bk.on !== false, x => bk.on = x)),
         h('div', { class: 'row', style: { marginTop: '8px' } }, h('label', { class: 'lbl' }, 'Volumen del fondo'), range(10, 100, Math.round((bk.vol || 0.55) * 100), 1, x => bk.vol = x / 100)),
         h('div', { class: 'foot' }, h('button', { class: 'btn', onclick: close }, 'Cancelar'), h('button', { class: 'btn gold', onclick: () => {
-          snap(); bk.per = per; bk.chords = []; for (const c of list) for (let k = 0; k < per; k++) bk.chords.push({ ...c });
+          snap(); bk.per = per; bk.chordsUser = true; bk.chords = []; for (const c of list) for (let k = 0; k < per; k++) bk.chords.push({ ...c });
           const need = bk.chords.length - bars(tab).length; if (need > 0) { for (let k = 0; k < need; k++) { const n = Math.round(barLen(tab) / qLen({ d: st.dur, tri: false })); for (let j = 0; j < n; j++) tab.cols.push(mkCol(st.dur)); } }
           close(); changed(); toast(bk.chords.length ? 'Acordes de fondo puestos: escribe tu melodía encima' : 'Acordes de fondo quitados');
         } }, 'Aplicar')));
@@ -482,10 +482,10 @@
     const saveToSong = () => {
       ensureGtr();
       const song = S.song; if (!tab.link || !song) return useInCompose();
-      let mute = true;
+      let mute = !audible(tab, 'chords');
       modal((b2, close2) => {
-        b2.append(header('Guardar en la canción', 'Cada compás con frase, lick o arpegio se pone en su compás de «' + (song.title || 'tu canción') + '».', close2),
-          toggle('Donde haya frase, quitar el rasgueo (que suene solo tu frase o arpegio, con bajo y batería)', true, x => mute = x),
+        b2.append(header('Guardar en la canción', 'Todo lo que has compuesto (frase o lick, acordes en rasgueo o arpegio, bajo y batería) va a sus compases de «' + (song.title || 'tu canción') + '».', close2),
+          toggle('Donde haya frase, quitar los acordes (que suene solo tu frase, con bajo y batería)', mute, x => mute = x),
           h('div', { class: 'foot' }, h('button', { class: 'btn', onclick: close2 }, 'Cancelar'), h('button', { class: 'btn gold', onclick: () => {
             const i = S.tabs.findIndex(x => x.id === tab.id); const copy = JSON.parse(JSON.stringify(tab)); if (i >= 0) S.tabs[i] = copy; else S.tabs.unshift(copy);
             registerUserLicks(); const bs = bars(tab); let n = 0;
@@ -1089,18 +1089,27 @@
     };
     const useInCompose = () => {
       ensureGtr();
-      const bs = bars(tab).filter(b => b.cols.some(ci => tab.cols[ci].notes.length));
-      if (!bs.length) return toast('La tablatura está vacía');
+      // todo lo compuesto: frase/lick, acordes (rasgueo o arpegio), bajo y batería, compás a compás
+      const all = bars(tab); const noteBars = all.filter(b => b.cols.some(ci => tab.cols[ci].notes.length));
+      const bk = tab.backing && tab.backing.chords && tab.backing.chords.length ? tab.backing : null;
+      const nB = Math.max(noteBars.length ? all.indexOf(noteBars[noteBars.length - 1]) + 1 : 0, bk ? bk.chords.length : 0, TR.drums ? TR.drums.bars.length : 0, TR.bass ? Math.ceil(TR.bass.cols.reduce((a, c) => a + qLen(c), 0) / barLen(tab) - 1e-6) : 0);
+      if (!nB) return toast('La tablatura está vacía');
       const i = S.tabs.findIndex(x => x.id === tab.id); const copy = JSON.parse(JSON.stringify(tab)); if (i >= 0) S.tabs[i] = copy; else S.tabs.unshift(copy);
       registerUserLicks();
       if (!S.song) App.screens.componer.song();
-      const song = S.song; const minor = /menor|Menor|dórico|frigio|Blues menor|Pentatónica menor/i.test(tab.scale);
-      const chordAt = b => { const lab = b.cols.map(ci => tab.cols[ci].chord).find(Boolean); return lab; };
-      const sec = { id: uid(), type: 'Solo', name: tab.name, rhythm: (Rhythm.forStyle(song.style)[0]).name, lick: null, bass: true, drums: true, repeat: 1,
-        bars: bs.map((b, k) => { const lab = chordAt(b); let enc; if (lab) { const m = lab.match(/^([A-G][#b♯♭]?)(.*)$/); const rootPc = m ? T.pcOf(m[1].replace('♯', '#').replace('♭', 'b')) : tab.key; const qq = [...T.Q.values()].find(x => x.sym === (m ? m[2] : '')); const rel = T.mod12(rootPc - song.key); enc = new T.Chord(rel, Math.round(rel * 7 / 12) % 7, qq ? qq.id : 'maj', -1).encode(); } else enc = new T.Chord(T.mod12(tab.key - song.key), 0, minor ? 'm' : 'maj', -1).encode(); return { c: [enc], lyric: '', lick: tab.name + (bs.length > 1 ? ' · c' + (k + 1) : '') }; }) };
-      { const allB = bars(tab); tracksToSong(sec.bars, bs.map(b => allB.findIndex(x => x.start === b.start))); }
+      const song = S.song; const minor = /menor|Menor|dórico|frigio|Blues menor|Pentatónica menor/i.test(tab.scale); const kn = G.Compose.keyName(song);
+      const chordAt = b => b ? b.cols.map(ci => tab.cols[ci].chord).find(Boolean) : null;
+      const encFor = k => {
+        if (bk) { const ch = bk.chords[k % bk.chords.length]; return absChord(ch.root, ch.q, kn).encode(); }
+        const lab = chordAt(all[k]);
+        if (lab) { const m = lab.match(/^([A-G][#b♯♭]?)(.*)$/); const rootPc = m ? T.pcOf(m[1].replace('♯', '#').replace('♭', 'b')) : tab.key; const qq = [...T.Q.values()].find(x => x.sym === (m ? m[2] : '')); return absChord(rootPc, qq ? qq.id : 'maj', kn).encode(); }
+        return absChord(tab.key, minor ? 'm' : 'maj', kn).encode(); };
+      const secRhythm = bk && bk.rhythm && Rhythm.find(bk.rhythm) ? bk.rhythm : (Rhythm.forStyle(song.style)[0]).name;
+      const sec = { id: uid(), type: 'Solo', name: tab.name, rhythm: secRhythm, lick: null, bass: true, drums: true, repeat: 1,
+        bars: Array.from({ length: nB }, (_, k) => { const b = all[k]; const j = b ? noteBars.indexOf(b) : -1; const bar = { c: [encFor(k)], lyric: '' }; if (j >= 0) { bar.lick = tab.name + (noteBars.length > 1 ? ' · c' + (j + 1) : ''); if (!audible(tab, 'chords')) bar.mute = true; } if (bk) { const ch = bk.chords[k % bk.chords.length]; bar.shape = ch.shape || 0; bar.shapeFor = bar.c[0]; } return bar; }) };
+      const nt = tracksToSong(sec.bars, sec.bars.map((_, k) => k));
       song.sections.push(sec); App.screens.componer.sel.sec = song.sections.length - 1; App.screens.componer.sel.bar = 0; App.save();
-      App.go('componer'); toast('«' + tab.name + '» añadida a tu canción como sección «Solo» (' + bs.length + ' compases)');
+      App.go('componer'); toast('«' + tab.name + '» añadida a tu canción (' + nB + ' compases)' + nt, 6000);
     };
 
     // ── pistas: silenciar (M), dejar sola (S), volumen y qué pista editas
@@ -1115,15 +1124,19 @@
     };
     // datos para la canción: batería y bajo de cada compás
     const tracksToSong = (songBars, idx) => {
-      const BL = barLen(tab); let nd = 0, nb = 0, na = 0;
+      const BL = barLen(tab); let nd = 0, nb = 0, na = 0, nr = 0, nc = 0;
       const bcols = TR.edit === 'bass' ? tab.cols : TR.bass && TR.bass.cols;
       const bassBars = [];
       if (bcols) { let t = 0; const tun = curTun(); for (const c of bcols) { const bi = Math.floor((t + 1e-6) / BL); if (c.notes.length) { const lo = c.notes.reduce((a, n) => Math.min(a, tun[n.s] + n.f), 999) - 12; (bassBars[bi] = bassBars[bi] || []).push({ t: (t - bi * BL) / BL, l: qLen(c) / BL, m: lo }); } t += qLen(c); } }
       songBars.forEach((bar, j) => { if (!bar) return; const k = idx ? idx[j] : j;
         const d = TR.drums && TR.drums.bars[k]; if (d) { bar.drm = { steps: d.steps, k: d.k, s: d.s, h: d.h }; nd++; } else delete bar.drm;
         if (bcols) { bar.bassN = bassBars[k] || []; nb++; } else delete bar.bassN;
-        if (TR.cmode === 'arp' && TR.arp) { bar.gmode = 'arp'; bar.arp = TR.arp; na++; } else if (bar.gmode) { bar.gmode = 'chords'; delete bar.arp; } });
-      return (nd ? ' · batería en ' + nd : '') + (nb ? ' · bajo en ' + nb : '') + (na ? ' · arpegio en ' + na : '');
+        if (TR.cmode === 'arp' && TR.arp) { bar.gmode = 'arp'; bar.arp = TR.arp; na++; } else if (bar.gmode) { bar.gmode = 'chords'; delete bar.arp; }
+        // los acordes y el rasgueo que hayas elegido en la pista de acordes
+        const bk = tab.backing; const song = S.song;
+        if (bk && bk.chordsUser && bk.chords && bk.chords.length && song) { const ch = bk.chords[k % bk.chords.length]; if (ch) { const enc = absChord(ch.root, ch.q, G.Compose.keyName(song)).encode(); if (bar.c[0] !== enc || bar.c.length !== 1) { bar.c = [enc]; nc++; } bar.shape = ch.shape || 0; bar.shapeFor = enc; } }
+        if (bk && bk.rhythmUser && bk.rhythm && TR.cmode !== 'arp') { bar.rhythm = bk.rhythm; bar.gmode = 'chords'; delete bar.arp; nr++; } });
+      return (nd ? ' · batería en ' + nd : '') + (nb ? ' · bajo en ' + nb : '') + (na ? ' · arpegio en ' + na : '') + (nr ? ' · rasgueo en ' + nr : '') + (nc ? ' · acordes cambiados en ' + nc : '');
     };
     const TNAME = { gtr: 'Guitarra', chords: 'Acordes', bass: 'Bajo', drums: 'Batería' };
     // la pista de acordes toca los acordes (rasgueo) o un arpegio: aparte de tu frase o lick
