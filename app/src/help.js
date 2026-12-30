@@ -178,6 +178,13 @@
 <li><b>Acordes / Arpegio</b> (en la pista Acordes): elige si los acordes de fondo suenan <b>rasgueados</b> o en el <b>arpegio</b> que elijas (🎸). Tu frase o lick va aparte, en su propia pista. Al guardar en la canción, esos compases tocan el arpegio y conservan tu frase.</li>
 <li><b>✎ Guitarra</b> vuelve a tu frase. <b>Guardar en la canción</b> (o «Usar en Componer») lleva también tu bajo y tu batería a esos compases de la canción.</li>
 </ul>
+<h4>Guitarra MIDI (Fishman TriplePlay)</h4>
+<p>En el PC puedes componer tocando una <b>guitarra MIDI</b>. Conecta el receptor USB de la TriplePlay y pulsa <b>🎸 MIDI</b> junto a «🎤 Grabar». La TriplePlay manda cada cuerda por su canal, así que Armonía sabe la <b>cuerda y el traste exactos</b> (si tu modelo numera al revés, cambia «Canal 1 es»). Con otro aparato MIDI elige «Por nota».</p>
+<ul>
+<li><b>Escribir al tocar</b>: cada nota (o acorde) se escribe en la casilla elegida con la figura elegida y se pasa a la siguiente.</li>
+<li><b>Grabar en tiempo real</b>: suena un compás de claqueta, tocas y se escribe ajustado a negras, corcheas o semicorcheas.</li>
+<li><b>Para el bajo</b>: pulsa antes <b>✎ Bajo</b> en Pistas. Lo que toques en las cuatro cuerdas graves se escribe en la tablatura de guitarra y en la de bajo de 4 cuerdas a la vez, y suena una octava más grave.</li>
+</ul>
 <h4>Acordes de fondo: la melodía va encima de los acordes</h4>
 <ol>
 <li>Pulsa <b>Acordes de fondo</b> y elige <b>Una progresión de la app…</b> (por estilo y dificultad, en tu tonalidad) o los acordes de <b>tu canción</b>. Toca cada acorde para cambiar su forma.</li>
@@ -598,6 +605,13 @@
 <li><b>✎ Drums</b>: one grid per bar with <b>kick, snare and hi-hat</b>. It comes with the rhythm's drums; tap a cell to go soft → strong → empty. «Original» restores it and «⇐ Copy» copies the previous bar.</li>
 <li><b>Chords / Arpeggio</b> (on the Chords track): choose whether the backing chords are <b>strummed</b> or played in the <b>arpeggio</b> you pick (🎸). Your phrase or lick stays separate, on its own track. When you save to the song, those bars play the arpeggio and keep your phrase.</li>
 <li><b>✎ Guitar</b> goes back to your phrase. <b>Save to the song</b> (or «Use in Compose») also takes your bass and drums to those bars of the song.</li>
+</ul>
+<h4>MIDI guitar (Fishman TriplePlay)</h4>
+<p>On PC you can compose by playing a <b>MIDI guitar</b>. Plug in the TriplePlay USB receiver and press <b>🎸 MIDI</b> next to «🎤 Record». The TriplePlay sends each string on its own channel, so Armonía knows the <b>exact string and fret</b> (if your model numbers them the other way, change «Channel 1 is»). With other MIDI gear choose «By note».</p>
+<ul>
+<li><b>Write as I play</b>: each note (or chord) is written in the selected cell with the selected note value and moves to the next one.</li>
+<li><b>Record in real time</b>: one bar of count-in, you play, and it's written snapped to quarters, eighths or sixteenths.</li>
+<li><b>For the bass</b>: press <b>✎ Bass</b> on Tracks first. What you play on the four low strings goes to the guitar tab and the 4-string bass tab at once, and sounds an octave lower.</li>
 </ul>
 <h4>Backing chords: the melody goes over the chords</h4>
 <ol>

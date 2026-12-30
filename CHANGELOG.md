@@ -1,5 +1,11 @@
 # Cambios
 
+## 8.9.0 — diciembre de 2026
+
+- Tablatura: **guitarra MIDI** (Fishman TriplePlay y otras) en el PC. Un canal por cuerda: cuerda y traste exactos. «Escribir al tocar» nota a nota (los acordes van en la misma columna) y «Grabar en tiempo real» con claqueta y ajuste a negras, corcheas o semicorcheas.
+- Funciona también para el **bajo**: con ✎ Bajo activo, lo que tocas se escribe en la tablatura de guitarra y en la de bajo de 4 cuerdas a la vez.
+- Windows: permiso de MIDI en la app; la actualización ligera también actualiza los archivos de la voz con IA.
+
 ## 8.8.1 — diciembre de 2026
 
 - Tablatura: al editar el bajo aparece debajo una **tablatura de bajo de 4 cuerdas** (Mi La Re Sol) con las mismas notas; se puede editar en cualquiera de las dos y se sincronizan (teclado, botones 0–12 o mástil).

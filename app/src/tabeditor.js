@@ -327,6 +327,84 @@
       { label: '⬇ MIDI', run: () => G.UI.download(tabMidi(tab), safe() + '.mid') },
       { label: '⬇ WAV', run: async () => { toast('Renderizando…', 6000); const sr = 44100; const { ev, total } = tabEvents(tab, 0, tab.cols.length, Math.round(0.1 * sr), sr); G.UI.download(await G.ArmoniaExport.renderEvents(ev, Math.round((total + 2.5) * sr)), safe() + '.wav'); toast('WAV exportado'); } }]);
     const recMenu = e => G.UI.menuAt(e.currentTarget, [{ header: 'Grabar con la guitarra' }, { label: '🎤 Por compases: desde el compás ' + (curBarIdx() + 1) + ' (sustituye lo que haya)', run: () => recBars(curBarIdx()) }, { label: '🎤 Al final de la tablatura (compás nuevo)', run: () => recBars(bars(tab).filter(b => b.cols.some(ci => tab.cols[ci] && tab.cols[ci].notes.length)).length) }, { label: '🎤 Donde está el cursor (inserta las notas)', run: () => recNotes() }]);
+    // ── guitarra MIDI (Fishman TriplePlay…): cada nota que tocas se escribe en la tablatura (guitarra o bajo)
+    G.ArmoniaMidiTuning = () => curTun();
+    const midiBtn = h('button', { class: 'btn sm' + (st.midiOn ? ' on' : ''), title: 'Componer con guitarra MIDI (Fishman TriplePlay u otra)', onclick: () => midiDlg() }, st.midiOn ? '🎸 MIDI ●' : '🎸 MIDI');
+    let midiBuf = [], midiT = 0;
+    const midiPreview = n => { if (!G.MidiIn.cfg().sound) return; const m = TUN[n.s] + n.f; if (TR.edit === 'bass') { Audio.resume && Audio.resume(); Audio.send([{ k: 'bass', midi: m - 12, f: Audio.frame() + Math.round(0.03 * Audio.sr()), g: 1, d: 0.6 }]); } else Audio.note(m, 0, 0.85); };
+    const midiFlush = () => {
+      const ns = midiBuf.filter(n => n.s != null); midiBuf = []; if (!ns.length) return;
+      if (!tab.cols[st.col]) ensureCol(st.col);
+      snap(); const c = cur(); c.rest = false;
+      for (const n of ns) { c.notes = c.notes.filter(x => x.s !== n.s); c.notes.push({ s: n.s, f: n.f, t: {} }); }
+      st.s = ns[ns.length - 1].s;
+      if (st.adv !== false) { st.col++; ensureCol(st.col); }
+      changed();
+    };
+    if (self._midiOff) self._midiOff();
+    self._midiOff = G.MidiIn ? G.MidiIn.on(e => {
+      if (e.type === 'devices') return;
+      if (e.type !== 'on' || !st.midiOn || st.midiRec || S.screen !== 'tablatura' || st.mode !== 0 || TR.edit === 'drums' || document.querySelector('.scrim')) return;
+      if (e.s == null) return toast('Esa nota no cabe en el mástil');
+      midiPreview(e); midiBuf.push(e); clearTimeout(midiT); midiT = setTimeout(midiFlush, 70); // notas casi a la vez = acorde en la misma columna
+    }) : null;
+    // grabar en tiempo real con claqueta
+    const midiRecord = (from, nb, grid) => {
+      const q = 60 / tab.bpm * (4 / tab.unit) / (4 / tab.unit) * 1; const beatSec = 60 / tab.bpm * (4 / tab.unit); const barSec = beatSec * tab.beats;
+      Audio.init().then(() => {
+        st.midiRec = true; const evs = []; const open = new Map(); let t0 = 0;
+        const now = performance.now(); const countIn = barSec * 1000;
+        for (let k = 0; k < tab.beats; k++) Audio.drum(2, k * beatSec, k ? 0.7 : 1);
+        for (let k = 0; k < tab.beats * nb; k++) Audio.drum(2, barSec + k * beatSec, k % tab.beats ? 0.35 : 0.6);
+        t0 = now + countIn;
+        const off = G.MidiIn.on(e => { if (e.type === 'on') { if (e.s == null) return; midiPreview(e); const n = { t: (e.t - t0) / 1000, s: e.s, f: e.f, dur: 0 }; evs.push(n); open.set(e.ch + ':' + e.midi, n); } else if (e.type === 'off') { const n = open.get(e.ch + ':' + e.midi); if (n) { n.dur = (e.t - t0) / 1000 - n.t; open.delete(e.ch + ':' + e.midi); } } });
+        let stopped = false; let tick = null;
+        const finish = closeIt => {
+          if (stopped) return; stopped = true; clearInterval(tick); off(); st.midiRec = false; Audio.stopAll && Audio.stopAll(); if (closeIt) closeIt();
+          for (const n of evs) if (!n.dur) n.dur = Math.max(0.1, (performance.now() - t0) / 1000 - n.t);
+          if (!evs.some(n => n.t > -beatSec / 2)) { toast('No ha llegado ninguna nota de la guitarra MIDI'); return; }
+          const cols = G.MidiIn.eventsToCols(evs.filter(n => n.t > -beatSec / 4).map(n => ({ ...n, t: Math.max(0, n.t) })), 60 / tab.bpm, 4 / grid, barLen(tab), nb);
+          snap(); const per = []; let cu = [], acc = 0; cols.forEach(c => { cu.push(c); acc += qLen(c); if (acc >= barLen(tab) - 1e-6) { per.push(cu); cu = []; acc = 0; } }); if (cu.length) per.push(fitBar(cu));
+          per.forEach((bc, k) => setBar(from + k, bc)); const fc = barColsOf(from); st.col = fc ? fc[0] : 0; changed();
+          toast('Escrito' + (TR.edit === 'bass' ? ' en el bajo' : '') + ': ' + evs.filter(n => n.t > -beatSec / 4).length + ' notas en ' + per.length + (per.length > 1 ? ' compases' : ' compás'));
+        };
+        modal((b, close) => {
+          const lab = h('div', { style: { fontSize: '22px', fontWeight: 700, margin: '10px 0' } }, 'Prepárate…');
+          b.append(header('⏺ Grabando con la guitarra MIDI', (TR.edit === 'bass' ? 'Bajo' : 'Guitarra') + ' · desde el compás ' + (from + 1) + ' · ' + nb + (nb > 1 ? ' compases' : ' compás') + ' · ' + tab.bpm + ' BPM', () => finish(close)), lab,
+            h('div', { class: 'hint' }, 'Suena un compás de claqueta y después tocas. Al terminar se escribe solo.'),
+            h('div', { class: 'foot' }, h('button', { class: 'btn gold', onclick: () => finish(close) }, '■ Parar y escribir')));
+          tick = setInterval(() => { const el = (performance.now() - t0) / 1000; if (el < 0) lab.textContent = 'Claqueta… ' + Math.ceil(-el / beatSec); else { const bi = Math.floor(el / barSec); lab.textContent = 'Compás ' + Math.min(nb, bi + 1) + ' de ' + nb; if (el >= nb * barSec + 0.15) finish(close); } }, 100);
+        }, { size: 'sm' });
+        void q;
+      });
+    };
+    const midiDlg = () => {
+      if (!G.MidiIn || !G.MidiIn.supported()) return toast('Aquí no hay MIDI: la guitarra MIDI funciona en el PC (en Android la vista web no tiene MIDI)', 6000);
+      G.MidiIn.start().then(list => modal((b, close) => {
+        const cfg = G.MidiIn.cfg(); const live = h('div', { class: 'chip', style: { minWidth: '220px' } }, 'Toca una nota para probar…');
+        const offLive = G.MidiIn.on(e => { if (e.type === 'on') live.textContent = 'Canal ' + e.ch + ' · ' + (e.s != null ? 'cuerda ' + (6 - e.s) + ' (' + SNAME[e.s] + ') traste ' + e.f : 'fuera del mástil'); if (e.type === 'devices') close2(); });
+        const close2 = () => { offLive(); close(); };
+        const inSel = h('select', { class: 'inp', onchange: e => G.MidiIn.set({ input: e.target.value }) }, h('option', { value: 'all' }, 'Todas las entradas'), ...list.map(i => h('option', { value: i.id, selected: cfg.input === i.id }, i.name)));
+        let nb = 2, grid = 8;
+        b.append(header('🎸 Guitarra MIDI', 'Fishman TriplePlay u otra guitarra MIDI. Lo que toques se escribe en la tablatura' + (TR.edit === 'bass' ? ' del bajo (y en la de 4 cuerdas).' : '. Para el bajo, pulsa antes ✎ Bajo en Pistas.'), close2),
+          !list.length ? h('div', { class: 'hint', style: { color: 'var(--gold)' } }, 'No veo ningún aparato MIDI. Conecta el receptor de la TriplePlay (USB), enciéndela y vuelve a abrir esto.') : '',
+          h('div', { class: 'row', style: { gap: '10px', flexWrap: 'wrap', alignItems: 'center' } }, h('label', { class: 'lbl' }, 'Entrada'), inSel),
+          h('div', { class: 'row', style: { gap: '10px', flexWrap: 'wrap', alignItems: 'center', marginTop: '8px' } }, h('label', { class: 'lbl' }, 'Cuerdas'),
+            seg(['Un canal por cuerda (TriplePlay)', 'Por nota (otro MIDI)'], cfg.mode === 'canales' ? 0 : 1, i => G.MidiIn.set({ mode: i ? 'nota' : 'canales' }))),
+          h('div', { class: 'row', style: { gap: '10px', flexWrap: 'wrap', alignItems: 'center', marginTop: '8px' } }, h('label', { class: 'lbl' }, 'Canal ' + (cfg.first || 1) + ' es'),
+            seg(['la 1ª (Mi aguda)', 'la 6ª (Mi grave)'], cfg.order === 'aguda' ? 0 : 1, i => G.MidiIn.set({ order: i ? 'grave' : 'aguda' })),
+            h('label', { class: 'lbl' }, 'Primer canal'), h('select', { class: 'inp', onchange: e => G.MidiIn.set({ first: +e.target.value }) }, ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(c => h('option', { value: c, selected: (cfg.first || 1) === c }, String(c))))),
+          h('div', { class: 'row', style: { gap: '10px', flexWrap: 'wrap', alignItems: 'center', marginTop: '8px' } }, toggle('Que suene en Armonía', cfg.sound !== false, x => G.MidiIn.set({ sound: x })), live),
+          h('h3', { style: { marginTop: '16px' } }, 'Escribir nota a nota'),
+          h('div', { class: 'hint' }, 'Activa «Escribir al tocar»: cada nota (o acorde) que toques se escribe en la casilla elegida con la figura elegida, y se pasa a la siguiente. Puedes cambiar la figura en el panel de la izquierda mientras tanto.'),
+          h('div', { class: 'row' }, toggle('Escribir al tocar', !!st.midiOn, x => { st.midiOn = x; G.MidiIn.resetPos(); midiBtn.classList.toggle('on', x); midiBtn.textContent = x ? '🎸 MIDI ●' : '🎸 MIDI'; })),
+          h('h3', { style: { marginTop: '16px' } }, 'Grabar en tiempo real'),
+          h('div', { class: 'row', style: { gap: '10px', flexWrap: 'wrap', alignItems: 'center' } }, h('label', { class: 'lbl' }, 'Compases'), seg(['1', '2', '4', '8'], 1, i => nb = [1, 2, 4, 8][i]),
+            h('label', { class: 'lbl' }, 'Ajustar a'), seg(['Negras', 'Corcheas', 'Semicorcheas'], 1, i => grid = [4, 8, 16][i])),
+          h('div', { class: 'foot' }, h('button', { class: 'btn', onclick: close2 }, 'Cerrar'),
+            h('button', { class: 'btn gold', disabled: !list.length, onclick: () => { close2(); midiRecord(curBarIdx(), nb, grid); } }, '⏺ Grabar desde el compás ' + (curBarIdx() + 1))));
+      }, { size: 'md' })).catch(err => { console.warn(err); toast('No he podido abrir el MIDI. Comprueba que la guitarra está conectada.', 6000); });
+    };
     const ico = (on, title, txt, fn) => h('button', { class: 'btn sm icon' + (on ? ' on' : ''), title, onclick: fn }, txt);
     const loopB = ico(st.loop, 'Bucle', '↻', () => { st.loop = !st.loop; loopB.classList.toggle('on', st.loop); });
     const metroB = ico(st.metro, 'Metrónomo', '♩̶', () => { st.metro = !st.metro; metroB.classList.toggle('on', st.metro); });
@@ -339,7 +417,7 @@
       h('div', { class: 'gp-grp' }, h('button', { class: 'btn sm icon', title: 'Deshacer (Ctrl+Z)', onclick: () => doUndo() }, icon('undo')), h('button', { class: 'btn sm icon', title: 'Rehacer (Ctrl+Y)', onclick: () => doRedo() }, icon('redo')),
         h('button', { class: 'btn sm gold', title: 'Guardar en Mis frases', onclick: () => saveTab() }, icon('save'), 'Guardar'),
         h('button', { class: 'btn sm', onclick: fileMenu }, 'Archivo ▾')),
-      h('div', { class: 'gp-grp' }, h('button', { class: 'btn sm primary', title: 'Toca con tu guitarra y se escriben las notas', onclick: recMenu }, '🎤 Grabar'),
+      h('div', { class: 'gp-grp' }, h('button', { class: 'btn sm primary', title: 'Toca con tu guitarra y se escriben las notas', onclick: recMenu }, '🎤 Grabar'), midiBtn,
         h('button', { class: 'btn sm' + (tab.backing && tab.backing.chords && tab.backing.chords.length ? ' on' : ''), onclick: () => backingDlg() }, icon('prog'), 'Acordes de fondo')));
     const backingDlg = () => modal((b, close) => {
       const bk = tab.backing = tab.backing || { on: true, chords: [], rhythm: (Rhythm.BASICS[1] || Rhythm.BASICS[0]).name, vol: 0.55, bass: true };
