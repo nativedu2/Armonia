@@ -996,22 +996,24 @@
         gb.forEach((g, i) => grid.append(h('div', { class: 'small', style: { fontWeight: g.bi === 0 ? 700 : 400, color: g.bi === 0 ? 'var(--text)' : 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', borderLeft: g.bi === 0 ? '2px solid var(--accent, #7b5cff)' : '0', paddingLeft: '4px' } }, g.bi === 0 ? g.sec.name : String(g.bi + 1))));
         const cellTxt = (k, g) => {
           const b = g.bar;
-          if (k === 'acordes') return b.c.length ? b.c.map(e => T.Chord.decode(e).name(kn())).join(' ') + (b.rhythm && (b.gmode || 'chords') !== 'arp' ? ' ⇅' : '') : '·';
+          if (k === 'acordes') return b.c.length ? b.c.map(e => T.Chord.decode(e).name(kn())).join(' ') : '·';
+          if (k === 'rasgueos') { const m = b.gmode || g.sec.gmode; return m === 'arp' ? '—' : b.rhythm ? '⇅ ' + b.rhythm : '⇅ ' + (g.sec.rhythm || ''); }
           if (k === 'arpegios') { const m = b.gmode || g.sec.gmode; const a = b.arp || g.sec.arp; return m === 'arp' && a ? '🪕 ' + a : '⇅'; }
           if (k === 'guitarras') return b.lick ? '♪ ' + b.lick : (g.sec.lick && !b.nolick ? '♪ ' + g.sec.lick : '—');
           if (k === 'baterias') return g.sec.drums === false ? '✕' : b.drm ? '🥁 propia' : 'ritmo';
           if (k === 'bajos') return g.sec.bass === false ? '✕' : b.bassN ? '🎸 ' + b.bassN.length + ' notas' : 'auto';
           return '';
         };
-        const own = (k, g) => { const b = g.bar; return k === 'acordes' ? !!b.c.length : k === 'arpegios' ? (b.gmode || g.sec.gmode) === 'arp' : k === 'guitarras' ? !!b.lick : k === 'baterias' ? !!b.drm : !!b.bassN; };
+        const own = (k, g) => { const b = g.bar; return k === 'acordes' ? !!b.c.length : k === 'rasgueos' ? !!b.rhythm && (b.gmode || g.sec.gmode) !== 'arp' : k === 'arpegios' ? (b.gmode || g.sec.gmode) === 'arp' : k === 'guitarras' ? !!b.lick : k === 'baterias' ? !!b.drm : !!b.bassN; };
         const laneMenu = (k, name, i, e) => {
           const items = G.TrackLib.list(k); const g = gb[i];
           const libItems = items.map(it => ({ label: it.name, run: () => { snap(); const n = G.TrackLib.place(song, k, it, i); changed(); toast('«' + it.name + '» puesto en ' + n + (n === 1 ? ' compás' : ' compases') + ' desde el ' + (i + 1)); } }));
           const extra = [];
           if (k === 'guitarras') extra.push({ label: '♪ Elegir un lick de la biblioteca…', run: () => lickPicker({ title: 'Lick para el compás ' + (i + 1), style: song.style, current: g.bar.lick ? L.byName(g.bar.lick) : null }, l => { snap(); if (l) { g.bar.lick = l.name; delete g.bar.nolick; } else { delete g.bar.lick; g.bar.nolick = true; } changed(); }) });
           if (k === 'arpegios') extra.push({ label: '🪕 Un arpegio de la lista (toda la sección desde aquí)…', run: () => setTimeout(() => menu(e.clientX, e.clientY, [{ header: 'Arpegio' }, ...arpList().map(ar => ({ label: ar.name, run: () => { snap(); if (!Rhythm.find(ar.name)) G.Shared.saveUserRhythm(ar); g.sec.bars.forEach((bar, bi) => { if (bi >= g.bi) { bar.gmode = 'arp'; bar.arp = ar.name; } }); changed(); } }))]), 0) });
+          if (k === 'rasgueos') extra.push({ label: '⇅ Un ritmo de la lista (toda la sección desde aquí)…', run: () => rhythmPicker(song.style, Rhythm.find(g.bar.rhythm || g.sec.rhythm) || Rhythm.POP, r => { snap(); g.sec.bars.forEach((bar, bi) => { if (bi >= g.bi) { bar.rhythm = r.name; bar.gmode = 'chords'; delete bar.arp; } }); changed(); }) });
           if (k === 'acordes') extra.push({ label: '✎ Cambiar el acorde de este compás…', run: () => { sel.sec = g.si; sel.bar = g.bi; renderTimeline(); renderBars(); renderSecCtl(); const el = barsBox.querySelector('.slot[data-bi="' + g.bi + '"]'); if (el) el.click(); } });
-          const LBL = { acordes: 'Mis acordes', arpegios: 'Mis arpegios', guitarras: 'Mis guitarras', baterias: 'Mis baterías', bajos: 'Mis bajos' }[k];
+          const LBL = { acordes: 'Mis acordes', rasgueos: 'Mis rasgueos', arpegios: 'Mis arpegios', guitarras: 'Mis guitarras', baterias: 'Mis baterías', bajos: 'Mis bajos' }[k];
           menu(e.clientX, e.clientY, [{ header: name + ' · compás ' + (i + 1) + ' (' + g.sec.name + ')' }, ...extra,
             { header: 'Poner desde ' + LBL }, ...(libItems.length ? libItems : [{ label: '(vacío: compón en Tablatura y guarda con 💾)', run: () => { App.go('tablatura'); } }]),
             { header: '' },
@@ -1070,7 +1072,7 @@
         h('div', { class: 'compose-grid' },
           h('div', { class: 'panel pad' }, secHead, barsBox, h('div', { class: 'hint', style: { marginTop: '10px' } }, 'Arrastra acordes desde la paleta a los compases, o elige un compás y haz clic en un acorde. Arrastra un acorde de un compás a otro para moverlo (con Ctrl, para copiarlo). Clic derecho en un compás: más opciones · doble clic: escuchar · Supr: vaciar · flechas: cambiar de compás.')),
           h('div', { class: 'panel pad', style: { alignSelf: 'start', position: 'sticky', top: '0' } }, h('div', { class: 'ttl' }, 'Paleta de acordes'), palTabs, h('div', { style: { height: '12px' } }), pal)),
-        h('div', { class: 'panel pad' }, h('div', { class: 'row', style: { marginBottom: '8px' } }, h('div', { class: 'ttl', style: { margin: 0, flex: 1 } }, 'Pistas de la canción · acordes, arpegios, licks, baterías y bajos'),
+        h('div', { class: 'panel pad' }, h('div', { class: 'row', style: { marginBottom: '8px' } }, h('div', { class: 'ttl', style: { margin: 0, flex: 1 } }, 'Pistas de la canción · acordes, rasgueos, arpegios, licks, baterías y bajos'),
           h('span', { class: 'small muted' }, 'Toca una casilla para poner algo de tus bibliotecas o quitarlo'), h('button', { class: 'btn sm', onclick: () => App.go('tablatura') }, '🎸 Componer pistas')), lanesBox),
         h('div', { class: 'panel', style: { padding: '12px' } }, h('div', { class: 'ttl' }, 'Mástil · pasa el ratón por un acorde para ver cómo se toca'), fb.el),
         h('div', { class: 'panel pad' }, h('div', { class: 'row', style: { marginBottom: '10px' } }, h('div', { class: 'ttl', style: { margin: 0, flex: 1 } }, 'Tablatura de la canción'),

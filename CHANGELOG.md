@@ -1,5 +1,11 @@
 # Cambios
 
+## 8.9.4 — diciembre de 2026
+
+- Tablatura con una pestaña para cada cosa: **Frases y licks, Arpegios, Rasgueos, Baterías y Bajos**.
+- **Mis rasgueos**: los rasgueos se guardan en su biblioteca; nuevo carril **Rasgueos** en las Pistas de la canción de Componer.
+- Botón **➜ A mi canción** en la fila de pistas para llevar todo lo compuesto a la canción.
+
 ## 8.9.3 — diciembre de 2026
 
 - **Mis pistas**: cada parte se compone aparte y se guarda en su biblioteca con 💾: **Mis bajos**, **Mis guitarras** (frases y licks), **Mis baterías**, **Mis acordes** y **Mis arpegios**. Archivo → Componer un bajo nuevo / una batería nueva.

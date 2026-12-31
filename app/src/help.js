@@ -180,7 +180,8 @@
 <li><b>Acordes / Arpegio</b> (en la pista Acordes): elige si los acordes de fondo suenan <b>rasgueados</b> o en el <b>arpegio</b> que elijas (🎸). Tu frase o lick va aparte, en su propia pista. Al guardar en la canción, esos compases tocan el arpegio y conservan tu frase.</li>
 <li><b>✎ Guitarra</b> vuelve a tu frase. <b>Guardar en la canción</b> (o «Usar en Componer») lleva también tu bajo y tu batería a esos compases de la canción.</li>
 </ul>
-<h4>Mis pistas: bajos, guitarras, baterías, acordes y arpegios</h4>
+<h4>Mis pistas: bajos, guitarras, baterías, acordes, arpegios y rasgueos</h4>
+<p>Arriba en Tablatura tienes una pestaña para cada cosa: <b>✎ Frases y licks</b>, <b>🎸 Arpegios</b>, <b>⇅ Rasgueos</b>, <b>🥁 Baterías</b> y <b>🎸 Bajos</b>. Los rasgueos se guardan en <b>Mis rasgueos</b>. El botón dorado <b>➜ A mi canción</b> lleva todo lo compuesto a tu canción, y en Componer los carriles de Pistas de la canción incluyen también <b>Rasgueos</b>.</p>
 <p>Compón cada parte por su lado: <b>Archivo → Componer un bajo nuevo / una batería nueva</b>, o en la pestaña 🎸 Arpegios. En la fila Pistas, el botón <b>💾</b> de cada pista la guarda en su biblioteca: el bajo en <b>Mis bajos</b>, la frase o lick en <b>Mis guitarras</b>, la batería en <b>Mis baterías</b>, los acordes en <b>Mis acordes</b> y los arpegios en <b>Mis arpegios</b>. <b>📚 Mis pistas</b> las muestra todas para cargarlas, abrirlas, renombrarlas o borrarlas. Luego, en Componer, las colocas en los carriles de <b>Pistas de la canción</b>.</p>
 <h4>Guitarra MIDI (Fishman TriplePlay)</h4>
 <p>En el PC puedes componer tocando una <b>guitarra MIDI</b>. Conecta el receptor USB de la TriplePlay y pulsa <b>🎸 MIDI</b> junto a «🎤 Grabar». La TriplePlay manda cada cuerda por su canal, así que Armonía sabe la <b>cuerda y el traste exactos</b> (si tu modelo numera al revés, cambia «Canal 1 es»). Con otro aparato MIDI elige «Por nota».</p>
@@ -612,7 +613,8 @@
 <li><b>Chords / Arpeggio</b> (on the Chords track): choose whether the backing chords are <b>strummed</b> or played in the <b>arpeggio</b> you pick (🎸). Your phrase or lick stays separate, on its own track. When you save to the song, those bars play the arpeggio and keep your phrase.</li>
 <li><b>✎ Guitar</b> goes back to your phrase. <b>Save to the song</b> (or «Use in Compose») also takes your bass and drums to those bars of the song.</li>
 </ul>
-<h4>My tracks: basses, guitars, drums, chords and arpeggios</h4>
+<h4>My tracks: basses, guitars, drums, chords, arpeggios and strums</h4>
+<p>At the top of Tablature there's a tab for each: <b>✎ Phrases & licks</b>, <b>🎸 Arpeggios</b>, <b>⇅ Strums</b>, <b>🥁 Drums</b> and <b>🎸 Bass</b>. Strums are saved to <b>My strums</b>. The gold <b>➜ To my song</b> button takes everything you composed to your song, and in Compose the Song tracks lanes also include <b>Strums</b>.</p>
 <p>Compose each part on its own: <b>File → Compose a new bass / new drums</b>, or in the 🎸 Arpeggios tab. On the Tracks row, each track's <b>💾</b> button saves it to its library: the bass to <b>My basses</b>, the phrase or lick to <b>My guitars</b>, the drums to <b>My drums</b>, the chords to <b>My chords</b> and arpeggios to <b>My arpeggios</b>. <b>📚 My tracks</b> lists them to load, open, rename or delete. Then, in Compose, place them on the <b>Song tracks</b> lanes.</p>
 <h4>MIDI guitar (Fishman TriplePlay)</h4>
 <p>On PC you can compose by playing a <b>MIDI guitar</b>. Plug in the TriplePlay USB receiver and press <b>🎸 MIDI</b> next to «🎤 Record». The TriplePlay sends each string on its own channel, so Armonía knows the <b>exact string and fret</b> (if your model numbers them the other way, change «Channel 1 is»). With other MIDI gear choose «By note».</p>

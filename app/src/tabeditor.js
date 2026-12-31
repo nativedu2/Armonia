@@ -265,7 +265,7 @@
   const guitarPseudoTab = it => ({ id: it.id, name: it.name, cols: it.data.cols, beats: it.beats || 4, unit: it.unit || 4, key: it.key == null ? 9 : it.key, scale: it.scale || 'Mayor', bpm: it.bpm || 90 });
   // ── poner pistas de Mis bajos / guitarras / baterías / acordes / arpegios en los compases de la canción
   const TrackLib = {
-    KINDS: [['acordes', 'Acordes', '🎼'], ['arpegios', 'Arpegios', '🪕'], ['guitarras', 'Licks', '🎶'], ['baterias', 'Baterías', '🥁'], ['bajos', 'Bajos', '🎸']],
+    KINDS: [['acordes', 'Acordes', '🎼'], ['rasgueos', 'Rasgueos', '⇅'], ['arpegios', 'Arpegios', '🪕'], ['guitarras', 'Licks', '🎶'], ['baterias', 'Baterías', '🥁'], ['bajos', 'Bajos', '🎸']],
     list: k => libOf(k),
     flat: song => { const out = []; song.sections.forEach((sec, si) => sec.bars.forEach((bar, bi) => out.push({ sec, si, bar, bi }))); return out; },
     place(song, k, it, gi) {
@@ -277,13 +277,15 @@
       if (k === 'guitarras') { registerUserLicks(); const pt = guitarPseudoTab(it); bars(pt).forEach((b, j) => { const g = gb[gi + j]; if (!g) return; if (b.cols.some(ci => pt.cols[ci].notes.length)) { g.bar.lick = it.name + ' · c' + (j + 1); delete g.bar.nolick; n++; } }); }
       if (k === 'acordes') (it.data.chords || []).forEach((ch, j) => { const g = gb[gi + j]; if (!g) return; const enc = absChord(ch.root, ch.q, kn).encode(); g.bar.c = [enc]; g.bar.shape = ch.shape || 0; g.bar.shapeFor = enc;
         if (it.data.cmode === 'arp' && it.data.arp) { g.bar.gmode = 'arp'; g.bar.arp = it.data.arp; } else if (it.data.rhythm) { g.bar.rhythm = it.data.rhythm; g.bar.gmode = 'chords'; delete g.bar.arp; } n++; });
+      if (k === 'rasgueos') { const rn = it.rhythm ? it.rhythm.name : it.name; if (it.rhythm && !Rhythm.find(rn)) G.Shared.saveUserRhythm(Rhythm.fromJSON(it.rhythm));
+        const g0 = gb[gi]; if (g0) g0.sec.bars.forEach((bar, bi) => { if (bi >= g0.bi) { bar.rhythm = rn; bar.gmode = 'chords'; delete bar.arp; n++; } }); }
       if (k === 'arpegios') { const rn = it.rhythm ? it.rhythm.name : it.name; if (it.rhythm && !Rhythm.find(rn)) G.Shared.saveUserRhythm(Rhythm.fromJSON(it.rhythm));
         const g0 = gb[gi]; if (g0) g0.sec.bars.forEach((bar, bi) => { if (bi >= g0.bi) { bar.gmode = 'arp'; bar.arp = rn; n++; } }); }
       return n;
     },
     clear(song, k, gi, wholeSec) {
       const gb = TrackLib.flat(song); const g0 = gb[gi]; if (!g0) return; const list = wholeSec ? g0.sec.bars : [g0.bar];
-      for (const bar of list) { if (k === 'bajos') delete bar.bassN; if (k === 'baterias') delete bar.drm; if (k === 'guitarras') { delete bar.lick; delete bar.mute; bar.nolick = true; } if (k === 'arpegios') { if (bar.gmode === 'arp') bar.gmode = 'chords'; delete bar.arp; } if (k === 'acordes') { delete bar.rhythm; } }
+      for (const bar of list) { if (k === 'bajos') delete bar.bassN; if (k === 'baterias') delete bar.drm; if (k === 'guitarras') { delete bar.lick; delete bar.mute; bar.nolick = true; } if (k === 'arpegios') { if (bar.gmode === 'arp') bar.gmode = 'chords'; delete bar.arp; } if (k === 'rasgueos') { delete bar.rhythm; if (bar.gmode === 'chords') delete bar.gmode; } if (k === 'acordes') { bar.c = []; } }
     }
   };
   G.TrackLib = TrackLib;
@@ -299,12 +301,41 @@
     const n = tr.length; return new Blob([new Uint8Array([0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, tpq >> 8, tpq & 255, 0x4d, 0x54, 0x72, 0x6b, (n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255, ...tr])], { type: 'audio/midi' });
   }
 
+  // Mis arpegios / Mis rasgueos: lista con cargar, renombrar y borrar (también varios a la vez)
+  function patternLib(key, title, load) {
+    modal((b, close) => {
+      const body = h('div', { class: 'col', style: { gap: '6px' } });
+      const paint = () => { body.innerHTML = ''; const arr = libOf(key);
+        if (!arr.length) body.append(h('div', { class: 'hint' }, 'Todavía no hay nada en ' + title + '. Compón uno y pulsa «Guardar en ' + title + '».'));
+        const md = multiDel(arr, title, paint); body.append(md.bar);
+        arr.forEach((it, i) => body.append(h('div', { class: 'row', style: { gap: '8px', alignItems: 'center', flexWrap: 'wrap', borderBottom: '1px solid var(--line)', padding: '6px 0' } },
+          md.box(it), h('b', { style: { flex: 1, minWidth: '160px' } }, it.name),
+          h('button', { class: 'btn sm primary', onclick: () => { close(); load(it); } }, 'Cargar'),
+          h('button', { class: 'btn sm', onclick: () => promptBox('Renombrar', 'Nombre', it.name, n => { it.name = n; App.save(); paint(); }) }, 'Renombrar'),
+          h('button', { class: 'btn sm danger', onclick: () => confirmBox('Eliminar', 'Eliminar «' + it.name + '» de ' + title, 'Eliminar', () => { arr.splice(i, 1); App.save(); paint(); }) }, '✕')))); };
+      b.append(header('📚 ' + title, 'Tus guardados. Llévalos a tu canción desde Componer → Pistas de la canción, o con «Poner aquí el mío».', close), body); paint();
+    }, { size: 'md' });
+  }
+  const saveToLib = (key, title, name, extra) => { const arr = libOf(key); const ex = arr.findIndex(x => x.name === name); const it = Object.assign({ id: ex >= 0 ? arr[ex].id : uid(), name, created: Date.now() }, extra); if (ex >= 0) arr[ex] = it; else arr.unshift(it); App.save(); toast('Guardado en ' + title + ': «' + name + '»'); };
+  // cambiar la pista que se edita antes de dibujar (guitarra ↔ bajo, o batería)
+  function swapEdit(tab, k) {
+    const TR = tracksOf(tab); if (TR.edit === k) return;
+    if (TR.edit === 'bass') { TR.bass = { cols: tab.cols }; tab.cols = TR.gtrSave ? TR.gtrSave.cols : [mkCol(4)]; delete TR.gtrSave; }
+    if (k === 'bass') { if (!TR.bass) TR.bass = { cols: genBass(tab) }; TR.gtrSave = { cols: tab.cols }; tab.cols = TR.bass.cols; delete TR.bass; }
+    if (k === 'drums' && !TR.drums) TR.drums = genDrums(tab);
+    TR.edit = k; App.save();
+  }
   // ═════════════════════════ PANTALLA ═════════════════════════
   const screen = { title: 'Tablatura', sub: 'Escribe arpegios, frases, licks y armonías con todas las técnicas, viendo la escala en el mástil · y crea tus rasgueos',
     st: { mode: 0, col: 0, s: 5, dur: 4, tri: false, zoom: 1, adv: true, loop: false, metro: false, showScale: true },
     render(v) {
       Audio.init(); S.tabs = S.tabs || [];
-      const tabs = chips(['✎ Frases y licks', '🎸 Arpegios', '⇅ Rasgueos'], this.st.mode, i => { this.st.mode = i; this.leave && this.leave(); App.refresh(); });
+      const ed = S.tab && S.tab.tracks && S.tab.tracks.edit;
+      const cur = this.st.mode === 1 ? 1 : this.st.mode === 2 ? 2 : ed === 'drums' ? 3 : ed === 'bass' ? 4 : 0;
+      const tabs = chips(['✎ Frases y licks', '🎸 Arpegios', '⇅ Rasgueos', '🥁 Baterías', '🎸 Bajos'], cur, i => {
+        this.leave && this.leave();
+        if (i === 1 || i === 2) this.st.mode = i; else { this.st.mode = 0; this.st.wantEdit = i === 3 ? 'drums' : i === 4 ? 'bass' : 'gtr'; }
+        App.refresh(); });
       v.append(h('div', { class: 'panel pad', style: { marginBottom: '16px', padding: '10px 14px' } }, tabs));
       if (this.st.mode === 1) return arpEditor.call(this, v);
       if (this.st.mode === 2) return strumEditor.call(this, v);
@@ -315,6 +346,7 @@
   function tabEditor(v) {
     const st = this.st; const self = this;
     if (!S.tab) S.tab = newTab();
+    if (st.wantEdit) { swapEdit(S.tab, st.wantEdit); st.wantEdit = null; st.col = 0; } // pestañas Baterías / Bajos / Frases
     const tab = S.tab; st.col = Math.min(st.col, tab.cols.length - 1);
     const undo = this.undo || (this.undo = []), redo = this.redo || (this.redo = []);
     const snap = () => { undo.push(JSON.stringify(tab)); if (undo.length > 150) undo.shift(); redo.length = 0; };
@@ -1181,7 +1213,7 @@
     };
     const TNAME = { gtr: 'Guitarra', chords: 'Acordes', bass: 'Bajo', drums: 'Batería' };
     // ── mis pistas: cada pista se compone aparte y se guarda en su biblioteca (Mis bajos, Mis guitarras, Mis baterías, Mis acordes)
-    const LIBK = { bass: ['bajos', 'Mis bajos', 'bajo'], gtr: ['guitarras', 'Mis guitarras', 'guitarra'], drums: ['baterias', 'Mis baterías', 'batería'], chords: ['acordes', 'Mis acordes', 'acordes'], arp: ['arpegios', 'Mis arpegios', 'arpegio'] };
+    const LIBK = { bass: ['bajos', 'Mis bajos', 'bajo'], gtr: ['guitarras', 'Mis guitarras', 'guitarra'], drums: ['baterias', 'Mis baterías', 'batería'], chords: ['acordes', 'Mis acordes', 'acordes'], arp: ['arpegios', 'Mis arpegios', 'arpegio'], strum: ['rasgueos', 'Mis rasgueos', 'rasgueo'] };
     const LIB = () => { for (const k in LIBK) libOf(LIBK[k][0]); return S.lib; };
     const cp = x => JSON.parse(JSON.stringify(x));
     const trackData = k => {
@@ -1218,6 +1250,17 @@
       let k = k0 || 'bass'; const body = h('div', { class: 'col', style: { gap: '6px', minHeight: '200px' } });
       const paint = () => {
         body.innerHTML = ''; const [lk, lname] = LIBK[k]; const arr = LIB()[lk];
+        if (k === 'strum') {
+          body.append(h('div', { class: 'row', style: { gap: '8px' } }, h('button', { class: 'btn sm gold', onclick: () => { close(); App.screens.tablatura.st.mode = 2; App.refresh(); } }, '＋ Componer un rasgueo (pestaña ⇅ Rasgueos)')));
+          if (!arr.length) body.append(h('div', { class: 'hint' }, 'Todavía no hay nada en Mis rasgueos. En la pestaña ⇅ Rasgueos pulsa «Guardar en Mis rasgueos».'));
+          const md = multiDel(arr, 'Mis rasgueos', paint); body.append(md.bar);
+          arr.forEach((it, i) => body.append(h('div', { class: 'row', style: { gap: '8px', alignItems: 'center', flexWrap: 'wrap', borderBottom: '1px solid var(--line)', padding: '6px 0' } },
+            md.box(it), h('b', { style: { flex: 1, minWidth: '160px' } }, it.name),
+            h('button', { class: 'btn sm primary', title: 'Que la pista Acordes de esta tablatura suene con este rasgueo', onclick: () => { close(); if (!Rhythm.find(it.rhythm.name)) G.Shared.saveUserRhythm(Rhythm.fromJSON(it.rhythm)); tab.backing = Object.assign({ on: true, chords: [], vol: 0.55, bass: true }, tab.backing || {}, { rhythm: it.rhythm.name, rhythmUser: true }); TR.cmode = 'chords'; persist(); App.refresh(); toast('La pista Acordes suena ahora con «' + it.name + '»'); } }, 'Usar en la pista Acordes'),
+            h('button', { class: 'btn sm', onclick: () => { close(); S.strum = JSON.parse(JSON.stringify(it.strum)); App.screens.tablatura.st.mode = 2; App.save(); App.refresh(); } }, 'Abrir'),
+            h('button', { class: 'btn sm danger', onclick: () => confirmBox('Eliminar', 'Eliminar «' + it.name + '» de Mis rasgueos', 'Eliminar', () => { arr.splice(i, 1); App.save(); paint(); }) }, '✕'))));
+          return;
+        }
         if (k === 'arp') {
           body.append(h('div', { class: 'row', style: { gap: '8px' } }, h('button', { class: 'btn sm gold', onclick: () => { close(); App.screens.tablatura.st.mode = 1; App.refresh(); } }, '＋ Componer un arpegio (pestaña 🎸 Arpegios)')));
           if (!arr.length) body.append(h('div', { class: 'hint' }, 'Todavía no hay nada en Mis arpegios. En la pestaña 🎸 Arpegios pulsa «Guardar en Mis arpegios».'));
@@ -1247,7 +1290,7 @@
         });
       };
       b.append(header('📚 Mis pistas', 'Compón cada pista aparte, guárdala en su biblioteca y combínalas; después «Usar en Componer» lo junta todo en la canción.', close),
-        seg(['🎸 Mis bajos', '🎶 Mis guitarras', '🥁 Mis baterías', '🎼 Mis acordes', '🪕 Mis arpegios'], ['bass', 'gtr', 'drums', 'chords', 'arp'].indexOf(k), i => { k = ['bass', 'gtr', 'drums', 'chords', 'arp'][i]; paint(); }), body);
+        seg(['🎸 Mis bajos', '🎶 Mis guitarras', '🥁 Mis baterías', '🎼 Mis acordes', '🪕 Mis arpegios', '⇅ Mis rasgueos'], ['bass', 'gtr', 'drums', 'chords', 'arp', 'strum'].indexOf(k), i => { k = ['bass', 'gtr', 'drums', 'chords', 'arp', 'strum'][i]; paint(); }), body);
       paint();
     }, { size: 'lg' });
     // la pista de acordes toca los acordes (rasgueo) o un arpegio: aparte de tu frase o lick
@@ -1274,6 +1317,7 @@
           mB, sB, (() => { const rg = range(0, 100, Math.round(mx.v * 100), 1, x => { mx.v = x / 100; persist(); }); rg.title = 'Volumen'; rg.style.width = '70px'; rg.style.minWidth = '0'; rg.style.flex = '0 0 70px'; return rg; })(),
           h('button', { class: 'btn sm icon', title: 'Guardar esta pista en ' + LIBK[k][1], onclick: () => saveTrack(k) }, '💾'));
       }),
+      h('button', { class: 'btn sm gold', title: 'Llevar todo lo compuesto (frase, acordes, rasgueo o arpegio, bajo y batería) a tu canción en Componer', onclick: () => saveToSong() }, '➜ A mi canción'),
       h('button', { class: 'btn sm', title: 'Mis bajos, Mis guitarras, Mis baterías y Mis acordes', onclick: () => libraryTracks(TR.edit === 'drums' ? 'drums' : TR.edit === 'bass' ? 'bass' : 'gtr') }, '📚 Mis pistas'),
       TR.edit === 'bass' ? h('span', { class: 'small muted' }, 'Editas el bajo en la tablatura de guitarra: suena una octava más grave') : null);
 
@@ -1731,7 +1775,8 @@
       h('div', { class: 'panel pad' }, h('div', { class: 'ttl' }, 'Pincel · elige un golpe y toca las casillas'), brushBox, h('div', { style: { height: '14px' } }), grid,
         h('div', { class: 'row', style: { marginTop: '14px' } }, h('label', { class: 'lbl' }, 'Suena sobre'), keySel, chordBox, h('div', { style: { flex: 1 } }),
           h('button', { class: 'btn sm', onclick: () => { sm.gtr = '-'.repeat(sm.steps); changed(); } }, 'Vaciar'),
-          h('button', { class: 'btn sm gold', onclick: () => { const r = toRhythm(); G.Shared.saveUserRhythm(r); toast('Guardado en ★ Mis ritmos: «' + r.name + '»'); } }, icon('save'), 'Guardar en Mis ritmos'),
+          h('button', { class: 'btn sm gold', onclick: () => { const r = toRhythm(); G.Shared.saveUserRhythm(r); saveToLib('rasgueos', 'Mis rasgueos', r.name, { strum: JSON.parse(JSON.stringify(sm)), rhythm: JSON.parse(JSON.stringify(r)) }); } }, icon('save'), 'Guardar en Mis rasgueos'),
+          h('button', { class: 'btn sm', onclick: () => patternLib('rasgueos', 'Mis rasgueos', it => { player.stop(); Object.assign(sm, JSON.parse(JSON.stringify(it.strum))); App.save(); App.refresh(); toast('«' + it.name + '» cargado'); }) }, '📚 Mis rasgueos'),
           h('button', { class: 'btn sm primary', onclick: () => { const r = toRhythm(); G.Shared.saveUserRhythm(r); if (!S.song) App.screens.componer.song(); const sc = App.screens.componer.sel.sec || 0; const sec = S.song.sections[Math.min(sc, S.song.sections.length - 1)]; sec.rhythm = r.name; App.save(); App.go('componer'); toast('Rasgueo puesto en la sección «' + sec.name + '»'); } }, icon('compose'), 'Usar en Componer'))),
       songBox,
       h('div', { class: 'panel pad' }, h('div', { class: 'ttl' }, 'Rasgueos de la biblioteca · toca uno para cargarlo'), libBox)));
