@@ -1,5 +1,11 @@
 # Cambios
 
+## 8.9.5 — diciembre de 2026
+
+- Multipista de Componer: elegir **una o varias casillas** de un carril (Mayús+clic tramo, Ctrl+clic sumar) y poner ahí lo de tus bibliotecas; se rellena solo lo elegido, repitiendo la pista si es más corta.
+- **🔇 Sin guitarra** en los compases elegidos; los arpegios pueden sonar solo en algunos compases.
+- «➜ A mi canción» guarda también cada pista en su biblioteca para usarla en el multipista.
+
 ## 8.9.4 — diciembre de 2026
 
 - Tablatura con una pestaña para cada cosa: **Frases y licks, Arpegios, Rasgueos, Baterías y Bajos**.

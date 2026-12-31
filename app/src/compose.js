@@ -60,6 +60,7 @@
     return Rhythm.custom(r.name, r.beats / 2, n, r.swing, sl(r.gtr), sl(r.bass), sl(r.kick), sl(r.snare), sl(r.hat), sl(r.mel), sl(r.art));
   }
   const canSplit = r => r.beats % 2 === 0 && r.steps % 2 === 0 && Math.abs(P.barSec(halfRhythm(r, 0), 100) * 2 - P.barSec(r, 100)) < 1e-6;
+  const isMobile = () => matchMedia('(max-width: 760px)').matches;
   const isArpR = r => !!r && /[0-9\u0100-\u017f]/.test(r.gtr || '');
   const arpList = () => { const seen = new Set(); const out = []; const add = r => { if (r && isArpR(r) && !seen.has(r.name)) { seen.add(r.name); out.push(r); } };
     Rhythm.USER.forEach(add); (G.ArpLib ? G.ArpLib() : []).forEach(add); for (const l of Rhythm.all().values()) l.forEach(add); return out; };
@@ -93,7 +94,9 @@
     // guitarra de la sección: acordes (el rasgueo) o arpegio, aparte del fraseo y los licks
     items.forEach((it, i) => {
       const m = map[i]; const sec = song.sections[m.si]; const bar = sec.bars[m.bi];
-      const mode = (bar && bar.gmode) || sec.gmode; if (mode !== 'arp' || !it.rhythm || (bar && bar.rhythm && isArpR(Rhythm.find(bar.rhythm)))) return;
+      const mode = (bar && bar.gmode) || sec.gmode;
+      if (mode === 'mute' && it.rhythm) { const r0 = it.rhythm; it.rhythm = Rhythm.custom(r0.name + ' · sin guitarra', r0.beats, r0.steps, r0.swing, '-'.repeat(r0.steps), r0.bass, r0.kick, r0.snare, r0.hat, r0.mel, r0.art); return; }
+      if (mode !== 'arp' || !it.rhythm || (bar && bar.rhythm && isArpR(Rhythm.find(bar.rhythm)))) return;
       const ar = Rhythm.find((bar && bar.arp) || sec.arp); if (!ar || !isArpR(ar)) return;
       const r = it.rhythm; const frac = m.half >= 0 ? 2 : 1; const len = ar.steps; if (len % frac) return;
       const part = len / frac; const a0 = m.half > 0 ? part : 0;
@@ -988,15 +991,40 @@
       let tabRows = [], curRow = null;
       // ── pistas de la canción: acordes, arpegios, licks, baterías y bajos, cada una en su carril
       const lanesBox = h('div', { class: 'lanes', style: { overflowX: 'auto', paddingBottom: '6px' } });
+      const laneSel = this.laneSel || (this.laneSel = { k: null, set: new Set(), last: -1 }); // casillas elegidas en un carril
+      const laneBar = h('div', { class: 'row lane-actions', style: { gap: '8px', flexWrap: 'wrap', alignItems: 'center', minHeight: '34px', marginBottom: '6px' } });
       const renderLanes = () => {
-        lanesBox.innerHTML = ''; if (!G.TrackLib) return;
+        lanesBox.innerHTML = ''; laneBar.innerHTML = ''; if (!G.TrackLib) return;
         const gb = G.TrackLib.flat(song); const W = 74;
+        for (const i of [...laneSel.set]) if (i >= gb.length) laneSel.set.delete(i);
+        const KN = Object.fromEntries(G.TrackLib.KINDS.map(x => [x[0], x[1]]));
+        const selList = () => [...laneSel.set].sort((a, b) => a - b);
+        const applySel = fn => { snap(); const l = selList(); fn(l); changed(); };
+        if (laneSel.k && laneSel.set.size) {
+          const k = laneSel.k; const n = laneSel.set.size; const items = G.TrackLib.list(k);
+          const libBtn = h('button', { class: 'btn sm primary' }, 'Poner en los ' + n + ' compases ▾');
+          libBtn.onclick = e => {
+            const opts = [{ header: KN[k] + ' · ' + n + (n === 1 ? ' compás' : ' compases') }];
+            items.forEach(it => opts.push({ label: it.name, run: () => applySel(l => { const c = G.TrackLib.fill(song, k, it, l); toast('«' + it.name + '» en ' + c + ' compases'); }) }));
+            if (k === 'arpegios') arpList().forEach(ar => opts.push({ label: '🪕 ' + ar.name, run: () => applySel(l => { if (!Rhythm.find(ar.name)) G.Shared.saveUserRhythm(ar); l.forEach(i => { gb[i].bar.gmode = 'arp'; gb[i].bar.arp = ar.name; }); }) }));
+            if (k === 'rasgueos') opts.push({ label: '⇅ Un ritmo de la lista…', run: () => rhythmPicker(song.style, Rhythm.POP, r => applySel(l => l.forEach(i => { gb[i].bar.rhythm = r.name; gb[i].bar.gmode = 'chords'; delete gb[i].bar.arp; }))) });
+            if (k === 'guitarras') opts.push({ label: '♪ Un lick de la biblioteca…', run: () => lickPicker({ title: 'Lick para ' + n + ' compases', style: song.style }, lk => applySel(l => l.forEach(i => { if (lk) { gb[i].bar.lick = lk.name; delete gb[i].bar.nolick; } else { delete gb[i].bar.lick; gb[i].bar.nolick = true; } }))) });
+            if (opts.length === 1) opts.push({ label: '(vacío: compón en Tablatura y guarda con 💾)', run: () => App.go('tablatura') });
+            menuAt(e.currentTarget, opts);
+          };
+          laneBar.append(h('b', null, KN[k] + ': ' + n + (n === 1 ? ' compás elegido' : ' compases elegidos')), libBtn,
+            k === 'rasgueos' || k === 'arpegios' ? h('button', { class: 'btn sm', title: 'Que la guitarra no suene en esos compases', onclick: () => applySel(l => l.forEach(i => { gb[i].bar.gmode = 'mute'; delete gb[i].bar.arp; })) }, '🔇 Sin guitarra') : '',
+            h('button', { class: 'btn sm', onclick: () => applySel(l => l.forEach(i => G.TrackLib.clear(song, k, i, false))) }, 'Quitar'),
+            h('button', { class: 'btn sm', onclick: () => { laneSel.set.clear(); laneSel.k = null; renderLanes(); } }, 'Deseleccionar'),
+            h('span', { class: 'small muted' }, 'Mayús+clic elige un tramo · Ctrl+clic suma o quita compases'));
+        } else laneBar.append(h('span', { class: 'small muted' }, 'Toca una o varias casillas de un carril (Mayús+clic para un tramo) y elige qué poner; o clic derecho para el menú rápido.'));
         const grid = h('div', { style: { display: 'grid', gridTemplateColumns: '110px repeat(' + gb.length + ', ' + W + 'px)', gap: '3px', minWidth: 'max-content', alignItems: 'stretch' } });
         grid.append(h('div', { class: 'small muted' }, ''));
         gb.forEach((g, i) => grid.append(h('div', { class: 'small', style: { fontWeight: g.bi === 0 ? 700 : 400, color: g.bi === 0 ? 'var(--text)' : 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', borderLeft: g.bi === 0 ? '2px solid var(--accent, #7b5cff)' : '0', paddingLeft: '4px' } }, g.bi === 0 ? g.sec.name : String(g.bi + 1))));
         const cellTxt = (k, g) => {
           const b = g.bar;
           if (k === 'acordes') return b.c.length ? b.c.map(e => T.Chord.decode(e).name(kn())).join(' ') : '·';
+          if ((k === 'rasgueos' || k === 'arpegios') && (b.gmode || g.sec.gmode) === 'mute') return '🔇';
           if (k === 'rasgueos') { const m = b.gmode || g.sec.gmode; return m === 'arp' ? '—' : b.rhythm ? '⇅ ' + b.rhythm : '⇅ ' + (g.sec.rhythm || ''); }
           if (k === 'arpegios') { const m = b.gmode || g.sec.gmode; const a = b.arp || g.sec.arp; return m === 'arp' && a ? '🪕 ' + a : '⇅'; }
           if (k === 'guitarras') return b.lick ? '♪ ' + b.lick : (g.sec.lick && !b.nolick ? '♪ ' + g.sec.lick : '—');
@@ -1024,9 +1052,16 @@
           grid.append(h('div', { class: 'small', style: { fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px' } }, ic + ' ' + name));
           gb.forEach((g, i) => {
             const on = own(k, g); const isPlay = playing && playing.si === g.si && playing.bi === g.bi;
-            grid.append(h('button', { class: 'lane-cell', 'data-si': g.si, 'data-bi': g.bi, title: name + ' · compás ' + (i + 1) + ' · toca para poner o quitar', onclick: e => laneMenu(k, name, i, e),
+            const selected = laneSel.k === k && laneSel.set.has(i);
+            grid.append(h('button', { class: 'lane-cell', 'data-si': g.si, 'data-bi': g.bi, title: name + ' · compás ' + (i + 1) + ' · toca para elegir; clic derecho: menú',
+              oncontextmenu: e => { e.preventDefault(); laneMenu(k, name, i, e); },
+              onclick: e => { if (laneSel.k !== k) { laneSel.k = k; laneSel.set.clear(); laneSel.last = -1; }
+                if (e.shiftKey && laneSel.last >= 0) { const [a0, a1] = [Math.min(laneSel.last, i), Math.max(laneSel.last, i)]; for (let x = a0; x <= a1; x++) laneSel.set.add(x); }
+                else if (e.ctrlKey || e.metaKey || isMobile()) { if (laneSel.set.has(i)) laneSel.set.delete(i); else laneSel.set.add(i); laneSel.last = i; }
+                else { const only = laneSel.set.size === 1 && laneSel.set.has(i); laneSel.set.clear(); if (!only) laneSel.set.add(i); laneSel.last = i; }
+                if (!laneSel.set.size) laneSel.k = null; renderLanes(); },
               style: { height: '34px', border: '1px solid var(--line)', borderRadius: '6px', cursor: 'pointer', font: '600 11px var(--body, sans-serif)', color: on ? 'var(--text)' : 'var(--muted)', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis', padding: '0 4px',
-                background: isPlay ? 'color-mix(in srgb, var(--gold, #e0b04a) 35%, transparent)' : on ? 'color-mix(in srgb, var(--accent, #7b5cff) 28%, transparent)' : 'transparent' } }, cellTxt(k, g)));
+                boxShadow: selected ? 'inset 0 0 0 2px var(--cyan, #19b4d6)' : '', background: isPlay ? 'color-mix(in srgb, var(--gold, #e0b04a) 35%, transparent)' : on ? 'color-mix(in srgb, var(--accent, #7b5cff) 28%, transparent)' : 'transparent' } }, cellTxt(k, g)));
           });
         }
         lanesBox.append(grid);
@@ -1073,7 +1108,7 @@
           h('div', { class: 'panel pad' }, secHead, barsBox, h('div', { class: 'hint', style: { marginTop: '10px' } }, 'Arrastra acordes desde la paleta a los compases, o elige un compás y haz clic en un acorde. Arrastra un acorde de un compás a otro para moverlo (con Ctrl, para copiarlo). Clic derecho en un compás: más opciones · doble clic: escuchar · Supr: vaciar · flechas: cambiar de compás.')),
           h('div', { class: 'panel pad', style: { alignSelf: 'start', position: 'sticky', top: '0' } }, h('div', { class: 'ttl' }, 'Paleta de acordes'), palTabs, h('div', { style: { height: '12px' } }), pal)),
         h('div', { class: 'panel pad' }, h('div', { class: 'row', style: { marginBottom: '8px' } }, h('div', { class: 'ttl', style: { margin: 0, flex: 1 } }, 'Pistas de la canción · acordes, rasgueos, arpegios, licks, baterías y bajos'),
-          h('span', { class: 'small muted' }, 'Toca una casilla para poner algo de tus bibliotecas o quitarlo'), h('button', { class: 'btn sm', onclick: () => App.go('tablatura') }, '🎸 Componer pistas')), lanesBox),
+          h('span', { class: 'small muted' }, 'Elige casillas y pon lo que quieras de tus bibliotecas'), h('button', { class: 'btn sm', onclick: () => App.go('tablatura') }, '🎸 Componer pistas')), laneBar, lanesBox),
         h('div', { class: 'panel', style: { padding: '12px' } }, h('div', { class: 'ttl' }, 'Mástil · pasa el ratón por un acorde para ver cómo se toca'), fb.el),
         h('div', { class: 'panel pad' }, h('div', { class: 'row', style: { marginBottom: '10px' } }, h('div', { class: 'ttl', style: { margin: 0, flex: 1 } }, 'Tablatura de la canción'),
           h('span', { class: 'small muted' }, '↓↑ rasgueo · números = traste · bajo en verde · melodía en dorado · batería abajo'),

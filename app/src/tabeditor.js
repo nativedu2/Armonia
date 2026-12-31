@@ -283,9 +283,23 @@
         const g0 = gb[gi]; if (g0) g0.sec.bars.forEach((bar, bi) => { if (bi >= g0.bi) { bar.gmode = 'arp'; bar.arp = rn; n++; } }); }
       return n;
     },
+    // rellenar solo los compases elegidos, repitiendo la pista si es más corta
+    fill(song, k, it, idxs) {
+      const gb = TrackLib.flat(song); const kn = G.Compose.keyName(song); let n = 0; const tgt = idxs.map(i => gb[i]).filter(Boolean);
+      if (k === 'bajos') { const BL = (it.beats || 4) * (4 / (it.unit || 4)); const STD = G.Armonia.V.STD; const per = []; let t = 0;
+        for (const c of it.data.cols) { const bi = Math.floor((t + 1e-6) / BL); per[bi] = per[bi] || []; if (c.notes.length) { const lo = c.notes.reduce((a, x) => Math.min(a, STD[x.s] + x.f), 999) - 12; per[bi].push({ t: (t - bi * BL) / BL, l: qLen(c) / BL, m: lo }); } t += qLen(c); }
+        const L = Math.max(1, per.length); tgt.forEach((g, j) => { g.bar.bassN = JSON.parse(JSON.stringify(per[j % L] || [])); n++; }); }
+      if (k === 'baterias') { const B = it.data.drums.bars || []; tgt.forEach((g, j) => { const d = B[j % B.length]; if (d) { g.bar.drm = { steps: d.steps, k: d.k, s: d.s, h: d.h }; n++; } }); }
+      if (k === 'guitarras') { registerUserLicks(); const pt = guitarPseudoTab(it); const bs = bars(pt); tgt.forEach((g, j) => { const jj = j % bs.length; const b = bs[jj]; if (b && b.cols.some(ci => pt.cols[ci].notes.length)) { g.bar.lick = it.name + ' · c' + (jj + 1); delete g.bar.nolick; n++; } else { delete g.bar.lick; g.bar.nolick = true; } }); }
+      if (k === 'acordes') { const C = it.data.chords || []; tgt.forEach((g, j) => { const ch = C[j % C.length]; if (!ch) return; const enc = absChord(ch.root, ch.q, kn).encode(); g.bar.c = [enc]; g.bar.shape = ch.shape || 0; g.bar.shapeFor = enc;
+        if (it.data.cmode === 'arp' && it.data.arp) { g.bar.gmode = 'arp'; g.bar.arp = it.data.arp; } else if (it.data.rhythm) { g.bar.rhythm = it.data.rhythm; g.bar.gmode = 'chords'; delete g.bar.arp; } n++; }); }
+      if (k === 'arpegios' || k === 'rasgueos') { const rn = it.rhythm ? it.rhythm.name : it.name; if (it.rhythm && !Rhythm.find(rn)) G.Shared.saveUserRhythm(Rhythm.fromJSON(it.rhythm));
+        tgt.forEach(g => { if (k === 'arpegios') { g.bar.gmode = 'arp'; g.bar.arp = rn; } else { g.bar.rhythm = rn; g.bar.gmode = 'chords'; delete g.bar.arp; } n++; }); }
+      return n;
+    },
     clear(song, k, gi, wholeSec) {
       const gb = TrackLib.flat(song); const g0 = gb[gi]; if (!g0) return; const list = wholeSec ? g0.sec.bars : [g0.bar];
-      for (const bar of list) { if (k === 'bajos') delete bar.bassN; if (k === 'baterias') delete bar.drm; if (k === 'guitarras') { delete bar.lick; delete bar.mute; bar.nolick = true; } if (k === 'arpegios') { if (bar.gmode === 'arp') bar.gmode = 'chords'; delete bar.arp; } if (k === 'rasgueos') { delete bar.rhythm; if (bar.gmode === 'chords') delete bar.gmode; } if (k === 'acordes') { bar.c = []; } }
+      for (const bar of list) { if (k === 'bajos') delete bar.bassN; if (k === 'baterias') delete bar.drm; if (k === 'guitarras') { delete bar.lick; delete bar.mute; bar.nolick = true; } if (k === 'arpegios') { if (bar.gmode === 'arp' || bar.gmode === 'mute') bar.gmode = 'chords'; delete bar.arp; } if (k === 'rasgueos') { delete bar.rhythm; if (bar.gmode === 'chords' || bar.gmode === 'mute') delete bar.gmode; } if (k === 'acordes') { bar.c = []; } }
     }
   };
   G.TrackLib = TrackLib;
@@ -564,7 +578,7 @@
             tab.link.bars.forEach((lk, k) => { const sec = song.sections.find(x => x.id === lk.sec); const bar = sec && sec.bars[lk.bi]; if (!bar) return; const b = bs[k]; const has = b && b.cols.some(ci => tab.cols[ci].notes.length);
               if (has) { bar.lick = tab.name + ' · c' + (k + 1); if (mute) bar.mute = true; else delete bar.mute; n++; } else if (bar.lick && bar.lick.indexOf(tab.name + ' · c') === 0) { delete bar.lick; delete bar.mute; } });
             const nt = tracksToSong(tab.link.bars.map(lk => { const sec = song.sections.find(x => x.id === lk.sec); return sec && sec.bars[lk.bi]; }));
-            App.save(); close2(); App.go('componer'); toast(n + ' compases de la canción llevan ahora tu frase, lick o arpegio' + nt); } }, 'Guardar'))); }, { size: 'sm' });
+            const lb = autoLib(); App.save(); close2(); App.go('componer'); toast(n + ' compases con tu frase o lick' + nt + lb, 7000); } }, 'Guardar'))); }, { size: 'sm' });
     };
     // mástil pequeño con la escala (y las notas del acorde de fondo del compás) para tenerlo a la vista mientras grabas
     const scaleBoard = bi => () => {
@@ -1180,7 +1194,7 @@
       const secRhythm = bk && bk.rhythm && Rhythm.find(bk.rhythm) ? bk.rhythm : (Rhythm.forStyle(song.style)[0]).name;
       const sec = { id: uid(), type: 'Solo', name: tab.name, rhythm: secRhythm, lick: null, bass: true, drums: true, repeat: 1,
         bars: Array.from({ length: nB }, (_, k) => { const b = all[k]; const j = b ? noteBars.indexOf(b) : -1; const bar = { c: [encFor(k)], lyric: '' }; if (j >= 0) { bar.lick = tab.name + (noteBars.length > 1 ? ' · c' + (j + 1) : ''); if (!audible(tab, 'chords')) bar.mute = true; } if (bk) { const ch = bk.chords[k % bk.chords.length]; bar.shape = ch.shape || 0; bar.shapeFor = bar.c[0]; } return bar; }) };
-      const nt = tracksToSong(sec.bars, sec.bars.map((_, k) => k));
+      const nt = tracksToSong(sec.bars, sec.bars.map((_, k) => k)) + autoLib();
       song.sections.push(sec); App.screens.componer.sel.sec = song.sections.length - 1; App.screens.componer.sel.bar = 0; App.save();
       App.go('componer'); toast('«' + tab.name + '» añadida a tu canción (' + nB + ' compases)' + nt, 6000);
     };
@@ -1231,6 +1245,9 @@
         if (ex >= 0) arr[ex] = it; else arr.unshift(it); App.save(); toast('Guardado en ' + lname + ': «' + n + '»');
       });
     };
+    // al llevar a la canción, cada pista se guarda también en su biblioteca (para usarla en los carriles de Componer)
+    const autoLib = () => { let n = 0; for (const k of ['gtr', 'bass', 'drums', 'chords']) { const d = trackData(k); if (!d) continue; const [lk, , one] = LIBK[k]; const arr = LIB()[lk]; const name = (tab.name || 'Mi tablatura') + ' · ' + one; const ex = arr.findIndex(x => x.name === name);
+      const it = { id: ex >= 0 ? arr[ex].id : uid(), name, created: Date.now(), bpm: tab.bpm, beats: tab.beats, unit: tab.unit, key: tab.key, scale: tab.scale, data: d }; if (ex >= 0) arr[ex] = it; else arr.unshift(it); n++; } return n ? ' · y en tus bibliotecas (' + n + ' pistas)' : ''; };
     const tabEmpty = () => !tab.cols.some(c => c.notes.length) && !TR.bass && !TR.drums && !(tab.backing && tab.backing.chords && tab.backing.chords.length) && !(TR.gtrSave && TR.gtrSave.cols.some(c => c.notes.length));
     const applyTrack = (k, it) => {
       snap(); if (tabEmpty()) { tab.bpm = it.bpm || tab.bpm; tab.beats = it.beats || tab.beats; tab.unit = it.unit || tab.unit; if (it.key != null) tab.key = it.key; if (it.scale) tab.scale = it.scale; }
