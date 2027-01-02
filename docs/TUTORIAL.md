@@ -38,7 +38,7 @@ Para la versión 8.8 · Windows y Android · unos 20 minutos
 3. Si ya tenías Armonía, basta con la **actualización ligera** (`Armonia-8.9.5-Actualizacion-Windows`), que pesa mucho menos.
 
 **Android (móvil y tablet)**
-1. Descarga [`Armonia-8.8.0-Android.apk`](../descargas/Armonia-8.8.0-Android.apk) en el móvil y ábrelo.
+1. Descarga [`Armonia-8.8.1-Android.apk`](../descargas/Armonia-8.8.1-Android.apk) en el móvil y ábrelo.
 2. La primera vez Android pregunta si permites «instalar apps de origen desconocido»: acepta.
 3. Las versiones nuevas se instalan encima sin perder tus canciones.
 

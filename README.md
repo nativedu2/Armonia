@@ -155,7 +155,7 @@ Armonía coloca tu **letra sílaba a sílaba** sobre la melodía y una **voz con
 |---|---|
 | **Windows 10/11 · instalación nueva** | 1. [Instalador completo](https://github.com/nativedu2/Armonia/releases/download/v8.8.0/Armonia-8.8.0-Instalador-Windows.exe) (112 MB) · 2. [Actualización a la 8.9.5](https://github.com/nativedu2/Armonia/raw/main/descargas/Armonia-8.9.5-Actualizacion-Windows.exe) (9 MB). También en la **[Microsoft Store](https://apps.microsoft.com/detail/9NRWK118K0J4)** |
 | **Windows · ya la tienes** | [Actualización a la 8.9.5](https://github.com/nativedu2/Armonia/raw/main/descargas/Armonia-8.9.5-Actualizacion-Windows.exe) (9 MB) |
-| **Android 6.0+ (móvil y tablet)** · versión 8.8.0 | [`Armonia-8.8.0-Android.apk`](descargas/Armonia-8.8.0-Android.apk) · la primera vez permite «instalar apps de origen desconocido» |
+| **Android 6.0+ (móvil y tablet)** · versión 8.8.1 | [`Armonia-8.8.1-Android.apk`](descargas/Armonia-8.8.1-Android.apk) · la primera vez permite «instalar apps de origen desconocido» |
 
 ## 🎓 Empieza en 5 minutos
 
