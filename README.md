@@ -10,7 +10,7 @@ Escalas · 775 progresiones · acordes prestados · círculo de quintas · compo
 
 [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white&style=for-the-badge)](#-descargar)
 [![Android](https://img.shields.io/badge/Android-6.0%2B-3DDC84?logo=android&logoColor=white&style=for-the-badge)](#-descargar)
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-8.8.0-8b6cff?style=for-the-badge)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-8.9.5-8b6cff?style=for-the-badge)](CHANGELOG.md)
 
 [![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-Armon%C3%ADa-5E5E5E?logo=microsoft&logoColor=white)](https://apps.microsoft.com/detail/9NRWK118K0J4)
 ![Idioma](https://img.shields.io/badge/idioma-espa%C3%B1ol%20%7C%20english-ff4fd8)
@@ -153,9 +153,9 @@ Armonía coloca tu **letra sílaba a sílaba** sobre la melodía y una **voz con
 
 | Plataforma | Descarga |
 |---|---|
-| **Windows 10/11 · instalación nueva** | Instalador `Armonia-8.8.0-Instalador-Windows.exe` en **[Releases](../../releases/tag/v8.8.0)** · o la **[Microsoft Store](https://apps.microsoft.com/detail/9NRWK118K0J4)** |
+| **Windows 10/11 · instalación nueva** | Instalador [`Armonia-8.9.5-Instalador-Windows.exe`](https://github.com/nativedu2/Armonia/releases/download/v8.9.5/Armonia-8.9.5-Instalador-Windows.exe) (112 MB) · o la **[Microsoft Store](https://apps.microsoft.com/detail/9NRWK118K0J4)** |
 | **Windows · ya la tienes** | Actualización ligera en [descargas/](descargas/LEEME.md) o en [Releases](../../releases) |
-| **Android 6.0+ (móvil y tablet)** | [`Armonia-8.8.0-Android.apk`](descargas/Armonia-8.8.0-Android.apk) · la primera vez permite «instalar apps de origen desconocido» |
+| **Android 6.0+ (móvil y tablet)** · versión 8.8.0 | [`Armonia-8.8.0-Android.apk`](descargas/Armonia-8.8.0-Android.apk) · la primera vez permite «instalar apps de origen desconocido» |
 
 ## 🎓 Empieza en 5 minutos
 
