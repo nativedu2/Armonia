@@ -1,8 +1,6 @@
 <div align="center">
 
-<img src="docs/img/banner.jpg" width="100%" alt="Armonía">
-
-<img src="docs/img/icon.png" width="96" alt="Armonía">
+<img src="docs/img/portada.jpg" width="100%" alt="Armonía: aprende armonía con tu guitarra y compón tus canciones">
 
 # Armonía
 
@@ -265,7 +263,9 @@ Otras formas de ayudar, igual de valiosas:
 - 🐞 Informa de errores o propone mejoras en [issues](../../issues).
 - 🎵 Envía progresiones, rasgueos o licks para incluirlos en próximas versiones.
 
-## Licencia y contacto
+## Créditos, licencia y contacto
+
+Desarrollado por **[nativedu2](https://github.com/nativedu2)** y **43aye3**.
 
 © 2026 43AYE3. Todos los derechos reservados. El código se publica para consulta y transparencia; para cualquier otro uso, contacta antes.
 
